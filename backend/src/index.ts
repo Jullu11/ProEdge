@@ -10,6 +10,7 @@ import planRouter from './routes/plan'
 import diagnosticsRouter from './routes/diagnostics'
 import progressRouter from './routes/progress'
 import analyticsRouter from './routes/analytics'
+import chatRouter from './routes/chat'
 
 const app = express()
 
@@ -45,6 +46,7 @@ app.use('/api/plan', planRouter)
 app.use('/api/diagnostics', diagnosticsRouter)
 app.use('/api/progress', progressRouter)
 app.use('/api/analytics', analyticsRouter)
+app.use('/api/chat', chatRouter)
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((_req, res) => {
