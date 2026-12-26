@@ -1,9 +1,15 @@
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { query, queryOne, execute } from '../lib/snowflake'
+import { query, queryOne, execute } from '../lib/db'
 import { ProgressLog } from '../types'
 
 const router = Router()
+
+function asNumber(value: unknown): number | null {
+  if (value == null) return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
 
 // POST /api/progress — log a study session
 router.post('/', requireAuth, async (req: Request, res: Response) => {
@@ -18,11 +24,17 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
     const logDate = body.logDate ?? new Date().toISOString().split('T')[0]
 
     await execute(
-      `INSERT INTO PROGRESS_LOGS
+      `INSERT INTO users (user_id) VALUES ($1)
+       ON CONFLICT (user_id) DO NOTHING`,
+      [userId]
+    )
+
+    await execute(
+      `INSERT INTO progress_logs
         (user_id, log_date, hours_studied, topics_covered,
          anki_cards_reviewed, notes, mood)
       VALUES
-        (?, TO_DATE(?, 'YYYY-MM-DD'), ?, PARSE_JSON(?), ?, ?, ?)`,
+        ($1, $2::date, $3, $4::jsonb, $5, $6, $7)`,
       [
         userId,
         logDate,
@@ -58,30 +70,30 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
         notes,
         mood,
         created_at
-      FROM PROGRESS_LOGS
-      WHERE user_id = ?
+      FROM progress_logs
+      WHERE user_id = $1
       ORDER BY log_date DESC
-      LIMIT ? OFFSET ?`,
+      LIMIT $2 OFFSET $3`,
       [userId, limit, offset]
     )
 
-    const total = await queryOne<{ TOTAL: number }>(
-      `SELECT COUNT(*) AS total FROM PROGRESS_LOGS WHERE user_id = ?`,
+    const total = await queryOne<{ total: string | number }>(
+      `SELECT COUNT(*) AS total FROM progress_logs WHERE user_id = $1`,
       [userId]
     )
 
     return res.json({
       logs: rows.map((r) => ({
-        logId: r['LOG_ID'],
-        logDate: r['LOG_DATE'],
-        hoursStudied: r['HOURS_STUDIED'],
-        topicsCovered: r['TOPICS_COVERED'] ?? [],
-        ankiCardsReviewed: r['ANKI_CARDS_REVIEWED'],
-        notes: r['NOTES'],
-        mood: r['MOOD'],
-        createdAt: r['CREATED_AT'],
+        logId: r.log_id,
+        logDate: r.log_date,
+        hoursStudied: asNumber(r.hours_studied),
+        topicsCovered: r.topics_covered ?? [],
+        ankiCardsReviewed: asNumber(r.anki_cards_reviewed) ?? 0,
+        notes: r.notes,
+        mood: r.mood,
+        createdAt: r.created_at,
       })),
-      total: total?.TOTAL ?? 0,
+      total: Number(total?.total ?? 0),
       limit,
       offset,
     })
@@ -96,16 +108,16 @@ router.get('/streak', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req)
 
-    const rows = await query<{ LOG_DATE: string }>(
+    const rows = await query<{ log_date: string }>(
       `SELECT DISTINCT TO_CHAR(log_date, 'YYYY-MM-DD') AS log_date
-       FROM PROGRESS_LOGS
-       WHERE user_id = ?
+       FROM progress_logs
+       WHERE user_id = $1
        ORDER BY log_date DESC
        LIMIT 365`,
       [userId]
     )
 
-    const dates = rows.map((r) => r.LOG_DATE)
+    const dates = rows.map((r) => r.log_date)
     const streak = calculateStreak(dates)
 
     return res.json({ streak, lastStudyDate: dates[0] ?? null })

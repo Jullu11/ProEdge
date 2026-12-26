@@ -6,7 +6,7 @@ const isProd = process.env.NODE_ENV === 'production'
 /**
  * In development, missing vars use safe placeholders so `npm run dev` works without copying `.env`.
  * JWT is bypassed when there is no `Authorization` header (see `middleware/auth.ts`).
- * Snowflake / Gemini calls still need real keys in `.env` to succeed at runtime.
+ * Neon / Gemini calls still need real keys in `.env` to succeed at runtime.
  */
 function env(key: string, devFallback?: string): string {
   const value = process.env[key]
@@ -28,15 +28,8 @@ export const config = {
     audience: env('AUTH0_AUDIENCE', 'https://proedge-api'),
   },
 
-  snowflake: {
-    account: env('SNOWFLAKE_ACCOUNT', ''),
-    username: env('SNOWFLAKE_USERNAME', ''),
-    password: env('SNOWFLAKE_PASSWORD', ''),
-    database: env('SNOWFLAKE_DATABASE', 'PROEDGE_DB'),
-    schema: env('SNOWFLAKE_SCHEMA', 'PUBLIC'),
-    warehouse: env('SNOWFLAKE_WAREHOUSE', 'COMPUTE_WH'),
-    role: env('SNOWFLAKE_ROLE', 'SYSADMIN'),
-  },
+  databaseUrl: env('DATABASE_URL', ''),
+  databaseUrlUnpooled: env('DATABASE_URL_UNPOOLED', process.env.DATABASE_URL ?? ''),
 
   gemini: {
     apiKey: env('GEMINI_API_KEY', 'dev-placeholder-no-gemini'),

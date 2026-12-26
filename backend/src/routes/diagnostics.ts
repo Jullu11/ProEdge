@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import multer from 'multer'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { query, queryOne, execute } from '../lib/snowflake'
+import { query, execute } from '../lib/db'
 import { parseDiagnosticPdf } from '../lib/pdf'
 import { DiagnosticScores } from '../types'
 
@@ -17,6 +17,12 @@ const upload = multer({
     }
   },
 })
+
+function asNumber(value: unknown): number | null {
+  if (value == null) return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
 
 // POST /api/diagnostics/parse-pdf
 router.post(
@@ -86,25 +92,25 @@ router.get('/scores', requireAuth, async (req: Request, res: Response) => {
         TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date,
         source,
         created_at
-      FROM DIAGNOSTIC_SCORES
-      WHERE user_id = ?
+      FROM diagnostic_scores
+      WHERE user_id = $1
       ORDER BY test_date DESC, created_at DESC
-      LIMIT ?`,
+      LIMIT $2`,
       [userId, limit]
     )
 
     return res.json({
       scores: rows.map((r) => ({
-        scoreId: r['SCORE_ID'],
-        totalScore: r['TOTAL_SCORE'],
-        carsScore: r['CARS_SCORE'],
-        bioBiochemScore: r['BIO_BIOCHEM_SCORE'],
-        chemPhysScore: r['CHEM_PHYS_SCORE'],
-        psychSocScore: r['PSYCH_SOC_SCORE'],
-        percentile: r['PERCENTILE'],
-        testDate: r['TEST_DATE'],
-        source: r['SOURCE'],
-        createdAt: r['CREATED_AT'],
+        scoreId: r.score_id,
+        totalScore: asNumber(r.total_score),
+        carsScore: asNumber(r.cars_score),
+        bioBiochemScore: asNumber(r.bio_biochem_score),
+        chemPhysScore: asNumber(r.chem_phys_score),
+        psychSocScore: asNumber(r.psych_soc_score),
+        percentile: asNumber(r.percentile),
+        testDate: r.test_date,
+        source: r.source,
+        createdAt: r.created_at,
       })),
     })
   } catch (err) {
@@ -115,13 +121,18 @@ router.get('/scores', requireAuth, async (req: Request, res: Response) => {
 
 async function saveScores(userId: string, scores: DiagnosticScores): Promise<void> {
   await execute(
-    `INSERT INTO DIAGNOSTIC_SCORES
+    `INSERT INTO users (user_id) VALUES ($1)
+     ON CONFLICT (user_id) DO NOTHING`,
+    [userId]
+  )
+
+  await execute(
+    `INSERT INTO diagnostic_scores
       (user_id, total_score, cars_score, bio_biochem_score,
        chem_phys_score, psych_soc_score, percentile,
        test_date, source, raw_pdf_text)
     VALUES
-      (?, ?, ?, ?, ?, ?, ?,
-       TO_DATE(?, 'YYYY-MM-DD'), ?, ?)`,
+      ($1, $2, $3, $4, $5, $6, $7, $8::date, $9, $10)`,
     [
       userId,
       scores.totalScore,

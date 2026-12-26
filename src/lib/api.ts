@@ -185,7 +185,7 @@ export interface SectionBreakdown {
 
 // ─── Profile endpoints ─────────────────────────────────────────────────────────
 
-/** Save (upsert) the user's profile to Snowflake. No-op when API is disabled. */
+/** Save (upsert) the user's profile to the backend database. No-op when API is disabled. */
 export async function saveProfile(profile: UserProfile): Promise<void> {
   if (!isBackendApiEnabled()) return
   await req<{ message: string }>('/profile', {
@@ -210,7 +210,7 @@ export async function fetchProfile(): Promise<BackendProfile | null> {
 
 // ─── Study plan endpoints ──────────────────────────────────────────────────────
 
-/** Trigger Gemini to generate a new study plan and save it to Snowflake. */
+/** Trigger Gemini to generate a new study plan and save it to the backend database. */
 export async function generatePlan(): Promise<GeneratedPlan> {
   const data = await req<{ plan: GeneratedPlan }>('/plan/generate', {
     method: 'POST',

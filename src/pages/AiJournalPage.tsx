@@ -159,7 +159,7 @@ export function AiJournalPage() {
           behavioral, emotional. We never reduce this to a score. Check-ins ask
           about the signals you chose, not generic mood questions. Entries save
           with your profile here for now; the same shape is ready to stream to
-          Snowflake for model-driven insights later.
+          the backend for model-driven insights later.
         </p>
 
         {(needsSetup || manageSignals) && (
@@ -328,7 +328,7 @@ export function AiJournalPage() {
             No burnout index — only notes from your journal text, signal tags,
             rough days, skipped tasks on the calendar, and how they line up in
             time. These lines are rule-based on your device today; an LLM over
-            Snowflake-stored history can replace this layer without changing what
+            backend-stored history can replace this layer without changing what
             students log.
           </p>
           <ul className="mt-6 space-y-4">

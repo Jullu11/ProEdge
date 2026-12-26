@@ -1,17 +1,29 @@
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { query, queryOne, execute } from '../lib/snowflake'
+import { query, queryOne, execute } from '../lib/db'
 import { generateStudyPlan } from '../lib/gemini'
 import { UserProfile } from '../types'
 
 const router = Router()
+
+function asNumber(value: unknown): number {
+  const n = Number(value)
+  return Number.isFinite(n) ? n : 0
+}
+
+function asStringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.map(String) : []
+}
+
+function asNumberArray(value: unknown): number[] {
+  return Array.isArray(value) ? value.map(Number).filter((n) => Number.isFinite(n)) : []
+}
 
 // POST /api/plan/generate
 router.post('/generate', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req)
 
-    // Load profile from DB (or accept inline profile from body)
     let profile = req.body.profile as UserProfile | undefined
 
     if (!profile) {
@@ -21,8 +33,8 @@ router.post('/generate', requireAuth, async (req: Request, res: Response) => {
           target_score, baseline_score,
           TO_CHAR(exam_date, 'YYYY-MM-DD') AS exam_date,
           resources, anki_decks, weak_sections, study_days
-        FROM PROFILES
-        WHERE user_id = ?
+        FROM profiles
+        WHERE user_id = $1
         ORDER BY updated_at DESC
         LIMIT 1`,
         [userId]
@@ -34,33 +46,36 @@ router.post('/generate', requireAuth, async (req: Request, res: Response) => {
 
       profile = {
         userId,
-        name: row['NAME'] as string,
-        studyStatus: row['STUDY_STATUS'] as UserProfile['studyStatus'],
-        hoursPerDay: row['HOURS_PER_DAY'] as number,
-        studyLoad: row['STUDY_LOAD'] as UserProfile['studyLoad'],
-        targetScore: row['TARGET_SCORE'] as number,
-        baselineScore: row['BASELINE_SCORE'] as number,
-        examDate: row['EXAM_DATE'] as string,
-        resources: (row['RESOURCES'] as string[]) ?? [],
-        ankiDecks: (row['ANKI_DECKS'] as string[]) ?? [],
-        weakSections: (row['WEAK_SECTIONS'] as string[]) ?? [],
-        studyDays: (row['STUDY_DAYS'] as number[]) ?? [],
+        name: (row.name as string) ?? '',
+        studyStatus: row.study_status as UserProfile['studyStatus'],
+        hoursPerDay: asNumber(row.hours_per_day),
+        studyLoad: row.study_load as UserProfile['studyLoad'],
+        targetScore: asNumber(row.target_score),
+        baselineScore: asNumber(row.baseline_score),
+        examDate: (row.exam_date as string) ?? '',
+        resources: asStringArray(row.resources),
+        ankiDecks: asStringArray(row.anki_decks),
+        weakSections: asStringArray(row.weak_sections),
+        studyDays: asNumberArray(row.study_days),
       }
     }
 
-    // Generate plan with Gemini
     const studyPlan = await generateStudyPlan(profile)
 
-    // Deactivate previous plans
     await execute(
-      `UPDATE STUDY_PLANS SET is_active = FALSE WHERE user_id = ?`,
+      `INSERT INTO users (user_id) VALUES ($1)
+       ON CONFLICT (user_id) DO NOTHING`,
       [userId]
     )
 
-    // Save new plan
     await execute(
-      `INSERT INTO STUDY_PLANS (user_id, plan_data, is_active)
-       VALUES (?, PARSE_JSON(?), TRUE)`,
+      `UPDATE study_plans SET is_active = FALSE WHERE user_id = $1`,
+      [userId]
+    )
+
+    await execute(
+      `INSERT INTO study_plans (user_id, plan_data, is_active)
+       VALUES ($1, $2::jsonb, TRUE)`,
       [userId, JSON.stringify(studyPlan)]
     )
 
@@ -78,8 +93,8 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 
     const row = await queryOne<Record<string, unknown>>(
       `SELECT plan_id, plan_data, generated_at
-       FROM STUDY_PLANS
-       WHERE user_id = ? AND is_active = TRUE
+       FROM study_plans
+       WHERE user_id = $1 AND is_active = TRUE
        ORDER BY generated_at DESC
        LIMIT 1`,
       [userId]
@@ -90,9 +105,9 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     return res.json({
-      planId: row['PLAN_ID'],
-      generatedAt: row['GENERATED_AT'],
-      plan: row['PLAN_DATA'],
+      planId: row.plan_id,
+      generatedAt: row.generated_at,
+      plan: row.plan_data,
     })
   } catch (err) {
     console.error('GET /plan error:', err)
@@ -107,8 +122,8 @@ router.get('/history', requireAuth, async (req: Request, res: Response) => {
 
     const rows = await query<Record<string, unknown>>(
       `SELECT plan_id, is_active, generated_at
-       FROM STUDY_PLANS
-       WHERE user_id = ?
+       FROM study_plans
+       WHERE user_id = $1
        ORDER BY generated_at DESC
        LIMIT 10`,
       [userId]
@@ -116,9 +131,9 @@ router.get('/history', requireAuth, async (req: Request, res: Response) => {
 
     return res.json({
       plans: rows.map((r) => ({
-        planId: r['PLAN_ID'],
-        isActive: r['IS_ACTIVE'],
-        generatedAt: r['GENERATED_AT'],
+        planId: r.plan_id,
+        isActive: r.is_active,
+        generatedAt: r.generated_at,
       })),
     })
   } catch (err) {

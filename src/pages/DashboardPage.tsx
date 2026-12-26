@@ -585,7 +585,7 @@ export function DashboardPage() {
           {diagnosticSummary || sectionBreakdown ? (
             <ul className="mt-6 space-y-5">
               {SECTION_ORDER.map((key) => {
-                // Use Snowflake averages when available, fall back to local mini-quiz
+                // Use backend averages when available, fall back to local mini-quiz
                 const backendAvg =
                   key === 'cars'
                     ? sectionBreakdown?.averages.cars

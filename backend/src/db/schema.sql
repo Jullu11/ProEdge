@@ -1,71 +1,73 @@
--- ProEdge Snowflake Schema
+-- ProEdge Lakebase Postgres schema
 -- Run via: npm run init-db
 
-CREATE DATABASE IF NOT EXISTS PROEDGE_DB;
-USE DATABASE PROEDGE_DB;
-USE SCHEMA PUBLIC;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- ─── Users ────────────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS USERS (
-  user_id    VARCHAR(255) PRIMARY KEY,       -- Auth0 sub (e.g. auth0|abc123)
+CREATE TABLE IF NOT EXISTS users (
+  user_id    VARCHAR(255) PRIMARY KEY,
   email      VARCHAR(255),
-  created_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
-  updated_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── Profiles ─────────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS PROFILES (
-  profile_id     VARCHAR(36)  DEFAULT UUID_STRING() PRIMARY KEY,
-  user_id        VARCHAR(255) NOT NULL REFERENCES USERS(user_id),
+CREATE TABLE IF NOT EXISTS profiles (
+  profile_id     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        VARCHAR(255) NOT NULL UNIQUE,
   name           VARCHAR(255),
   study_status   VARCHAR(50),
-  hours_per_day  NUMBER(4,1),
+  hours_per_day  NUMERIC(4,1),
   study_load     VARCHAR(50),
-  target_score   NUMBER(3),
-  baseline_score NUMBER(3),
+  target_score   NUMERIC(3),
+  baseline_score NUMERIC(3),
   exam_date      DATE,
-  resources      VARIANT,       -- JSON array of strings
-  anki_decks     VARIANT,       -- JSON array of strings
-  weak_sections  VARIANT,       -- JSON array of strings
-  study_days     VARIANT,       -- JSON array of weekday numbers
-  created_at     TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP(),
-  updated_at     TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+  resources      JSONB NOT NULL DEFAULT '[]'::jsonb,
+  anki_decks     JSONB NOT NULL DEFAULT '[]'::jsonb,
+  weak_sections  JSONB NOT NULL DEFAULT '[]'::jsonb,
+  study_days     JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── Study Plans ──────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS STUDY_PLANS (
-  plan_id      VARCHAR(36)  DEFAULT UUID_STRING() PRIMARY KEY,
-  user_id      VARCHAR(255) NOT NULL REFERENCES USERS(user_id),
-  plan_data    VARIANT      NOT NULL,    -- Full JSON plan from Gemini
-  is_active    BOOLEAN      DEFAULT TRUE,
-  generated_at TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+CREATE TABLE IF NOT EXISTS study_plans (
+  plan_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      VARCHAR(255) NOT NULL,
+  plan_data    JSONB NOT NULL,
+  is_active    BOOLEAN NOT NULL DEFAULT TRUE,
+  generated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── Diagnostic Scores ────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS DIAGNOSTIC_SCORES (
-  score_id         VARCHAR(36)  DEFAULT UUID_STRING() PRIMARY KEY,
-  user_id          VARCHAR(255) NOT NULL REFERENCES USERS(user_id),
-  total_score      NUMBER(3),
-  cars_score       NUMBER(3),
-  bio_biochem_score NUMBER(3),
-  chem_phys_score  NUMBER(3),
-  psych_soc_score  NUMBER(3),
-  percentile       NUMBER(5,2),
-  test_date        DATE,
-  source           VARCHAR(20)  DEFAULT 'manual',  -- manual | pdf_import | diagnostic_test
-  raw_pdf_text     TEXT,
-  created_at       TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+CREATE INDEX IF NOT EXISTS study_plans_user_active_idx
+  ON study_plans (user_id, is_active, generated_at DESC);
+
+CREATE TABLE IF NOT EXISTS diagnostic_scores (
+  score_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id            VARCHAR(255) NOT NULL,
+  total_score        NUMERIC(3),
+  cars_score         NUMERIC(3),
+  bio_biochem_score  NUMERIC(3),
+  chem_phys_score    NUMERIC(3),
+  psych_soc_score    NUMERIC(3),
+  percentile         NUMERIC(5,2),
+  test_date          DATE,
+  source             VARCHAR(20) NOT NULL DEFAULT 'manual',
+  raw_pdf_text       TEXT,
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─── Progress Logs ────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS PROGRESS_LOGS (
-  log_id             VARCHAR(36)  DEFAULT UUID_STRING() PRIMARY KEY,
-  user_id            VARCHAR(255) NOT NULL REFERENCES USERS(user_id),
-  log_date           DATE         DEFAULT CURRENT_DATE(),
-  hours_studied      NUMBER(4,1),
-  topics_covered     VARIANT,     -- JSON array of strings
-  anki_cards_reviewed NUMBER(6)  DEFAULT 0,
-  notes              TEXT,
-  mood               VARCHAR(10), -- great | good | okay | rough
-  created_at         TIMESTAMP_NTZ DEFAULT CURRENT_TIMESTAMP()
+CREATE INDEX IF NOT EXISTS diagnostic_scores_user_date_idx
+  ON diagnostic_scores (user_id, test_date DESC, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS progress_logs (
+  log_id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id              VARCHAR(255) NOT NULL,
+  log_date             DATE NOT NULL DEFAULT CURRENT_DATE,
+  hours_studied        NUMERIC(4,1),
+  topics_covered       JSONB NOT NULL DEFAULT '[]'::jsonb,
+  anki_cards_reviewed  INTEGER NOT NULL DEFAULT 0,
+  notes                TEXT,
+  mood                 VARCHAR(10),
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE INDEX IF NOT EXISTS progress_logs_user_date_idx
+  ON progress_logs (user_id, log_date DESC);

@@ -1,8 +1,14 @@
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { query, queryOne } from '../lib/snowflake'
+import { query, queryOne } from '../lib/db'
 
 const router = Router()
+
+function asNumber(value: unknown): number | null {
+  if (value == null) return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
 
 // GET /api/analytics/scores — score trend over time
 router.get('/scores', requireAuth, async (req: Request, res: Response) => {
@@ -19,27 +25,26 @@ router.get('/scores', requireAuth, async (req: Request, res: Response) => {
         psych_soc_score,
         percentile,
         source
-      FROM DIAGNOSTIC_SCORES
-      WHERE user_id = ?
+      FROM diagnostic_scores
+      WHERE user_id = $1
         AND total_score IS NOT NULL
       ORDER BY test_date ASC`,
       [userId]
     )
 
     const trend = rows.map((r) => ({
-      testDate: r['TEST_DATE'],
-      totalScore: r['TOTAL_SCORE'],
-      carsScore: r['CARS_SCORE'],
-      bioBiochemScore: r['BIO_BIOCHEM_SCORE'],
-      chemPhysScore: r['CHEM_PHYS_SCORE'],
-      psychSocScore: r['PSYCH_SOC_SCORE'],
-      percentile: r['PERCENTILE'],
-      source: r['SOURCE'],
+      testDate: r.test_date,
+      totalScore: asNumber(r.total_score),
+      carsScore: asNumber(r.cars_score),
+      bioBiochemScore: asNumber(r.bio_biochem_score),
+      chemPhysScore: asNumber(r.chem_phys_score),
+      psychSocScore: asNumber(r.psych_soc_score),
+      percentile: asNumber(r.percentile),
+      source: r.source,
     }))
 
-    // Compute improvement
     const improvement =
-      trend.length >= 2
+      trend.length >= 2 && trend[trend.length - 1].totalScore != null && trend[0].totalScore != null
         ? (trend[trend.length - 1].totalScore as number) - (trend[0].totalScore as number)
         : null
 
@@ -56,7 +61,6 @@ router.get('/summary', requireAuth, async (req: Request, res: Response) => {
     const userId = getUserId(req)
 
     const [studySummary, scoreSummary, recentActivity] = await Promise.all([
-      // Study hours summary
       queryOne<Record<string, unknown>>(
         `SELECT
           COUNT(*)                   AS total_sessions,
@@ -65,72 +69,69 @@ router.get('/summary', requireAuth, async (req: Request, res: Response) => {
           SUM(anki_cards_reviewed)   AS total_anki_cards,
           MAX(TO_CHAR(log_date, 'YYYY-MM-DD')) AS last_study_date,
           MIN(TO_CHAR(log_date, 'YYYY-MM-DD')) AS first_study_date
-        FROM PROGRESS_LOGS
-        WHERE user_id = ?`,
+        FROM progress_logs
+        WHERE user_id = $1`,
         [userId]
       ),
 
-      // Score summary
       queryOne<Record<string, unknown>>(
         `SELECT
           MIN(total_score)  AS lowest_score,
           MAX(total_score)  AS highest_score,
           AVG(total_score)  AS avg_score,
           COUNT(*)          AS total_tests
-        FROM DIAGNOSTIC_SCORES
-        WHERE user_id = ? AND total_score IS NOT NULL`,
+        FROM diagnostic_scores
+        WHERE user_id = $1 AND total_score IS NOT NULL`,
         [userId]
       ),
 
-      // Hours studied per week (last 8 weeks)
       query<Record<string, unknown>>(
         `SELECT
-          DATE_TRUNC('week', log_date)       AS week_start,
-          SUM(hours_studied)                  AS hours,
-          COUNT(*)                            AS sessions,
-          SUM(anki_cards_reviewed)            AS anki_cards
-        FROM PROGRESS_LOGS
-        WHERE user_id = ?
-          AND log_date >= DATEADD('week', -8, CURRENT_DATE())
+          TO_CHAR(DATE_TRUNC('week', log_date), 'YYYY-MM-DD') AS week_start,
+          SUM(hours_studied)                                  AS hours,
+          COUNT(*)                                            AS sessions,
+          SUM(anki_cards_reviewed)                            AS anki_cards
+        FROM progress_logs
+        WHERE user_id = $1
+          AND log_date >= CURRENT_DATE - INTERVAL '8 weeks'
         GROUP BY DATE_TRUNC('week', log_date)
         ORDER BY week_start ASC`,
         [userId]
       ),
     ])
 
-    // Mood distribution
     const moodRows = await query<Record<string, unknown>>(
       `SELECT mood, COUNT(*) AS count
-       FROM PROGRESS_LOGS
-       WHERE user_id = ?
+       FROM progress_logs
+       WHERE user_id = $1
        GROUP BY mood`,
       [userId]
     )
 
     const moodDistribution = Object.fromEntries(
-      moodRows.map((r) => [r['MOOD'] as string, r['COUNT'] as number])
+      moodRows.map((r) => [r.mood as string, Number(r.count)])
     )
 
     return res.json({
       study: {
-        totalSessions: studySummary?.['TOTAL_SESSIONS'] ?? 0,
-        totalHours: studySummary?.['TOTAL_HOURS'] ?? 0,
-        avgHoursPerSession: studySummary?.['AVG_HOURS_PER_SESSION'] ?? 0,
-        totalAnkiCards: studySummary?.['TOTAL_ANKI_CARDS'] ?? 0,
-        lastStudyDate: studySummary?.['LAST_STUDY_DATE'] ?? null,
-        firstStudyDate: studySummary?.['FIRST_STUDY_DATE'] ?? null,
+        totalSessions: Number(studySummary?.total_sessions ?? 0),
+        totalHours: asNumber(studySummary?.total_hours) ?? 0,
+        avgHoursPerSession: asNumber(studySummary?.avg_hours_per_session) ?? 0,
+        totalAnkiCards: asNumber(studySummary?.total_anki_cards) ?? 0,
+        lastStudyDate: studySummary?.last_study_date ?? null,
+        firstStudyDate: studySummary?.first_study_date ?? null,
       },
       scores: {
-        lowestScore: scoreSummary?.['LOWEST_SCORE'] ?? null,
-        highestScore: scoreSummary?.['HIGHEST_SCORE'] ?? null,
-        avgScore: scoreSummary?.['AVG_SCORE'] ?? null,
-        totalTests: scoreSummary?.['TOTAL_TESTS'] ?? 0,
+        lowestScore: asNumber(scoreSummary?.lowest_score),
+        highestScore: asNumber(scoreSummary?.highest_score),
+        avgScore: asNumber(scoreSummary?.avg_score),
+        totalTests: Number(scoreSummary?.total_tests ?? 0),
       },
       weeklyActivity: recentActivity.map((r) => ({
-        weekStart: r['WEEK_START'],
-        hours: r['HOURS'],
-        sessions: r['SESSIONS'],
-        ankiCards: r['ANKI_CARDS'],
+        weekStart: r.week_start,
+        hours: asNumber(r.hours) ?? 0,
+        sessions: Number(r.sessions ?? 0),
+        ankiCards: asNumber(r.anki_cards) ?? 0,
       })),
       moodDistribution,
     })
@@ -155,24 +156,24 @@ router.get('/section-breakdown', requireAuth, async (req: Request, res: Response
         MAX(bio_biochem_score) AS best_bio_biochem,
         MAX(chem_phys_score)   AS best_chem_phys,
         MAX(psych_soc_score)   AS best_psych_soc
-      FROM DIAGNOSTIC_SCORES
-      WHERE user_id = ?`,
+      FROM diagnostic_scores
+      WHERE user_id = $1`,
       [userId]
     )
 
     const r = rows[0] ?? {}
     return res.json({
       averages: {
-        cars: r['AVG_CARS'],
-        bioBiochem: r['AVG_BIO_BIOCHEM'],
-        chemPhys: r['AVG_CHEM_PHYS'],
-        psychSoc: r['AVG_PSYCH_SOC'],
+        cars: asNumber(r.avg_cars),
+        bioBiochem: asNumber(r.avg_bio_biochem),
+        chemPhys: asNumber(r.avg_chem_phys),
+        psychSoc: asNumber(r.avg_psych_soc),
       },
       bests: {
-        cars: r['BEST_CARS'],
-        bioBiochem: r['BEST_BIO_BIOCHEM'],
-        chemPhys: r['BEST_CHEM_PHYS'],
-        psychSoc: r['BEST_PSYCH_SOC'],
+        cars: asNumber(r.best_cars),
+        bioBiochem: asNumber(r.best_bio_biochem),
+        chemPhys: asNumber(r.best_chem_phys),
+        psychSoc: asNumber(r.best_psych_soc),
       },
     })
   } catch (err) {

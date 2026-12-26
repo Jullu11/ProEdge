@@ -1,9 +1,19 @@
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { query, queryOne, execute } from '../lib/snowflake'
+import { queryOne, execute } from '../lib/db'
 import { UserProfile } from '../types'
 
 const router = Router()
+
+function asNumber(value: unknown): number | null {
+  if (value == null) return null
+  const n = Number(value)
+  return Number.isFinite(n) ? n : null
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
+}
 
 // GET /api/profile
 router.get('/', requireAuth, async (req: Request, res: Response) => {
@@ -26,8 +36,8 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
         p.weak_sections,
         p.study_days,
         p.updated_at
-      FROM PROFILES p
-      WHERE p.user_id = ?
+      FROM profiles p
+      WHERE p.user_id = $1
       ORDER BY p.updated_at DESC
       LIMIT 1`,
       [userId]
@@ -50,78 +60,51 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
     const userId = getUserId(req)
     const body = req.body as Partial<UserProfile>
 
-    // Ensure user row exists
     await execute(
-      `MERGE INTO USERS AS target
-       USING (SELECT ? AS user_id, ? AS email) AS source
-       ON target.user_id = source.user_id
-       WHEN NOT MATCHED THEN INSERT (user_id, email) VALUES (source.user_id, source.email)
-       WHEN MATCHED THEN UPDATE SET updated_at = CURRENT_TIMESTAMP()`,
+      `INSERT INTO users (user_id, email)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE SET
+         email = COALESCE(EXCLUDED.email, users.email),
+         updated_at = NOW()`,
       [userId, body.email ?? null]
     )
 
-    // Check for existing profile
-    const existing = await queryOne<{ PROFILE_ID: string }>(
-      `SELECT profile_id FROM PROFILES WHERE user_id = ? LIMIT 1`,
-      [userId]
+    await execute(
+      `INSERT INTO profiles
+        (user_id, name, study_status, hours_per_day, study_load,
+         target_score, baseline_score, exam_date,
+         resources, anki_decks, weak_sections, study_days)
+      VALUES
+        ($1, $2, $3, $4, $5, $6, $7, $8::date,
+         $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb)
+      ON CONFLICT (user_id) DO UPDATE SET
+        name           = EXCLUDED.name,
+        study_status   = EXCLUDED.study_status,
+        hours_per_day  = EXCLUDED.hours_per_day,
+        study_load     = EXCLUDED.study_load,
+        target_score   = EXCLUDED.target_score,
+        baseline_score = EXCLUDED.baseline_score,
+        exam_date      = EXCLUDED.exam_date,
+        resources      = EXCLUDED.resources,
+        anki_decks     = EXCLUDED.anki_decks,
+        weak_sections  = EXCLUDED.weak_sections,
+        study_days     = EXCLUDED.study_days,
+        updated_at     = NOW()`,
+      [
+        userId,
+        body.name ?? null,
+        body.studyStatus ?? null,
+        body.hoursPerDay ?? null,
+        body.studyLoad ?? null,
+        body.targetScore ?? null,
+        body.baselineScore ?? null,
+        body.examDate || null,
+        JSON.stringify(body.resources ?? []),
+        JSON.stringify(body.ankiDecks ?? []),
+        JSON.stringify(body.weakSections ?? []),
+        JSON.stringify(body.studyDays ?? []),
+      ]
     )
-
-    if (existing) {
-      await execute(
-        `UPDATE PROFILES SET
-          name           = ?,
-          study_status   = ?,
-          hours_per_day  = ?,
-          study_load     = ?,
-          target_score   = ?,
-          baseline_score = ?,
-          exam_date      = TO_DATE(?, 'YYYY-MM-DD'),
-          resources      = PARSE_JSON(?),
-          anki_decks     = PARSE_JSON(?),
-          weak_sections  = PARSE_JSON(?),
-          study_days     = PARSE_JSON(?),
-          updated_at     = CURRENT_TIMESTAMP()
-        WHERE user_id = ?`,
-        [
-          body.name ?? null,
-          body.studyStatus ?? null,
-          body.hoursPerDay ?? null,
-          body.studyLoad ?? null,
-          body.targetScore ?? null,
-          body.baselineScore ?? null,
-          body.examDate ?? null,
-          JSON.stringify(body.resources ?? []),
-          JSON.stringify(body.ankiDecks ?? []),
-          JSON.stringify(body.weakSections ?? []),
-          JSON.stringify(body.studyDays ?? []),
-          userId,
-        ]
-      )
-    } else {
-      await execute(
-        `INSERT INTO PROFILES
-          (user_id, name, study_status, hours_per_day, study_load,
-           target_score, baseline_score, exam_date,
-           resources, anki_decks, weak_sections, study_days)
-        VALUES
-          (?, ?, ?, ?, ?, ?, ?, TO_DATE(?, 'YYYY-MM-DD'),
-           PARSE_JSON(?), PARSE_JSON(?), PARSE_JSON(?), PARSE_JSON(?))`,
-        [
-          userId,
-          body.name ?? null,
-          body.studyStatus ?? null,
-          body.hoursPerDay ?? null,
-          body.studyLoad ?? null,
-          body.targetScore ?? null,
-          body.baselineScore ?? null,
-          body.examDate ?? null,
-          JSON.stringify(body.resources ?? []),
-          JSON.stringify(body.ankiDecks ?? []),
-          JSON.stringify(body.weakSections ?? []),
-          JSON.stringify(body.studyDays ?? []),
-        ]
-      )
-    }
 
     return res.status(200).json({ message: 'Profile saved' })
   } catch (err) {
@@ -132,20 +115,20 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
 
 function normalizeProfile(row: Record<string, unknown>): Record<string, unknown> {
   return {
-    profileId: row['PROFILE_ID'],
-    userId: row['USER_ID'],
-    name: row['NAME'],
-    studyStatus: row['STUDY_STATUS'],
-    hoursPerDay: row['HOURS_PER_DAY'],
-    studyLoad: row['STUDY_LOAD'],
-    targetScore: row['TARGET_SCORE'],
-    baselineScore: row['BASELINE_SCORE'],
-    examDate: row['EXAM_DATE'],
-    resources: row['RESOURCES'] ?? [],
-    ankiDecks: row['ANKI_DECKS'] ?? [],
-    weakSections: row['WEAK_SECTIONS'] ?? [],
-    studyDays: row['STUDY_DAYS'] ?? [],
-    updatedAt: row['UPDATED_AT'],
+    profileId: row.profile_id,
+    userId: row.user_id,
+    name: row.name,
+    studyStatus: row.study_status,
+    hoursPerDay: asNumber(row.hours_per_day),
+    studyLoad: row.study_load,
+    targetScore: asNumber(row.target_score),
+    baselineScore: asNumber(row.baseline_score),
+    examDate: row.exam_date,
+    resources: asArray(row.resources),
+    ankiDecks: asArray(row.anki_decks),
+    weakSections: asArray(row.weak_sections),
+    studyDays: asArray(row.study_days),
+    updatedAt: row.updated_at,
   }
 }
 

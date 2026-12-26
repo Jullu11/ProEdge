@@ -78,7 +78,7 @@ export function PostQuestionnairePage() {
     setExtractedScore(null)
     setPdfName(file.name)
     try {
-      // Try server-side parsing first (saves all 4 section scores to Snowflake)
+      // Try server-side parsing first (saves all 4 section scores to the backend)
       let score: number | null = null
       try {
         const serverScores = await uploadDiagnosticPdf(file)
