@@ -7,7 +7,7 @@ import type {
 } from '../types/profile'
 import { isCalendarRecommendationKind } from './calendarRecommendationMeta'
 
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 
 const MON_FRI = [1, 2, 3, 4, 5] as const
 

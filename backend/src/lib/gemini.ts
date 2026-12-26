@@ -5,7 +5,41 @@ import { UserProfile, StudyPlan } from '../types'
 const genAI = new GoogleGenerativeAI(config.gemini.apiKey)
 
 /** https://ai.google.dev/gemini-api/docs/models/gemini */
-const GEMINI_MODEL = 'gemini-2.5-flash'
+const GEMINI_MODEL = 'gemini-3.5-flash-lite'
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+function geminiStatus(err: unknown): number | undefined {
+  if (err && typeof err === 'object' && 'status' in err) {
+    const status = (err as { status?: unknown }).status
+    return typeof status === 'number' ? status : undefined
+  }
+  return undefined
+}
+
+async function withGeminiRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let lastError: unknown
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      lastError = err
+      const status = geminiStatus(err)
+      if (status !== 503 && status !== 429) throw err
+      await sleep(400 * (i + 1))
+    }
+  }
+  throw lastError
+}
+
+export type ChatRole = 'user' | 'assistant'
+
+export type ChatTurn = {
+  role: ChatRole
+  content: string
+}
 
 function buildStudyPlanPrompt(profile: UserProfile): string {
   const today = new Date()
@@ -99,7 +133,7 @@ export async function generateStudyPlan(profile: UserProfile): Promise<StudyPlan
   })
 
   const prompt = buildStudyPlanPrompt(profile)
-  const result = await model.generateContent(prompt)
+  const result = await withGeminiRetry(() => model.generateContent(prompt))
   const text = result.response.text()
 
   const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
@@ -114,6 +148,47 @@ export async function generateStudyTip(
 
   const prompt = `You are an MCAT tutor. Give one concise, actionable study tip (2-3 sentences) for a student struggling with ${weakSection}. Their recent progress: ${recentProgress}. Be specific and practical.`
 
-  const result = await model.generateContent(prompt)
+  const result = await withGeminiRetry(() => model.generateContent(prompt))
   return result.response.text().trim()
+}
+
+export async function generateChatReply(messages: ChatTurn[]): Promise<string> {
+  let welcome = ''
+  let rest = messages
+  if (messages[0]?.role === 'assistant') {
+    welcome = messages[0].content
+    rest = messages.slice(1)
+  }
+
+  const last = rest[rest.length - 1]
+  if (!last || last.role !== 'user') {
+    throw new Error('Expected the latest message to be from the user')
+  }
+
+  const systemInstruction =
+    `You are a concise, supportive MCAT study coach. Give practical, evidence-aligned advice (pacing, CARS, sciences, review, test day). ` +
+    `Keep answers focused (roughly 2–6 short paragraphs unless the student asks for detail). ` +
+    (welcome ? `You opened with this greeting (stay consistent in tone): ${welcome}` : '')
+
+  const model = genAI.getGenerativeModel({
+    model: GEMINI_MODEL,
+    systemInstruction,
+  })
+
+  const history: { role: 'user' | 'model'; parts: { text: string }[] }[] = []
+  for (let i = 0; i < rest.length - 1; i += 2) {
+    const userTurn = rest[i]
+    const assistantTurn = rest[i + 1]
+    if (!userTurn || !assistantTurn || userTurn.role !== 'user' || assistantTurn.role !== 'assistant') {
+      throw new Error('Invalid alternating user/assistant history')
+    }
+    history.push({ role: 'user', parts: [{ text: userTurn.content }] })
+    history.push({ role: 'model', parts: [{ text: assistantTurn.content }] })
+  }
+
+  const chat = model.startChat({ history })
+  const result = await withGeminiRetry(() => chat.sendMessage(last.content))
+  const text = result.response.text()
+  if (!text?.trim()) throw new Error('Empty reply from Gemini')
+  return text.trim()
 }

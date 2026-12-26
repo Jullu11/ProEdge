@@ -7,7 +7,7 @@ export type ChatTurn = {
   content: string
 }
 
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 
 const MOCK_TIPS = [
   'Try 25–50 minute focus blocks with a 5-minute reset — easier to repeat daily than rare marathons.',

@@ -7,7 +7,7 @@ import type { UserProfile } from '../types/profile'
 import { STUDY_STATUS_LABELS } from '../types/profile'
 import type { GeneratedPlan, PlanDay, PlanPhase, PlanWeek } from './api'
 
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 
 /** Forces syntactically valid JSON from Gemini (avoids unterminated strings from long free-form JSON). */
 const STUDY_PLAN_RESPONSE_SCHEMA = {

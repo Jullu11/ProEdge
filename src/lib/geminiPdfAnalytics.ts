@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import type { PracticeAnalyticsReport, PracticeInsight, PracticeSectionRow } from '../types/analytics'
 
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 
 /** Keep prompt within practical context limits for long exports. */
 const MAX_TEXT_CHARS = 48_000

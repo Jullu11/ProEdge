@@ -1,7 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import type { ImportedDiagnosticReport } from '../types/diagnosticImport'
 
-const MODEL = 'gemini-2.5-flash'
+const MODEL = 'gemini-3.5-flash-lite'
 const MAX_TEXT_CHARS = 120_000
 
 function excerpt(text: string, max = 1500) {
