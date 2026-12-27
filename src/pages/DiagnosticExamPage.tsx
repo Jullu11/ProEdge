@@ -143,7 +143,7 @@ export function DiagnosticExamPage() {
 
   return (
     <AppShell active="diagnostic">
-      <div className="mx-auto flex max-w-3xl flex-col px-5 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8">
+      <div className="mx-auto flex max-w-3xl flex-col px-5 pb-40 pt-6 md:px-8 md:pb-16 md:pt-8">
         <header className="mb-6 flex flex-wrap items-center justify-end gap-4">
           <span className="text-sm font-medium tabular-nums text-[#6b5f56]">
             Question {overallIndex} of {totalQ}
@@ -210,7 +210,7 @@ export function DiagnosticExamPage() {
           </ul>
         </section>
 
-        <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl md:static md:mt-10 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
+        <div className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl md:static md:bottom-auto md:mt-10 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
           <div className="mx-auto flex max-w-3xl justify-between gap-4">
             <button
               type="button"
