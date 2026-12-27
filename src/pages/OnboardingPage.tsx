@@ -16,6 +16,7 @@ import {
   type UserProfile,
 } from '../types/profile'
 import { saveProfile } from '../lib/api'
+import { setPendingDiagnosticPdf } from '../lib/pendingDiagnosticPdf'
 
 const STUDY_STATUSES: StudyStatus[] = [
   'full-time-student',
@@ -302,6 +303,7 @@ export function OnboardingPage() {
       e.target.value = ''
       return
     }
+    setPendingDiagnosticPdf(file)
     commitProfileAndNavigate('/diagnostics?flow=import', {
       diagnosticReportPdfName: file.name,
     })
@@ -350,7 +352,7 @@ export function OnboardingPage() {
         <div className="absolute bottom-24 right-[-5%] h-56 w-56 rounded-full bg-[#f0d4c4]/50 blur-3xl" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 pb-36 pt-5 md:px-8 md:pb-16 md:pt-8 lg:px-10">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 pb-44 pt-5 md:px-8 md:pb-16 md:pt-8 lg:px-10">
         <header className="mb-6 flex justify-center lg:mb-8">
           <span className="onboarding-serif text-lg font-semibold tracking-tight text-[#4a423c]">
             ProEdge
@@ -755,7 +757,7 @@ export function OnboardingPage() {
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8dfd4]/80 bg-[#faf7f3]/85 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-lg md:static md:mt-12 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
+        <div className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[#e8dfd4]/80 bg-[#faf7f3]/85 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-lg md:static md:bottom-auto md:mt-12 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
           <div className="mx-auto flex max-w-6xl justify-end px-0 lg:px-10">
             <div className="flex items-center gap-5 sm:gap-7">
               <button
