@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { AppShell } from '../components/AppShell'
 import { CARS_PRACTICE_TOTAL } from '../data/carsPracticeQuestions'
 import { createCarsPracticeSession } from '../lib/carsPracticeSession'
 
@@ -56,21 +57,8 @@ export function CarsPracticePage() {
 
   if (done) {
     return (
-      <div className="min-h-dvh bg-[#fdf9f3] font-[Nunito,'DM_Sans',system-ui,sans-serif] text-[#2c2825]">
-        <header className="border-b border-[#e8dfd4]/90 bg-[#fdf9f3]/95 px-4 py-4 backdrop-blur-sm sm:px-8">
-          <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-            <Link
-              to="/dashboard"
-              className="text-sm font-semibold text-[#5f7f6a] no-underline hover:text-[#2c2825]"
-            >
-              ← Dashboard
-            </Link>
-            <span className="text-lg font-bold tracking-tight text-[#1a1816]">
-              ProEdge
-            </span>
-          </div>
-        </header>
-        <main className="mx-auto max-w-3xl px-4 py-10 sm:px-8">
+      <AppShell active="cars">
+        <main className="mx-auto max-w-3xl px-4 py-10 pb-28 sm:px-8">
           <h1 className="onboarding-serif text-2xl font-semibold text-[#1a1816]">
             CARS practice — results
           </h1>
@@ -124,12 +112,12 @@ export function CarsPracticePage() {
             Back to dashboard
           </button>
         </main>
-      </div>
+      </AppShell>
     )
   }
 
   return (
-    <div className="min-h-dvh bg-[#fdf9f3] font-[Nunito,'DM_Sans',system-ui,sans-serif] text-[#2c2825]">
+    <AppShell active="cars">
       <header className="border-b border-[#e8dfd4]/90 bg-[#fdf9f3]/95 px-4 py-4 backdrop-blur-sm sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <Link
@@ -196,7 +184,7 @@ export function CarsPracticePage() {
         </div>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 border-t border-[#e8dfd4]/80 bg-[#fdf9f3]/92 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:px-8">
+      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[#e8dfd4]/80 bg-[#fdf9f3]/92 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:bottom-0 sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <button
             type="button"
@@ -215,6 +203,6 @@ export function CarsPracticePage() {
           </button>
         </div>
       </footer>
-    </div>
+    </AppShell>
   )
 }
