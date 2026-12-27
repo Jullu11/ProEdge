@@ -130,6 +130,106 @@ export interface PlanDay {
   [key: string]: unknown
 }
 
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+}
+
+function taskToText(task: unknown): string {
+  if (typeof task === 'string') return task
+  const rec = asRecord(task)
+  if (!rec) return String(task ?? '')
+  const topic = typeof rec.topic === 'string' ? rec.topic : ''
+  const resource = typeof rec.resource === 'string' ? rec.resource : ''
+  const mins =
+    rec.durationMins != null && Number.isFinite(Number(rec.durationMins))
+      ? `${Number(rec.durationMins)} min`
+      : ''
+  return [topic || resource, mins].filter(Boolean).join(' · ')
+}
+
+function normalizePlanDay(raw: unknown, fallbackDay: string): PlanDay {
+  const rec = asRecord(raw)
+  if (!rec) {
+    return { day: fallbackDay, tasks: [String(raw ?? '')].filter(Boolean) }
+  }
+  const tasks = Array.isArray(rec.tasks) ? rec.tasks.map(taskToText).filter(Boolean) : []
+  return {
+    day: String(rec.day ?? fallbackDay),
+    tasks,
+  }
+}
+
+/** Accept both the UI plan shape and the backend Gemini plan shape. */
+export function normalizeGeneratedPlan(raw: unknown): GeneratedPlan {
+  const o = asRecord(raw) ?? {}
+  const phaseSource = Array.isArray(o.phases)
+    ? o.phases
+    : Array.isArray(o.phaseBreakdown)
+      ? o.phaseBreakdown
+      : []
+  const weekSource = Array.isArray(o.weeklySchedule)
+    ? o.weeklySchedule
+    : Array.isArray(o.weeks)
+      ? o.weeks
+      : []
+  const tipSource = Array.isArray(o.tips)
+    ? o.tips
+    : Array.isArray(o.studyTips)
+      ? o.studyTips
+      : []
+
+  const phases: PlanPhase[] = phaseSource.map((item) => {
+    const p = asRecord(item) ?? {}
+    return {
+      name: String(p.name ?? p.phase ?? 'Phase'),
+      weeks: String(p.weeks ?? ''),
+      focus: String(p.focus ?? p.goal ?? ''),
+      description: typeof p.description === 'string' ? p.description : undefined,
+    }
+  })
+
+  const weeklySchedule: PlanWeek[] = weekSource.map((item, idx) => {
+    const w = asRecord(item) ?? {}
+    let days: PlanDay[] | undefined
+    if (Array.isArray(w.days)) {
+      days = w.days.map((day, dayIdx) => normalizePlanDay(day, `Day ${dayIdx + 1}`))
+    } else {
+      const schedule = asRecord(w.dailySchedule)
+      if (schedule) {
+        days = Object.entries(schedule).map(([day, tasks]) => ({
+          day: day.charAt(0).toUpperCase() + day.slice(1),
+          tasks: Array.isArray(tasks) ? tasks.map(taskToText).filter(Boolean) : [],
+        }))
+      }
+    }
+    const weekNum = Number(w.week ?? w.weekNumber ?? idx + 1)
+    return {
+      week: Number.isFinite(weekNum) ? weekNum : idx + 1,
+      theme: typeof w.theme === 'string' ? w.theme : undefined,
+      days,
+    }
+  })
+
+  const tips = tipSource.map(String).filter(Boolean)
+  const totalWeeksRaw = Number(o.totalWeeks)
+  const totalWeeks = Number.isFinite(totalWeeksRaw) ? totalWeeksRaw : weeklySchedule.length || undefined
+  const overview =
+    typeof o.overview === 'string' && o.overview.trim()
+      ? o.overview
+      : totalWeeks
+        ? `${totalWeeks}-week plan with ${phases.length || weeklySchedule.length} scheduled blocks.`
+        : undefined
+
+  return {
+    ...o,
+    overview,
+    totalWeeks,
+    phases,
+    weeklySchedule,
+    tips,
+  }
+}
+
 export interface DiagnosticScoreEntry {
   scoreId: string
   totalScore: number | null
@@ -216,16 +316,17 @@ export async function generatePlan(): Promise<GeneratedPlan> {
     method: 'POST',
     body: JSON.stringify({}),
   })
-  return data.plan
+  return normalizeGeneratedPlan(data.plan)
 }
 
 /** Fetch the user's current active study plan. Returns null if none exists. */
 export async function fetchActivePlan(): Promise<BackendStudyPlan | null> {
   if (!isBackendApiEnabled()) return null
   try {
-    return await req<BackendStudyPlan>('/plan')
+    const saved = await req<BackendStudyPlan>('/plan')
+    return { ...saved, plan: normalizeGeneratedPlan(saved.plan) }
   } catch (err) {
-    if (err instanceof Error && err.message.toLowerCase().includes('not found')) {
+    if (err instanceof Error && /not found|no active study plan/i.test(err.message)) {
       return null
     }
     throw err
