@@ -134,6 +134,13 @@ export function AiJournalPage() {
             <span className="shell-nav-btn-active">AI journal</span>
             <button
               type="button"
+              onClick={() => navigate('/practice/cars')}
+              className="shell-nav-btn"
+            >
+              CARS practice
+            </button>
+            <button
+              type="button"
               onClick={() => navigate('/study-plan')}
               className="shell-nav-btn"
             >

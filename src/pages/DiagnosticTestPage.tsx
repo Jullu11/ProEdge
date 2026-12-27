@@ -74,7 +74,7 @@ export function DiagnosticTestPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-3xl px-4 py-6 pb-28 sm:px-8 sm:py-8 sm:pb-32">
+      <main className="mx-auto max-w-3xl px-4 py-6 pb-40 sm:px-8 sm:py-8 sm:pb-32">
         <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
           Section {q.sectionNumber} of 4 · {q.sectionShort}
         </p>
@@ -121,7 +121,7 @@ export function DiagnosticTestPage() {
         </div>
       </main>
 
-      <footer className="fixed bottom-0 left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl sm:px-8">
+      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl sm:bottom-0 sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <button
             type="button"

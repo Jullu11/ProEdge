@@ -169,7 +169,7 @@ export function ChatAssistantWidget() {
   }
 
   return (
-    <div className="pointer-events-none fixed bottom-0 right-0 z-[10000] p-4 sm:p-5">
+    <div className="pointer-events-none fixed bottom-0 right-0 z-[10000] p-3 sm:p-5">
       <div className="pointer-events-auto flex flex-col items-end gap-3">
         {open ? (
           <div
@@ -282,7 +282,7 @@ export function ChatAssistantWidget() {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-[#5f7f6a] text-white shadow-[0_10px_30px_-8px_rgba(95,127,106,0.65)] transition hover:bg-[#536b5d]"
+          className="flex h-12 w-12 items-center justify-center rounded-full bg-[#5f7f6a] text-white shadow-[0_10px_30px_-8px_rgba(95,127,106,0.65)] transition hover:bg-[#536b5d] sm:h-14 sm:w-14"
           aria-label={open ? 'Close study assistant' : 'Open study assistant'}
           aria-expanded={open}
         >

@@ -7,6 +7,8 @@ export type AppNavKey =
   | 'calendar'
   | 'analytics'
   | 'study-plan'
+  | 'journal'
+  | 'cars'
   | 'diagnostic'
 
 const NAV_ITEMS: { key: AppNavKey; label: string; path: string }[] = [
@@ -14,6 +16,8 @@ const NAV_ITEMS: { key: AppNavKey; label: string; path: string }[] = [
   { key: 'calendar', label: 'Calendar', path: '/calendar' },
   { key: 'analytics', label: 'AI analytics', path: '/analytics' },
   { key: 'study-plan', label: 'Study plan', path: '/study-plan' },
+  { key: 'journal', label: 'Journal', path: '/journal' },
+  { key: 'cars', label: 'CARS practice', path: '/practice/cars' },
   { key: 'diagnostic', label: 'Retake diagnostic', path: '/diagnostics/test' },
 ]
 
@@ -80,7 +84,7 @@ export function AppShell({
 }) {
   return (
     <div
-      className={`onboarding-shell min-h-dvh !bg-gradient-to-br from-[#c5d9f5] via-[#f0e6f5] to-[#ffe8d6] pb-16 ${className}`}
+      className={`onboarding-shell min-h-dvh !bg-gradient-to-br from-[#c5d9f5] via-[#f0e6f5] to-[#ffe8d6] pb-28 sm:pb-24 ${className}`}
     >
       <AppTopBar active={active} />
       {children}

@@ -93,7 +93,7 @@ export function AiAnalyticsPage() {
   }
 
   return (
-    <AppShell active="analytics" className="pb-20">
+    <AppShell active="analytics" className="pb-28 sm:pb-24">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
           AI analytics

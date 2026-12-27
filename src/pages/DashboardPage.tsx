@@ -477,7 +477,15 @@ export function DashboardPage() {
             </div>
             <button
               type="button"
-              onClick={() => navigate('/diagnostics/test')}
+              onClick={() =>
+                navigate(
+                  !diagnosticSummary
+                    ? '/diagnostics/test'
+                    : worst === 'cars'
+                      ? '/practice/cars'
+                      : '/study-plan',
+                )
+              }
               className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-[#3b82f6] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2563eb]"
             >
               <span aria-hidden>▶</span>
