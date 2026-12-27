@@ -9,6 +9,7 @@ export type AppNavKey =
   | 'study-plan'
   | 'journal'
   | 'cars'
+  | 'review'
   | 'diagnostic'
 
 const NAV_ITEMS: { key: AppNavKey; label: string; path: string }[] = [
@@ -18,6 +19,7 @@ const NAV_ITEMS: { key: AppNavKey; label: string; path: string }[] = [
   { key: 'study-plan', label: 'Study plan', path: '/study-plan' },
   { key: 'journal', label: 'Journal', path: '/journal' },
   { key: 'cars', label: 'CARS practice', path: '/practice/cars' },
+  { key: 'review', label: 'Smart Review', path: '/review' },
   { key: 'diagnostic', label: 'Retake diagnostic', path: '/diagnostics/test' },
 ]
 

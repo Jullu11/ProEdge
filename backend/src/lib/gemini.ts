@@ -152,6 +152,70 @@ export async function generateStudyTip(
   return result.response.text().trim()
 }
 
+export type ReviewTutorInput = {
+  sourceQuestionId: string
+  prompt: string
+  passage?: string
+  choices: string[]
+  selectedIndex: number | null
+  correctIndex: number
+  explanation: string
+  topic: string
+  confidence: string | null
+  reasoning: string
+  revealed: boolean
+  messages: ChatTurn[]
+}
+
+export async function generateReviewTutorReply(
+  input: ReviewTutorInput,
+): Promise<string> {
+  const last = input.messages[input.messages.length - 1]
+  if (!last || last.role !== 'user') {
+    throw new Error('Expected the latest message to be from the user')
+  }
+
+  const systemInstruction = [
+    'You are a ProEdge MCAT review tutor for authorized in-app practice items only.',
+    'Ask the student to explain their reasoning before giving the keyed explanation.',
+    'Identify the likely cause of a mistake (content gap, recall, application, passage, misreading, calculation, timing, guessing, overthinking).',
+    'Teach the current concept step by step. Do not branch into unrelated topics.',
+    'Ask one targeted follow-up to verify understanding.',
+    'End with one transferable takeaway for future questions.',
+    input.revealed
+      ? `The answer is now revealed. Keyed explanation: ${input.explanation}`
+      : 'The answer is NOT revealed yet. Do not disclose the correct choice or explanation.',
+  ].join(' ')
+
+  const context = [
+    `Topic: ${input.topic}`,
+    input.passage ? `Passage: ${input.passage}` : '',
+    `Stem: ${input.prompt}`,
+    `Choices: ${input.choices.map((c, i) => `${String.fromCharCode(65 + i)}. ${c}`).join(' | ')}`,
+    `Student selected index: ${input.selectedIndex ?? 'none'}`,
+    `Confidence: ${input.confidence ?? 'unspecified'}`,
+    `Student reasoning: ${input.reasoning || 'none yet'}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const transcript = input.messages
+    .map((turn) => `${turn.role === 'user' ? 'Student' : 'Tutor'}: ${turn.content}`)
+    .join('\n')
+
+  const model = genAI.getGenerativeModel({
+    model: GEMINI_MODEL,
+    systemInstruction,
+  })
+
+  const result = await withGeminiRetry(() =>
+    model.generateContent(`${context}\n\nConversation:\n${transcript}`),
+  )
+  const text = result.response.text()
+  if (!text?.trim()) throw new Error('Empty reply from Gemini')
+  return text.trim()
+}
+
 export async function generateChatReply(messages: ChatTurn[]): Promise<string> {
   let welcome = ''
   let rest = messages

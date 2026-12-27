@@ -7,6 +7,7 @@
  */
 
 import type { UserProfile, DiagnosticSummary } from '../types/profile'
+import type { PracticeAttempt } from '../types/review'
 
 /** When false, no `/api` requests are made (avoids Vite proxy ECONNREFUSED if the API is down). */
 export function isBackendApiEnabled(): boolean {
@@ -459,4 +460,42 @@ export async function logStudySession(data: {
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+export async function saveReviewAttemptRemote(
+  attempt: PracticeAttempt,
+): Promise<void> {
+  if (!isBackendApiEnabled()) return
+  await req('/review/attempts', {
+    method: 'POST',
+    body: JSON.stringify({ attempt }),
+  })
+}
+
+export type ReviewTutorRequest = {
+  sourceQuestionId: string
+  prompt: string
+  passage?: string
+  choices: string[]
+  selectedIndex: number | null
+  correctIndex: number
+  explanation: string
+  topic: string
+  confidence: string | null
+  reasoning: string
+  revealed: boolean
+  messages: { role: 'user' | 'assistant'; content: string }[]
+}
+
+export async function requestReviewTutor(
+  payload: ReviewTutorRequest,
+): Promise<string> {
+  if (!isBackendApiEnabled()) {
+    throw new BackendDisabledError()
+  }
+  const data = await req<{ reply: string }>('/review/tutor', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return data.reply
 }

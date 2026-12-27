@@ -26,6 +26,7 @@ function shuffleChoices(q: DiagnosticQuestion): {
 
 /** One question in display order — order and choice letters change each session. */
 export type DiagnosticSessionQuestion = {
+  id: number
   sectionNumber: DiagnosticQuestion['sectionNumber']
   sectionShort: string
   sectionTitle: string
@@ -35,6 +36,7 @@ export type DiagnosticSessionQuestion = {
   choices: [string, string, string, string]
   correctIndex: number
   explanation: string
+  topic: string
 }
 
 /** New shuffled question order and per-question choice shuffle for each visit to the mini diagnostic. */
@@ -44,6 +46,7 @@ export function createDiagnosticSession(): DiagnosticSessionQuestion[] {
     const base = DIAGNOSTIC_QUESTIONS[qi]
     const { choices, correctIndex } = shuffleChoices(base)
     return {
+      id: base.id,
       sectionNumber: base.sectionNumber,
       sectionShort: base.sectionShort,
       sectionTitle: base.sectionTitle,
@@ -53,6 +56,7 @@ export function createDiagnosticSession(): DiagnosticSessionQuestion[] {
       choices,
       correctIndex,
       explanation: base.explanation,
+      topic: base.topic,
     }
   })
 }

@@ -33,6 +33,15 @@ export function DiagnosticResultsPage() {
         <h1 className="onboarding-serif text-2xl font-semibold tracking-tight text-[#1a1816] sm:text-3xl">
           Mini diagnostic — results
         </h1>
+        {rows?.length ? (
+          <button
+            type="button"
+            onClick={() => navigate('/review')}
+            className="mt-4 rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
+          >
+            Open Smart Review
+          </button>
+        ) : null}
         {summary ? (
           <p className="mt-2 text-sm text-[#7a6e66]">
             {new Date(summary.completedAt).toLocaleDateString(undefined, {

@@ -1,3 +1,9 @@
+# ProEdge
+
+MCAT study companion. Smart Review setup, architecture, and limitations are in [`docs/SMART_REVIEW.md`](docs/SMART_REVIEW.md).
+
+## Frontend tooling
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

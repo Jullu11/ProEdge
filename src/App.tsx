@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthProvider'
 import { ProfileProvider } from './context/ProfileProvider'
 import { useAuth } from './context/useAuth'
@@ -20,6 +20,11 @@ import { PostQuestionnairePage } from './pages/PostQuestionnairePage'
 import { StudyPlanPage } from './pages/StudyPlanPage'
 import { ChatAssistantWidget } from './components/ChatAssistantWidget'
 import { ThemeToggle } from './components/ThemeToggle'
+import { ReviewProvider } from './context/ReviewProvider'
+import { ReviewAnalyticsPage } from './pages/ReviewAnalyticsPage'
+import { ReviewErrorsPage } from './pages/ReviewErrorsPage'
+import { ReviewHubPage } from './pages/ReviewHubPage'
+import { ReviewSessionPage } from './pages/ReviewSessionPage'
 
 function AppRoutes() {
   return (
@@ -55,6 +60,38 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <CarsPracticePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/review"
+        element={
+          <ProtectedRoute>
+            <ReviewHubPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/review/session/:sessionId"
+        element={
+          <ProtectedRoute>
+            <ReviewSessionPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/review/analytics"
+        element={
+          <ProtectedRoute>
+            <ReviewAnalyticsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/review/errors"
+        element={
+          <ProtectedRoute>
+            <ReviewErrorsPage />
           </ProtectedRoute>
         }
       />
@@ -137,7 +174,9 @@ function AppRoutes() {
 
 function AuthenticatedChat() {
   const { isAuthenticated } = useAuth()
+  const location = useLocation()
   if (!isAuthenticated) return null
+  if (location.pathname.startsWith('/review/session')) return null
   return <ChatAssistantWidget />
 }
 
@@ -146,9 +185,11 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ProfileProvider>
-          <AppRoutes />
-          <ThemeToggle />
-          <AuthenticatedChat />
+          <ReviewProvider>
+            <AppRoutes />
+            <ThemeToggle />
+            <AuthenticatedChat />
+          </ReviewProvider>
         </ProfileProvider>
       </AuthProvider>
     </BrowserRouter>
