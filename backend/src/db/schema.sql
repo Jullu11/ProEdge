@@ -71,3 +71,62 @@ CREATE TABLE IF NOT EXISTS progress_logs (
 
 CREATE INDEX IF NOT EXISTS progress_logs_user_date_idx
   ON progress_logs (user_id, log_date DESC);
+
+-- Smart Review: original attempts stay immutable; review work is stored separately.
+CREATE TABLE IF NOT EXISTS practice_attempts (
+  attempt_id      VARCHAR(80) PRIMARY KEY,
+  user_id         VARCHAR(255) NOT NULL,
+  source          VARCHAR(40) NOT NULL,
+  completed_at    TIMESTAMPTZ NOT NULL,
+  overall_correct INTEGER NOT NULL,
+  overall_total   INTEGER NOT NULL,
+  payload         JSONB NOT NULL,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS practice_attempts_user_idx
+  ON practice_attempts (user_id, completed_at DESC);
+
+CREATE TABLE IF NOT EXISTS practice_attempt_items (
+  item_id            VARCHAR(80) PRIMARY KEY,
+  attempt_id         VARCHAR(80) NOT NULL,
+  user_id            VARCHAR(255) NOT NULL,
+  source_question_id VARCHAR(80) NOT NULL,
+  payload            JSONB NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS practice_attempt_items_user_idx
+  ON practice_attempt_items (user_id, source_question_id);
+
+CREATE TABLE IF NOT EXISTS review_sessions (
+  session_id   VARCHAR(80) PRIMARY KEY,
+  user_id      VARCHAR(255) NOT NULL,
+  mode         VARCHAR(20) NOT NULL,
+  started_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  completed_at TIMESTAMPTZ,
+  payload      JSONB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS review_item_attempts (
+  review_item_id VARCHAR(80) PRIMARY KEY,
+  session_id     VARCHAR(80) NOT NULL,
+  user_id        VARCHAR(255) NOT NULL,
+  payload        JSONB NOT NULL,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS error_log_entries (
+  entry_id   VARCHAR(80) PRIMARY KEY,
+  user_id    VARCHAR(255) NOT NULL,
+  category   VARCHAR(40) NOT NULL,
+  payload    JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS srs_cards (
+  user_id            VARCHAR(255) NOT NULL,
+  source_question_id VARCHAR(80) NOT NULL,
+  payload            JSONB NOT NULL,
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, source_question_id)
+);

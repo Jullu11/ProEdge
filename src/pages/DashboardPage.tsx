@@ -713,13 +713,22 @@ export function DashboardPage() {
                   {diagnosticSummary.completedAt.slice(0, 10)} · mini diagnostic
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => navigate('/diagnostics/results')}
-                className="text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
-              >
-                View results ↗
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate('/diagnostics/results')}
+                  className="text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+                >
+                  View results ↗
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/review')}
+                  className="text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+                >
+                  Smart Review ↗
+                </button>
+              </div>
             </div>
             <p className="mt-3 text-sm text-[#3d3835]">
               Questions: {diagnosticSummary.overallCorrect} /{' '}

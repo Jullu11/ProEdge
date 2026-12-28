@@ -7,6 +7,8 @@ export type DiagnosticQuestion = {
   stem: string
   choices: readonly string[]
   correctIndex: number
+  explanation: string
+  topic: string
 }
 
 export type DiagnosticSection = {
@@ -32,12 +34,18 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'Work depends only on the change in internal energy.',
         ],
         correctIndex: 1,
+        explanation:
+          'Isothermal means ΔU = 0 for an ideal gas, not that expansion does no work. The gas can still do work on the surroundings at constant temperature.',
+        topic: 'Thermodynamics and work',
       },
       {
         id: 'cp-2',
         stem: 'In a simple circuit, a 12 V battery is connected in series with a 4 Ω resistor. What is the current through the resistor?',
         choices: ['0.25 A', '3 A', '48 A', '8 A'],
         correctIndex: 1,
+        explanation:
+          'Ohm’s law is I = V/R, so 12 V / 4 Ω = 3 A. 0.25 A inverts the ratio; 48 A multiplies instead of dividing.',
+        topic: 'Circuits and Ohm’s law',
       },
     ],
   },
@@ -58,6 +66,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'neutral, because no normative claim is offered',
         ],
         correctIndex: 2,
+        explanation:
+          'The author treats compromise as a path to durable reform, so the stance is qualified approval rather than dismissal or neutrality.',
+        topic: 'Author stance',
       },
       {
         id: 'cars-2',
@@ -71,6 +82,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'Social reality is fully captured by state documents.',
         ],
         correctIndex: 1,
+        explanation:
+          'The passage says official archives can miss social reality and unofficial records can recover omitted voices, so unofficial sources can fill gaps.',
+        topic: 'Supported inference',
       },
     ],
   },
@@ -89,6 +103,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'the dissociation constant of the ES complex only',
         ],
         correctIndex: 1,
+        explanation:
+          'At saturating substrate, nearly all enzyme is in the ES complex, so rate approaches Vmax and is limited by catalytic capacity rather than substrate availability.',
+        topic: 'Michaelis-Menten kinetics',
       },
       {
         id: 'bb-2',
@@ -100,6 +117,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'One parent heterozygous, one homozygous dominant',
         ],
         correctIndex: 1,
+        explanation:
+          'Unaffected parents can still have an affected child if both are heterozygous carriers of the recessive allele.',
+        topic: 'Autosomal recessive inheritance',
       },
     ],
   },
@@ -118,6 +138,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'case-study generalization',
         ],
         correctIndex: 1,
+        explanation:
+          'Random assignment plus manipulation of an independent variable is the core of an experiment and supports causal inference.',
+        topic: 'Experimental design',
       },
       {
         id: 'ps-2',
@@ -129,6 +152,9 @@ export const DIAGNOSTIC_SECTIONS: readonly DiagnosticSection[] = [
           'Elimination of stereotype use',
         ],
         correctIndex: 1,
+        explanation:
+          'Social identity theory predicts that threat to group boundaries increases in-group identification and differentiation from the out-group.',
+        topic: 'Social identity theory',
       },
     ],
   },

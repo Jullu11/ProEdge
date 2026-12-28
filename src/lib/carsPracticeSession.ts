@@ -28,11 +28,13 @@ function shuffleChoices(q: CarsPracticeQuestion): {
 }
 
 export type CarsPracticeSessionItem = {
+  id: number
   passage: string
   stem: string
   choices: [string, string, string, string]
   correctIndex: number
   explanation: string
+  topic: string
 }
 
 /** Random order of all five items and shuffled answer choices per item. */
@@ -42,11 +44,13 @@ export function createCarsPracticeSession(): CarsPracticeSessionItem[] {
     const base = CARS_PRACTICE_QUESTIONS[qi]
     const { choices, correctIndex } = shuffleChoices(base)
     return {
+      id: base.id,
       passage: base.passage,
       stem: base.stem,
       choices,
       correctIndex,
       explanation: base.explanation,
+      topic: base.topic,
     }
   })
 }

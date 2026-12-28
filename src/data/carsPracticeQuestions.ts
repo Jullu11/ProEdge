@@ -5,6 +5,7 @@ export type CarsPracticeQuestion = {
   choices: [string, string, string, string]
   correctIndex: number
   explanation: string
+  topic: string
 }
 
 /** Fixed bank of five CARS-style items (passage + discrete question). */
@@ -23,6 +24,7 @@ export const CARS_PRACTICE_QUESTIONS: CarsPracticeQuestion[] = [
     correctIndex: 2,
     explanation:
       'The author contrasts the idea that compromise is weakness with the claim that durable reforms often require partial gains—so the view of compromise is positive but bounded (qualified approval), not dismissive or purely neutral.',
+    topic: 'Author stance',
   },
   {
     id: 2,
@@ -38,6 +40,7 @@ export const CARS_PRACTICE_QUESTIONS: CarsPracticeQuestion[] = [
     correctIndex: 1,
     explanation:
       'The passage argues official archives are incomplete for social reality and that unofficial records surface omitted perspectives—best supported by the idea that those sources can fill gaps, not that archives are always wrong or useless.',
+    topic: 'Supported inference',
   },
   {
     id: 3,
@@ -53,6 +56,7 @@ export const CARS_PRACTICE_QUESTIONS: CarsPracticeQuestion[] = [
     correctIndex: 1,
     explanation:
       'The passage lists factors beyond p-values (effect size, harms, sample relevance) that govern whether results warrant population-level advice—i.e., conditions for responsible translation to recommendations.',
+    topic: 'Research translation',
   },
   {
     id: 4,
@@ -68,6 +72,7 @@ export const CARS_PRACTICE_QUESTIONS: CarsPracticeQuestion[] = [
     correctIndex: 1,
     explanation:
       'Defenders argue that context-free “merit” can credit advantages that look like talent—aligned with the idea that neutral-seeming metrics may still reflect inequality.',
+    topic: 'Context and merit',
   },
   {
     id: 5,
@@ -83,6 +88,7 @@ export const CARS_PRACTICE_QUESTIONS: CarsPracticeQuestion[] = [
     correctIndex: 1,
     explanation:
       'The director links accessibility to deeper engagement and more questions, not fewer—so accessibility supports participation and inquiry rather than watering content down by definition.',
+    topic: 'Accessibility claims',
   },
 ]
 

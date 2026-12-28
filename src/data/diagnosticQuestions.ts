@@ -11,6 +11,7 @@ export type DiagnosticQuestion = {
   correctIndex: number
   /** Why the keyed answer is correct */
   explanation: string
+  topic: string
 }
 
 export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
@@ -32,6 +33,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Isothermal means ΔU = 0 for an ideal gas, not that no work occurs. During expansion the gas can still do work on the surroundings; “work is zero because temperature is constant” confuses energy change with mechanical work.',
+    topic: 'Thermodynamics and work',
   },
   {
     id: 2,
@@ -51,6 +53,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Catalysts provide an alternate pathway with a lower activation energy; they do not change ΔG° or the equilibrium constant, and they do not change the average kinetic energy of molecules at a given temperature.',
+    topic: 'Catalysis and kinetics',
   },
   {
     id: 3,
@@ -70,6 +73,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Frequency (and photon energy E = hf) is set by the source and is unchanged at the boundary; in a medium, v = c/n, so the speed of light in the medium changes.',
+    topic: 'Optics and refraction',
   },
   {
     id: 4,
@@ -89,6 +93,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Linking funding to measurable civic outcomes shows the author cares about demonstrating results and accountability for public spending, not eliminating private support or replacing all qualitative judgment.',
+    topic: 'Author purpose',
   },
   {
     id: 5,
@@ -108,6 +113,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Treating a counterexample as a special case narrows or refines the main claim rather than overturning it—this is qualifying the general statement.',
+    topic: 'Qualify vs refute',
   },
   {
     id: 6,
@@ -127,6 +133,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'The electron transport chain pumps protons and couples electron flow to ATP synthase; in eukaryotes it sits in the inner mitochondrial membrane.',
+    topic: 'Oxidative phosphorylation',
   },
   {
     id: 7,
@@ -146,6 +153,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Peptide-bond hydrolysis is cleaving the amide linkage between amino acids; proteases (peptidases) specialize in that reaction.',
+    topic: 'Enzymes and proteases',
   },
   {
     id: 8,
@@ -165,6 +173,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Semiconservative replication means each daughter double helix contains one original parental strand and one newly synthesized complementary strand.',
+    topic: 'DNA replication',
   },
   {
     id: 9,
@@ -185,6 +194,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'After repeated pairing, a conditioned stimulus is a cue that was initially neutral but now predicts the unconditioned stimulus (e.g., the US that originally drove the reflex).',
+    topic: 'Classical conditioning',
   },
   {
     id: 10,
@@ -205,6 +215,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     correctIndex: 1,
     explanation:
       'Social loafing is reduced individual effort when people work in a group and responsibility feels diffuse; groupthink is premature consensus, not simply lower effort.',
+    topic: 'Social loafing',
   },
 ]
 

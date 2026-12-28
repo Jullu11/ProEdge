@@ -1,22 +1,32 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import {
+  EliminateChoiceButton,
+  QuizItemTools,
+} from '../components/QuizItemTools'
+import { useReview } from '../context/useReview'
 import { CARS_PRACTICE_TOTAL } from '../data/carsPracticeQuestions'
 import { createCarsPracticeSession } from '../lib/carsPracticeSession'
+import { buildCarsAttempt, EMPTY_ITEM_META } from '../lib/reviewAttempts'
+import { useQuizItemMeta } from '../lib/useQuizItemMeta'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
 
 export function CarsPracticePage() {
   const navigate = useNavigate()
+  const { recordAttempt } = useReview()
   const [session] = useState(() => createCarsPracticeSession())
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     Array.from({ length: CARS_PRACTICE_TOTAL }, () => null),
   )
   const [done, setDone] = useState(false)
+  const quizMeta = useQuizItemMeta(CARS_PRACTICE_TOTAL)
 
   const q = session[index]
   const selected = answers[index]
+  const itemMeta = quizMeta.meta[index] ?? EMPTY_ITEM_META
   const progressPct = ((index + 1) / CARS_PRACTICE_TOTAL) * 100
   const isLast = index === CARS_PRACTICE_TOTAL - 1
   const canNext = selected !== null
@@ -38,21 +48,29 @@ export function CarsPracticePage() {
 
   const goNext = () => {
     if (!canNext) return
+    const meta = quizMeta.captureTime(index)
     if (isLast) {
+      recordAttempt(buildCarsAttempt(answers as number[], session, meta))
       setDone(true)
       return
     }
     setIndex((i) => i + 1)
+    quizMeta.markVisit()
   }
 
   const goBack = () => {
     if (done) {
       setDone(false)
       setIndex(CARS_PRACTICE_TOTAL - 1)
+      quizMeta.markVisit()
       return
     }
+    quizMeta.captureTime(index)
     if (index === 0) navigate(-1)
-    else setIndex((i) => i - 1)
+    else {
+      setIndex((i) => i - 1)
+      quizMeta.markVisit()
+    }
   }
 
   if (done) {
@@ -67,7 +85,7 @@ export function CarsPracticePage() {
             <span className="font-semibold text-[#2c2825]">
               {correctCount} / {CARS_PRACTICE_TOTAL}
             </span>{' '}
-            correct.
+            correct. Original results stay saved for Smart Review.
           </p>
           <ul className="mt-8 space-y-6">
             {session.map((item, i) => {
@@ -104,13 +122,22 @@ export function CarsPracticePage() {
               )
             })}
           </ul>
-          <button
-            type="button"
-            onClick={() => navigate('/dashboard')}
-            className="mt-10 rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
-          >
-            Back to dashboard
-          </button>
+          <div className="mt-10 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => navigate('/review')}
+              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
+            >
+              Smart Review
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="rounded-full border border-[#e8dfd4] bg-white/90 px-6 py-2.5 text-sm font-semibold text-[#4a423c]"
+            >
+              Back to dashboard
+            </button>
+          </div>
         </main>
       </AppShell>
     )
@@ -156,31 +183,50 @@ export function CarsPracticePage() {
           <div className="mt-6 flex flex-col gap-3">
             {q.choices.map((label, i) => {
               const isOn = selected === i
+              const eliminated = itemMeta.eliminatedIndexes.includes(i)
               return (
-                <button
+                <div
                   key={i}
-                  type="button"
-                  onClick={() => setChoice(i)}
-                  className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3.5 text-left text-sm leading-snug transition sm:gap-4 sm:py-4 ${
+                  className={`flex w-full items-start gap-2 rounded-xl border px-3 py-2 transition sm:gap-3 ${
                     isOn
                       ? 'border-[#5f7f6a] bg-[#f0f6f2] ring-1 ring-[#5f7f6a]/35'
                       : 'border-[#e0d6cc] bg-[#faf9f7] hover:border-[#c9bfb4]'
-                  }`}
+                  } ${eliminated ? 'opacity-55' : ''}`}
                 >
-                  <span
-                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                      isOn
-                        ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                        : 'border-[#c9bfb4] bg-white text-[#5c534c]'
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => setChoice(i)}
+                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug sm:gap-4"
                   >
-                    {LETTERS[i]}
-                  </span>
-                  <span className="pt-1 text-[#2c2825]">{label}</span>
-                </button>
+                    <span
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                        isOn
+                          ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
+                          : 'border-[#c9bfb4] bg-white text-[#5c534c]'
+                      }`}
+                    >
+                      {LETTERS[i]}
+                    </span>
+                    <span
+                      className={`pt-1 text-[#2c2825] ${eliminated ? 'line-through' : ''}`}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                  <EliminateChoiceButton
+                    eliminated={eliminated}
+                    onToggle={() => quizMeta.toggleEliminate(index, i)}
+                  />
+                </div>
               )
             })}
           </div>
+          <QuizItemTools
+            flagged={itemMeta.flagged}
+            confidence={itemMeta.confidence}
+            onToggleFlag={() => quizMeta.toggleFlag(index)}
+            onConfidence={(level) => quizMeta.setConfidence(index, level)}
+          />
         </div>
       </main>
 

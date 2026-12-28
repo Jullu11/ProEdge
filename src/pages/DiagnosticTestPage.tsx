@@ -1,23 +1,36 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import {
+  EliminateChoiceButton,
+  QuizItemTools,
+} from '../components/QuizItemTools'
 import { useProfile } from '../context/useProfile'
+import { useReview } from '../context/useReview'
 import { buildDiagnosticSummary } from '../lib/diagnosticSummary'
 import { createDiagnosticSession } from '../lib/diagnosticSession'
 import { DIAGNOSTIC_TOTAL } from '../data/diagnosticQuestions'
 import { saveDiagnosticScores } from '../lib/api'
+import {
+  buildMiniDiagnosticAttempt,
+  EMPTY_ITEM_META,
+} from '../lib/reviewAttempts'
+import { useQuizItemMeta } from '../lib/useQuizItemMeta'
 
 export function DiagnosticTestPage() {
   const navigate = useNavigate()
   const { setProfile } = useProfile()
+  const { recordAttempt } = useReview()
   const [session] = useState(() => createDiagnosticSession())
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState<(number | null)[]>(() =>
     Array.from({ length: DIAGNOSTIC_TOTAL }, () => null),
   )
+  const quizMeta = useQuizItemMeta(DIAGNOSTIC_TOTAL)
 
   const q = session[index]
   const selected = answers[index]
+  const itemMeta = quizMeta.meta[index] ?? EMPTY_ITEM_META
   const progressPct = ((index + 1) / DIAGNOSTIC_TOTAL) * 100
   const isLast = index === DIAGNOSTIC_TOTAL - 1
 
@@ -33,6 +46,7 @@ export function DiagnosticTestPage() {
 
   const goNext = () => {
     if (!canNext) return
+    const meta = quizMeta.captureTime(index)
     if (isLast) {
       const summary = buildDiagnosticSummary(answers as number[], session)
       setProfile((prev) => ({
@@ -47,15 +61,24 @@ export function DiagnosticTestPage() {
         console.warn('[ProEdge] Failed to save diagnostic scores:', err),
       )
 
+      recordAttempt(
+        buildMiniDiagnosticAttempt(answers as number[], session, meta),
+      )
+
       navigate('/dashboard', { replace: true })
       return
     }
     setIndex((i) => i + 1)
+    quizMeta.markVisit()
   }
 
   const goBack = () => {
+    quizMeta.captureTime(index)
     if (index === 0) navigate(-1)
-    else setIndex((i) => i - 1)
+    else {
+      setIndex((i) => i - 1)
+      quizMeta.markVisit()
+    }
   }
 
   return (
@@ -93,31 +116,50 @@ export function DiagnosticTestPage() {
           <div className="mt-6 flex flex-col gap-3">
             {q.choices.map((label, i) => {
               const isOn = selected === i
+              const eliminated = itemMeta.eliminatedIndexes.includes(i)
               return (
-                <button
+                <div
                   key={i}
-                  type="button"
-                  onClick={() => setChoice(i)}
-                  className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3.5 text-left text-sm leading-snug transition sm:gap-4 sm:py-4 ${
+                  className={`flex w-full items-start gap-2 rounded-xl border px-3 py-2 transition sm:gap-3 ${
                     isOn
                       ? 'border-[#5f7f6a] bg-white/70 ring-1 ring-[#5f7f6a]/35'
                       : 'border-white/40 bg-white/30 hover:bg-white/45'
-                  }`}
+                  } ${eliminated ? 'opacity-55' : ''}`}
                 >
-                  <span
-                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
-                      isOn
-                        ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                        : 'border-[#c9bfb4] bg-white/80 text-[#5c534c]'
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => setChoice(i)}
+                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug sm:gap-4"
                   >
-                    {(['A', 'B', 'C', 'D'] as const)[i]}
-                  </span>
-                  <span className="pt-1 text-[#2c2825]">{label}</span>
-                </button>
+                    <span
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+                        isOn
+                          ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
+                          : 'border-[#c9bfb4] bg-white/80 text-[#5c534c]'
+                      }`}
+                    >
+                      {(['A', 'B', 'C', 'D'] as const)[i]}
+                    </span>
+                    <span
+                      className={`pt-1 text-[#2c2825] ${eliminated ? 'line-through' : ''}`}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                  <EliminateChoiceButton
+                    eliminated={eliminated}
+                    onToggle={() => quizMeta.toggleEliminate(index, i)}
+                  />
+                </div>
               )
             })}
           </div>
+          <QuizItemTools
+            flagged={itemMeta.flagged}
+            confidence={itemMeta.confidence}
+            onToggleFlag={() => quizMeta.toggleFlag(index)}
+            onConfidence={(level) => quizMeta.setConfidence(index, level)}
+          />
         </div>
       </main>
 

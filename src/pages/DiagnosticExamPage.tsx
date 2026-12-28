@@ -1,23 +1,40 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import {
+  EliminateChoiceButton,
+  QuizItemTools,
+} from '../components/QuizItemTools'
+import { useReview } from '../context/useReview'
 import {
   DIAGNOSTIC_SECTIONS,
   totalDiagnosticQuestions,
   type DiagnosticQuestion,
 } from '../data/diagnosticExam'
+import {
+  buildMiniExamAttempt,
+  EMPTY_ITEM_META,
+  type ItemMeta,
+} from '../lib/reviewAttempts'
+import type { ConfidenceLevel } from '../types/review'
 
 type Phase = 'exam' | 'results'
 
 export function DiagnosticExamPage() {
   const navigate = useNavigate()
+  const { recordAttempt } = useReview()
   const totalQ = totalDiagnosticQuestions()
 
   const [phase, setPhase] = useState<Phase>('exam')
   const [sectionIdx, setSectionIdx] = useState(0)
   const [qInSection, setQInSection] = useState(0)
-  /** questionId -> selected choice index */
   const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [metaById, setMetaById] = useState<Record<string, ItemMeta>>({})
+  const startedAt = useRef(0)
+
+  useEffect(() => {
+    startedAt.current = Date.now()
+  }, [sectionIdx, qInSection])
 
   const section = DIAGNOSTIC_SECTIONS[sectionIdx]
   const question: DiagnosticQuestion | undefined =
@@ -32,6 +49,28 @@ export function DiagnosticExamPage() {
   }, [sectionIdx, qInSection])
 
   const selected = question ? answers[question.id] : undefined
+  const itemMeta = question
+    ? (metaById[question.id] ?? EMPTY_ITEM_META)
+    : EMPTY_ITEM_META
+
+  const patchMeta = (id: string, partial: Partial<ItemMeta>) => {
+    setMetaById((prev) => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? EMPTY_ITEM_META), ...partial },
+    }))
+  }
+
+  const captureCurrentTime = (id: string, current: Record<string, ItemMeta>) => {
+    const elapsed = Date.now() - startedAt.current
+    const existing = current[id] ?? EMPTY_ITEM_META
+    const next = {
+      ...current,
+      [id]: { ...existing, timeMs: (existing.timeMs ?? 0) + elapsed },
+    }
+    startedAt.current = Date.now()
+    setMetaById(next)
+    return next
+  }
 
   const setChoice = (choiceIndex: number) => {
     if (!question) return
@@ -50,6 +89,7 @@ export function DiagnosticExamPage() {
 
   const goNext = () => {
     if (!section || !question) return
+    const nextMeta = captureCurrentTime(question.id, metaById)
     const lastInSection = qInSection >= section.questions.length - 1
     const lastSection = sectionIdx >= DIAGNOSTIC_SECTIONS.length - 1
     if (!lastInSection) {
@@ -61,10 +101,12 @@ export function DiagnosticExamPage() {
       setQInSection(0)
       return
     }
+    recordAttempt(buildMiniExamAttempt(answers, nextMeta))
     setPhase('results')
   }
 
   const goBack = () => {
+    if (question) captureCurrentTime(question.id, metaById)
     if (sectionIdx === 0 && qInSection === 0) {
       navigate('/diagnostic')
       return
@@ -92,7 +134,7 @@ export function DiagnosticExamPage() {
           <p className="mb-8 text-[0.95rem] leading-relaxed text-[#6b5f56]">
             Full-length structure (four sections) with a couple of practice
             items per section — use this as a pulse check, not a scaled MCAT
-            prediction.
+            prediction. Original results stay saved for Smart Review.
           </p>
 
           <section className="mb-8 rounded-2xl border border-white/40 bg-white/25 p-8 text-center shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl md:p-10">
@@ -112,8 +154,15 @@ export function DiagnosticExamPage() {
           <div className="flex flex-wrap gap-4">
             <button
               type="button"
-              onClick={() => navigate('/post-questionnaire')}
+              onClick={() => navigate('/review')}
               className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(95,127,106,0.45)] transition hover:bg-[#536b5d]"
+            >
+              Smart Review
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/post-questionnaire')}
+              className="rounded-full border-2 border-[#e8dfd4] bg-white/90 px-6 py-2.5 text-sm font-semibold text-[#4a423c] shadow-sm transition hover:border-[#d4c8bc]"
             >
               Enter score (PDF / manual)
             </button>
@@ -182,32 +231,58 @@ export function DiagnosticExamPage() {
           <ul className="mt-6 flex flex-col gap-3">
             {question.choices.map((c, i) => {
               const on = selected === i
+              const eliminated = itemMeta.eliminatedIndexes.includes(i)
               return (
                 <li key={i}>
-                  <button
-                    type="button"
-                    onClick={() => setChoice(i)}
-                    className={`flex w-full rounded-2xl border-2 px-4 py-4 text-left text-sm font-semibold leading-snug transition-all md:px-5 md:py-4 md:text-[0.95rem] ${
+                  <div
+                    className={`flex w-full items-center rounded-2xl border-2 px-3 py-2 text-left text-sm font-semibold leading-snug transition-all md:px-4 md:py-3 md:text-[0.95rem] ${
                       on
                         ? 'border-[#5f7f6a] bg-white/70 text-[#2d3f32] shadow-[0_4px_20px_-8px_rgba(95,127,106,0.3)]'
                         : 'border-white/30 bg-white/35 text-[#4a423c] shadow-sm hover:bg-white/50'
-                    }`}
+                    } ${eliminated ? 'opacity-55' : ''}`}
                   >
-                    <span
-                      className={`mr-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs tabular-nums ${
-                        on
-                          ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                          : 'border-[#d4c8bc] bg-white text-[#6b5f56]'
-                      }`}
+                    <button
+                      type="button"
+                      onClick={() => setChoice(i)}
+                      className="flex min-w-0 flex-1 items-center px-1 py-2 text-left"
                     >
-                      {String.fromCharCode(65 + i)}
-                    </span>
-                    {c}
-                  </button>
+                      <span
+                        className={`mr-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs tabular-nums ${
+                          on
+                            ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
+                            : 'border-[#d4c8bc] bg-white text-[#6b5f56]'
+                        }`}
+                      >
+                        {String.fromCharCode(65 + i)}
+                      </span>
+                      <span className={eliminated ? 'line-through' : ''}>{c}</span>
+                    </button>
+                    <EliminateChoiceButton
+                      eliminated={eliminated}
+                      onToggle={() => {
+                        const set = new Set(itemMeta.eliminatedIndexes)
+                        if (set.has(i)) set.delete(i)
+                        else set.add(i)
+                        patchMeta(question.id, {
+                          eliminatedIndexes: [...set].sort(),
+                        })
+                      }}
+                    />
+                  </div>
                 </li>
               )
             })}
           </ul>
+          <QuizItemTools
+            flagged={itemMeta.flagged}
+            confidence={itemMeta.confidence}
+            onToggleFlag={() =>
+              patchMeta(question.id, { flagged: !itemMeta.flagged })
+            }
+            onConfidence={(level: ConfidenceLevel | null) =>
+              patchMeta(question.id, { confidence: level })
+            }
+          />
         </section>
 
         <div className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl md:static md:bottom-auto md:mt-10 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">

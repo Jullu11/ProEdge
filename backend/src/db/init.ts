@@ -19,7 +19,11 @@ async function initDb(): Promise<void> {
     `SELECT table_name
      FROM information_schema.tables
      WHERE table_schema = 'public'
-       AND table_name IN ('users', 'profiles', 'study_plans', 'diagnostic_scores', 'progress_logs')
+       AND table_name IN (
+         'users', 'profiles', 'study_plans', 'diagnostic_scores', 'progress_logs',
+         'practice_attempts', 'practice_attempt_items', 'review_sessions',
+         'review_item_attempts', 'error_log_entries', 'srs_cards'
+       )
      ORDER BY table_name`,
   )
 
