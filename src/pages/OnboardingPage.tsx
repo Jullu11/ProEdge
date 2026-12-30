@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { OnboardingMonthCalendar } from '../components/OnboardingMonthCalendar'
+import { GoogleCalendarConnectCard } from '../components/GoogleCalendarConnectCard'
 import { OnboardingSideStepper } from '../components/OnboardingSideStepper'
 import { useProfile } from '../context/useProfile'
 import {
@@ -271,6 +272,7 @@ export function OnboardingPage() {
     const synced: UserProfile = {
       ...local,
       studyDays: studyDaysFromCalendarEvents(local.studyCalendarEvents),
+      onboardingComplete: true,
       ...extraProfile,
     }
     setProfile(synced)
@@ -605,13 +607,15 @@ export function OnboardingPage() {
                 />
               </SoftPanel>
 
+              <GoogleCalendarConnectCard hoursPerDay={local.hoursPerDay} />
+
               <SoftPanel>
                 <p className="mb-1 text-sm font-semibold text-[#5a4f47]">
                   When can you show up?
                 </p>
                 <p className="mb-4 text-sm text-[#8a7b70]">
-                  Tap a day to add a to-do. It appears on your calendar like iOS —
-                  even &quot;Anki 45m&quot; counts.
+                  Connect Google Calendar above so study time follows classes and
+                  work. You can still tap a day to mark when you can show up.
                 </p>
                 <OnboardingMonthCalendar
                   events={local.studyCalendarEvents}

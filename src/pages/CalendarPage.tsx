@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { GoogleCalendarConnectCard } from '../components/GoogleCalendarConnectCard'
+import { useGoogleCalendar } from '../context/useGoogleCalendar'
 import { useProfile } from '../context/useProfile'
 import {
-  getSuggestedDailyTaskTitles,
+  getSuggestedDailyTasks,
   suggestedTasksAreFromDiagnostic,
   suggestedTasksAreFromQuestionnaire,
 } from '../lib/calendarSuggestedTasks'
+import {
+  assignSlotsToTitles,
+  monthDateRange,
+  studyBlocksForDay,
+  taskCountForHours,
+} from '../lib/googleCalendarAvailability'
+import { insertGoogleStudyBlocks } from '../lib/googleCalendarClient'
+import {
+  generateCalendarTodosFromProfile,
+  mergeGeminiTodosIntoProfile,
+} from '../lib/geminiCalendar'
 import type { StudyDayTodo } from '../types/profile'
 
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -72,13 +86,18 @@ function longDateLabel(iso: string): string {
 
 export function CalendarPage() {
   const { profile, setProfile } = useProfile()
+  const { connected, loading: calendarLoading, refresh, availabilityForDates } =
+    useGoogleCalendar()
   const todos = profile.studyDayTodos
+  const [searchParams, setSearchParams] = useSearchParams()
 
   const today = useMemo(() => new Date(), [])
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [viewMonth, setViewMonth] = useState(today.getMonth())
   const [selectedIso, setSelectedIso] = useState(() => toISODate(today))
   const [draftTitle, setDraftTitle] = useState('')
+  const [scheduleBusy, setScheduleBusy] = useState(false)
+  const [scheduleNote, setScheduleNote] = useState<string | null>(null)
 
   const grid = useMemo(
     () => buildGrid(viewYear, viewMonth),
@@ -95,17 +114,59 @@ export function CalendarPage() {
     return m
   }, [todos])
 
-  const suggestedTitles = useMemo(
-    () => getSuggestedDailyTaskTitles(profile),
+  const suggestedTasks = useMemo(
+    () => getSuggestedDailyTasks(profile),
     [profile],
+  )
+  const suggestedTitles = useMemo(
+    () => suggestedTasks.map((task) => task.title),
+    [suggestedTasks],
   )
 
   const fromDiagnostic = suggestedTasksAreFromDiagnostic(profile)
   const fromQuestionnaire = suggestedTasksAreFromQuestionnaire(profile)
 
-  /** Pre-fill each in-month day with suggested tasks so the grid shows real items (dummy until backend). */
+  const monthRange = useMemo(
+    () => monthDateRange(viewYear, viewMonth),
+    [viewYear, viewMonth],
+  )
+  const monthAvailability = availabilityForDates(
+    monthRange.dates,
+    profile.hoursPerDay,
+  )
+  const availabilityByDate = useMemo(() => {
+    const map = new Map(
+      (monthAvailability?.days ?? []).map((day) => [day.date, day]),
+    )
+    return map
+  }, [monthAvailability])
+
   useEffect(() => {
-    const titles = getSuggestedDailyTaskTitles(profile)
+    const flag = searchParams.get('google')
+    if (!flag) return
+    if (flag === 'connected') {
+      setScheduleNote('Google Calendar connected. Study tasks will follow your free time.')
+    } else if (flag === 'unconfigured') {
+      setScheduleNote('Google Calendar is not configured on the API yet.')
+    } else if (flag === 'error') {
+      setScheduleNote('Google Calendar connect did not finish. Try again.')
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete('google')
+    next.delete('reason')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+
+  useEffect(() => {
+    if (!connected) return
+    void refresh(monthRange.timeMin, monthRange.timeMax).catch(() => {
+      setScheduleNote('Could not refresh Google Calendar events.')
+    })
+  }, [connected, monthRange.timeMax, monthRange.timeMin, refresh])
+
+  /** Pre-fill each in-month day with suggested tasks, skipping packed calendar days. */
+  useEffect(() => {
+    if (connected && calendarLoading) return
     const monthDates = buildGrid(viewYear, viewMonth)
       .filter((c) => c.inMonth)
       .map((c) => toISODate(c.date))
@@ -118,14 +179,24 @@ export function CalendarPage() {
     const additions: StudyDayTodo[] = []
     for (const iso of monthDates) {
       if (hasTasksFor.has(iso)) continue
-      for (const title of titles) {
+      const day = availabilityByDate.get(iso)
+      const count = connected
+        ? taskCountForHours(day?.usableHours ?? 0)
+        : suggestedTasks.length
+      if (count === 0) continue
+      const titles = assignSlotsToTitles(
+        suggestedTasks.slice(0, count).map((task) => task.title),
+        connected ? day : undefined,
+      )
+      titles.forEach((title, index) => {
         additions.push({
           id: newId(),
           date: iso,
           title,
           completed: false,
+          kind: suggestedTasks[index]?.kind,
         })
-      }
+      })
     }
 
     if (additions.length === 0) return
@@ -133,7 +204,16 @@ export function CalendarPage() {
     setProfile({
       studyDayTodos: [...profile.studyDayTodos, ...additions],
     })
-  }, [viewYear, viewMonth, profile, setProfile])
+  }, [
+    availabilityByDate,
+    calendarLoading,
+    connected,
+    profile.studyDayTodos,
+    setProfile,
+    suggestedTasks,
+    viewMonth,
+    viewYear,
+  ])
 
   const selectedTodos = useMemo(
     () => todos.filter((t) => t.date === selectedIso),
@@ -175,13 +255,84 @@ export function CalendarPage() {
 
   const addSuggestedTasks = () => {
     if (selectedTodos.length > 0) return
-    const additions: StudyDayTodo[] = suggestedTitles.map((title) => ({
+    const day = availabilityByDate.get(selectedIso)
+    const count = connected
+      ? taskCountForHours(day?.usableHours ?? 0)
+      : suggestedTitles.length
+    if (count === 0) return
+    const titles = assignSlotsToTitles(
+      suggestedTitles.slice(0, count),
+      connected ? day : undefined,
+    )
+    const additions: StudyDayTodo[] = titles.map((title, index) => ({
       id: newId(),
       date: selectedIso,
       title,
       completed: false,
+      kind: suggestedTasks[index]?.kind,
     }))
     setTodos([...todos, ...additions])
+  }
+
+  const generateMonthSchedule = async () => {
+    setScheduleBusy(true)
+    setScheduleNote(null)
+    try {
+      if (connected) {
+        await refresh(monthRange.timeMin, monthRange.timeMax)
+      }
+      const availability = availabilityForDates(
+        monthRange.dates,
+        profile.hoursPerDay,
+      )
+      const generated = await generateCalendarTodosFromProfile(profile, {
+        viewYear,
+        viewMonth,
+        availability,
+      })
+      setProfile({
+        studyDayTodos: mergeGeminiTodosIntoProfile(
+          profile.studyDayTodos,
+          generated,
+        ),
+      })
+      setScheduleNote(
+        connected
+          ? 'Rebuilt this month around your Google Calendar free windows.'
+          : 'Rebuilt this month from your questionnaire and diagnostic.',
+      )
+    } catch (err) {
+      setScheduleNote(
+        err instanceof Error ? err.message : 'Could not generate the study schedule.',
+      )
+    } finally {
+      setScheduleBusy(false)
+    }
+  }
+
+  const addSelectedDayToGoogle = async () => {
+    const day = availabilityByDate.get(selectedIso)
+    if (!connected || !day) return
+    setScheduleBusy(true)
+    setScheduleNote(null)
+    try {
+      const blocks = studyBlocksForDay(
+        day,
+        selectedTodos.map((todo) => todo.title),
+      )
+      const created = await insertGoogleStudyBlocks(blocks)
+      setScheduleNote(
+        created > 0
+          ? `Added ${created} study block${created === 1 ? '' : 's'} to Google Calendar.`
+          : 'No open window was long enough for a study block.',
+      )
+    } catch (err) {
+      setScheduleNote(
+        err instanceof Error ? err.message : 'Could not add study blocks.',
+      )
+    } finally {
+      setScheduleBusy(false)
+    }
   }
 
   const goPrev = () => {
@@ -211,10 +362,29 @@ export function CalendarPage() {
           Study calendar
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
-          Pick a day and add suggested tasks from your diagnostic (or
-          questionnaire weak sections) — placeholder copy until the backend
-          syncs real plans. Check items off as you go.
+          Connect Google Calendar so ProEdge can see classes, work, and other
+          commitments, then place study tasks in the open windows. Check items
+          off as you go.
         </p>
+
+        <div className="mt-6">
+          <GoogleCalendarConnectCard hoursPerDay={profile.hoursPerDay} />
+        </div>
+        {scheduleNote ? (
+          <p className="mt-4 rounded-xl bg-[#f0f6f2] px-4 py-3 text-sm text-[#2d4a32]">
+            {scheduleNote}
+          </p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => void generateMonthSchedule()}
+            disabled={scheduleBusy}
+            className="calendar-primary-btn rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:opacity-50"
+          >
+            {scheduleBusy ? 'Updating schedule…' : 'Build schedule for this month'}
+          </button>
+        </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_minmax(280px,380px)] lg:items-start">
           <div className="overflow-hidden rounded-2xl border border-white/40 bg-white/25 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
@@ -268,6 +438,7 @@ export function CalendarPage() {
                 const selected = iso === selectedIso
                 const done = dayTodos.filter((t) => t.completed).length
                 const total = dayTodos.length
+                const dayBusy = availabilityByDate.get(iso)?.busy ?? []
 
                 return (
                   <button
@@ -291,6 +462,15 @@ export function CalendarPage() {
                     >
                       {date.getDate()}
                     </span>
+                    {dayBusy.length > 0 ? (
+                      <span
+                        title={dayBusy.map((b) => b.title).join(', ')}
+                        className="mb-0.5 truncate rounded-md bg-[#fde8d8] px-1 py-0.5 text-[8px] font-medium text-[#9a3412] sm:text-[9px]"
+                      >
+                        {dayBusy[0]?.title}
+                        {dayBusy.length > 1 ? ` +${dayBusy.length - 1}` : ''}
+                      </span>
+                    ) : null}
                     {total > 0 ? (
                       <div className="mt-auto flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden">
                         <div className="flex min-h-0 flex-1 flex-col gap-0.5">
@@ -343,6 +523,33 @@ export function CalendarPage() {
             <h3 className="onboarding-serif mt-2 text-xl font-semibold text-[#2c2825]">
               {longDateLabel(selectedIso)}
             </h3>
+            {connected && availabilityByDate.get(selectedIso) ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-[#5f7f6a]">
+                  {availabilityByDate.get(selectedIso)?.usableHours ?? 0}h usable
+                  study time
+                </p>
+                {(availabilityByDate.get(selectedIso)?.busy.length ?? 0) > 0 ? (
+                  <ul className="space-y-1">
+                    {availabilityByDate.get(selectedIso)?.busy.map((block) => (
+                      <li
+                        key={`${block.title}-${block.startLabel}`}
+                        className="rounded-lg bg-[#fff4ec] px-3 py-2 text-xs text-[#9a3412]"
+                      >
+                        {block.startLabel === 'all day'
+                          ? `${block.title} · all day`
+                          : `${block.startLabel}–${block.endLabel} · ${block.title}`}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-[#9a8b7e]">
+                    No Google Calendar conflicts in the 8am–10pm study window.
+                  </p>
+                )}
+              </div>
+            ) : null}
+
             {totalSelected > 0 ? (
               <p className="mt-1 text-sm text-[#5f7f6a]">
                 {completedCount} of {totalSelected} complete
@@ -430,13 +637,32 @@ export function CalendarPage() {
               <button
                 type="button"
                 onClick={addSuggestedTasks}
-                className="mt-5 w-full rounded-xl border border-[#5f7f6a]/40 bg-[#f0f6f2] py-3 text-sm font-semibold text-[#2d4a32] transition hover:bg-[#e4efe6]"
+                disabled={
+                  connected &&
+                  (availabilityByDate.get(selectedIso)?.canStudy ?? false) ===
+                    false
+                }
+                className="mt-5 w-full rounded-xl border border-[#5f7f6a]/40 bg-[#f0f6f2] py-3 text-sm font-semibold text-[#2d4a32] transition hover:bg-[#e4efe6] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {fromDiagnostic
-                  ? 'Add suggested tasks from diagnostic (6)'
-                  : fromQuestionnaire
-                    ? 'Add suggested tasks from questionnaire (6)'
-                    : 'Add sample study day (6 tasks)'}
+                {connected &&
+                (availabilityByDate.get(selectedIso)?.canStudy ?? false) === false
+                  ? 'This day is packed — no study block'
+                  : fromDiagnostic
+                    ? 'Add suggested tasks from diagnostic'
+                    : fromQuestionnaire
+                      ? 'Add suggested tasks from questionnaire'
+                      : 'Add sample study day'}
+              </button>
+            ) : null}
+
+            {connected && selectedTodos.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => void addSelectedDayToGoogle()}
+                disabled={scheduleBusy}
+                className="mt-3 w-full rounded-xl border border-[#c5d9f5] bg-[#eef4fc] py-3 text-sm font-semibold text-[#1e3a5f] transition hover:bg-[#e2ebf9] disabled:opacity-50"
+              >
+                Add today’s study blocks to Google Calendar
               </button>
             ) : null}
 

@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
 import { query, queryOne, execute } from '../lib/db'
-import { generateStudyPlan } from '../lib/gemini'
+import { generateStudyPlan, type CalendarAvailabilityPrompt } from '../lib/gemini'
 import { UserProfile } from '../types'
 
 const router = Router()
@@ -60,7 +60,9 @@ router.post('/generate', requireAuth, async (req: Request, res: Response) => {
       }
     }
 
-    const studyPlan = await generateStudyPlan(profile)
+    const calendarAvailability = (req.body?.calendarAvailability ??
+      null) as CalendarAvailabilityPrompt | null
+    const studyPlan = await generateStudyPlan(profile, calendarAvailability)
 
     await execute(
       `INSERT INTO users (user_id) VALUES ($1)

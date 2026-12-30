@@ -9,6 +9,8 @@ interface ImportMetaEnv {
    * If unset, the app uses local profile state and does not call `/api/*` (no proxy errors).
    */
   readonly VITE_USE_BACKEND_API?: string
+  /** Public Google OAuth client ID for in-browser Calendar connect. */
+  readonly VITE_GOOGLE_CLIENT_ID?: string
 }
 
 interface ImportMeta {

@@ -3,13 +3,22 @@ import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { STUDY_STATUS_LABELS } from '../types/profile'
 import { useProfile } from '../context/useProfile'
+import { useAuth } from '../context/useAuth'
 import {
   fetchActivePlan,
   generatePlan,
+  isBackendApiEnabled,
   type GeneratedPlan,
   type PlanPhase,
   type PlanWeek,
 } from '../lib/api'
+import {
+  generateStudyPlanWithGemini,
+  isGeminiStudyPlanAvailable,
+} from '../lib/geminiStudyPlan'
+import { GoogleCalendarConnectCard } from '../components/GoogleCalendarConnectCard'
+import { useGoogleCalendar } from '../context/useGoogleCalendar'
+import { upcomingDates } from '../lib/googleCalendarAvailability'
 
 function daysUntilExam(examDateIso: string): number | null {
   if (!examDateIso) return null
@@ -95,7 +104,9 @@ function WeekCard({ week }: { week: PlanWeek }) {
 
 export function StudyPlanPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { profile } = useProfile()
+  const { connected, availabilityForDates, refresh } = useGoogleCalendar()
   const {
     targetScore,
     baselineScore,
@@ -114,6 +125,8 @@ export function StudyPlanPage() {
 
   // On mount: check if a saved plan exists
   useEffect(() => {
+    setAiPlan(null)
+    setGeneratedAt(null)
     fetchActivePlan()
       .then((saved) => {
         if (saved) {
@@ -124,13 +137,38 @@ export function StudyPlanPage() {
       .catch(() => {
         // Backend unavailable — no plan shown, user can generate one
       })
-  }, [])
+  }, [user?.email])
 
   const handleGeneratePlan = async () => {
     setPlanLoading(true)
     setPlanError(null)
     try {
-      const plan = await generatePlan()
+      if (connected) {
+        const start = new Date()
+        start.setHours(0, 0, 0, 0)
+        const end = new Date(start)
+        end.setDate(start.getDate() + 42)
+        await refresh(start.toISOString(), end.toISOString())
+      }
+      const availability = availabilityForDates(
+        upcomingDates(42),
+        hoursPerDay,
+      )
+      let plan: GeneratedPlan
+      if (isBackendApiEnabled()) {
+        try {
+          plan = await generatePlan(availability)
+        } catch (backendErr) {
+          if (!isGeminiStudyPlanAvailable()) throw backendErr
+          plan = await generateStudyPlanWithGemini(profile, availability)
+        }
+      } else if (isGeminiStudyPlanAvailable()) {
+        plan = await generateStudyPlanWithGemini(profile, availability)
+      } else {
+        throw new Error(
+          'Start the API or add VITE_GEMINI_API_KEY to generate a study plan.',
+        )
+      }
       setAiPlan(plan)
       setGeneratedAt(new Date().toISOString())
     } catch (err) {
@@ -172,9 +210,14 @@ export function StudyPlanPage() {
         <p className="mt-2 text-sm leading-relaxed text-[#7a6e66]">
           From your questionnaire: goals, schedule, and sections you want to
           shore up.
+          {connected
+            ? ' Google Calendar is connected, so weekly tasks stay inside your free windows.'
+            : ' Connect Google Calendar so the plan follows classes, work, and other commitments.'}
         </p>
 
         <div className="mt-8 space-y-5">
+          <GoogleCalendarConnectCard hoursPerDay={hoursPerDay} />
+
           <Panel title="Snapshot">
             <div className="mt-1">
               <Row label="Target score" value={String(targetScore)} />
@@ -295,7 +338,8 @@ export function StudyPlanPage() {
               <div className="mt-4">
                 <p className="text-sm leading-relaxed text-[#7a6e66]">
                   Let Gemini AI build a personalised week-by-week study plan
-                  from your hours, exam date, weak sections, and resources.
+                  from your hours, exam date, weak sections, resources, and
+                  Google Calendar free time when connected.
                 </p>
                 {planError ? (
                   <p className="mt-3 rounded-xl bg-[#fff0ee] px-4 py-3 text-sm text-[#9d4e36]">

@@ -6,6 +6,8 @@ import {
 import type { UserProfile } from '../types/profile'
 import { STUDY_STATUS_LABELS } from '../types/profile'
 import type { GeneratedPlan, PlanDay, PlanPhase, PlanWeek } from './api'
+import type { ScheduleAvailability } from '../types/googleCalendar'
+import { availabilityPrompt } from './googleCalendarAvailability'
 
 const MODEL = 'gemini-3.5-flash-lite'
 
@@ -244,6 +246,7 @@ function normalizePlan(raw: unknown): GeneratedPlan {
  */
 export async function generateStudyPlanWithGemini(
   profile: UserProfile,
+  availability?: ScheduleAvailability | null,
 ): Promise<GeneratedPlan> {
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY?.trim()
   if (!apiKey) throw new Error('Missing VITE_GEMINI_API_KEY')
@@ -275,6 +278,8 @@ Rules:
 - Mention named resources and Anki decks from the profile when relevant.
 - CARS: spread across weeks. Suggest full-length practice every 2–3 weeks in task text.
 - Each task string: one line, ≤ 120 characters, no quotation marks inside the task text (use semicolons or apostrophes if needed).
+- ${availabilityPrompt(availability ?? null)}
+- If calendar availability is present, put study work only in free windows and name the time slot in the task text.
 
 Fill phases (3 items), milestones (3–5 strings), tips (4–6 strings). weeklySchedule must have at least 4 weeks with concrete tasks per day.`
 

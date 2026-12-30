@@ -1,6 +1,5 @@
 import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
-import { useAuth } from '../context/useAuth'
 
 export type AppNavKey =
   | 'dashboard'
@@ -11,6 +10,7 @@ export type AppNavKey =
   | 'cars'
   | 'review'
   | 'diagnostic'
+  | 'profile'
 
 const NAV_ITEMS: { key: AppNavKey; label: string; path: string }[] = [
   { key: 'dashboard', label: 'Dashboard', path: '/dashboard' },
@@ -30,7 +30,6 @@ const activeClass =
 
 export function AppTopBar({ active }: { active: AppNavKey }) {
   const navigate = useNavigate()
-  const { logout } = useAuth()
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/30 bg-white/45 px-4 py-1 shadow-[0_8px_32px_rgba(31,38,135,0.06)] backdrop-blur-2xl sm:px-6 supports-[backdrop-filter]:bg-white/30">
@@ -58,16 +57,17 @@ export function AppTopBar({ active }: { active: AppNavKey }) {
               </button>
             ),
           )}
-          <button
-            type="button"
-            onClick={() => {
-              logout()
-              navigate('/login', { replace: true })
-            }}
-            className={linkClass}
-          >
-            Log out
-          </button>
+          {active === 'profile' ? (
+            <span className={activeClass}>Profile</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/profile')}
+              className={linkClass}
+            >
+              Profile
+            </button>
+          )}
         </nav>
       </div>
     </header>

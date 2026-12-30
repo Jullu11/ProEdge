@@ -137,6 +137,8 @@ export interface UserProfile {
   trackedBurnoutSignalIds: string[]
   /** AI journal entries — local only; used for pattern notes, not a score */
   aiJournalEntries: AiJournalEntry[]
+  /** True after the student finishes the questionnaire at least once */
+  onboardingComplete: boolean
 }
 
 export const defaultProfile: UserProfile = {
@@ -160,6 +162,7 @@ export const defaultProfile: UserProfile = {
   lastAiAnalytics: null,
   trackedBurnoutSignalIds: [],
   aiJournalEntries: [],
+  onboardingComplete: false,
 }
 
 export function studyDaysFromCalendarEvents(

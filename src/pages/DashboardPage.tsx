@@ -10,6 +10,7 @@ import {
 } from '../types/profile'
 import { AppShell } from '../components/AppShell'
 import { useProfile } from '../context/useProfile'
+import { useAuth } from '../context/useAuth'
 import {
   fetchAnalyticsSummary,
   fetchSectionBreakdown,
@@ -220,6 +221,7 @@ function strongestWeakest(summary: DiagnosticSummary) {
 
 export function DashboardPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { profile } = useProfile()
   const {
     name,
@@ -237,12 +239,16 @@ export function DashboardPage() {
   const [streak, setStreak] = useState<StudyStreak | null>(null)
 
   useEffect(() => {
+    setAnalyticsSummary(null)
+    setSectionBreakdown(null)
+    setScoreTrend([])
+    setStreak(null)
     // Fetch all analytics in parallel; failures are non-fatal (dashboard works from localStorage too)
     fetchAnalyticsSummary().then(setAnalyticsSummary).catch(() => {})
     fetchSectionBreakdown().then(setSectionBreakdown).catch(() => {})
     fetchScoreTrend().then((r) => setScoreTrend(r.trend)).catch(() => {})
     fetchStudyStreak().then(setStreak).catch(() => {})
-  }, [])
+  }, [user?.email])
 
   const daysLeft = daysUntilExam(examDate)
   const overallPct = diagnosticSummary

@@ -161,6 +161,16 @@ html.dark .onboarding-input:focus {
   -webkit-text-fill-color: currentColor;
 }
 
+.onboarding-shell button.calendar-primary-btn {
+  background-color: #5f7f6a;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
+.onboarding-shell button.calendar-primary-btn:hover:not(:disabled) {
+  background-color: #536b5d;
+}
+
 /* Shell rule above forces dark text on all buttons; these need light labels */
 .onboarding-shell button.journal-btn-on-dark {
   color: #ffffff !important;

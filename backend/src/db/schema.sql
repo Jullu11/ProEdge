@@ -130,3 +130,35 @@ CREATE TABLE IF NOT EXISTS srs_cards (
   updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, source_question_id)
 );
+
+-- Local demo accounts and session tokens. Email alone is not enough to call the API.
+CREATE TABLE IF NOT EXISTS local_accounts (
+  email          VARCHAR(255) PRIMARY KEY,
+  name           VARCHAR(255) NOT NULL,
+  password_hash  TEXT,
+  password_salt  TEXT,
+  provider       VARCHAR(20) NOT NULL DEFAULT 'password',
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS local_sessions (
+  token_hash  TEXT PRIMARY KEY,
+  email       VARCHAR(255) NOT NULL REFERENCES local_accounts(email) ON DELETE CASCADE,
+  expires_at  TIMESTAMPTZ NOT NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS local_sessions_email_idx
+  ON local_sessions (email, expires_at DESC);
+
+-- Google Calendar OAuth tokens for schedule-aware study planning.
+CREATE TABLE IF NOT EXISTS google_calendar_connections (
+  user_id        VARCHAR(255) PRIMARY KEY,
+  email          VARCHAR(255),
+  access_token   TEXT NOT NULL,
+  refresh_token  TEXT,
+  expiry_ms      BIGINT NOT NULL,
+  scope          TEXT NOT NULL DEFAULT '',
+  updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
