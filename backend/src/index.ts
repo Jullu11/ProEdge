@@ -4,6 +4,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config'
+import { ensureLocalAuthSchema } from './lib/localAuth'
 
 import profileRouter from './routes/profile'
 import planRouter from './routes/plan'
@@ -12,6 +13,8 @@ import progressRouter from './routes/progress'
 import analyticsRouter from './routes/analytics'
 import chatRouter from './routes/chat'
 import reviewRouter from './routes/review'
+import calendarRouter from './routes/calendar'
+import authRouter from './routes/auth'
 
 const app = express()
 
@@ -49,6 +52,8 @@ app.use('/api/progress', progressRouter)
 app.use('/api/analytics', analyticsRouter)
 app.use('/api/chat', chatRouter)
 app.use('/api/review', reviewRouter)
+app.use('/api/calendar', calendarRouter)
+app.use('/api/auth', authRouter)
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((_req, res) => {
@@ -63,10 +68,16 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 if (require.main === module) {
-  app.listen(config.port, () => {
-    console.log(`\n🚀 ProEdge API running on http://localhost:${config.port}`)
-    console.log(`   Health: http://localhost:${config.port}/api/health\n`)
-  })
+  void ensureLocalAuthSchema()
+    .catch((err) => {
+      console.error('Failed to ensure local auth tables:', err)
+    })
+    .finally(() => {
+      app.listen(config.port, () => {
+        console.log(`\n🚀 ProEdge API running on http://localhost:${config.port}`)
+        console.log(`   Health: http://localhost:${config.port}/api/health\n`)
+      })
+    })
 }
 
 export default app

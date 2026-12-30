@@ -1,7 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { useProfile } from '../context/useProfile'
+import { postAuthPath } from '../lib/authRouting'
+import { consumeGoogleTicket, startGoogleSignIn } from '../lib/googleAuth'
 
 type Mode = 'login' | 'signup'
 
@@ -88,10 +90,11 @@ function SocialCircle({
 }
 
 export function LoginPage() {
-  const { isAuthenticated, login, signup } = useAuth()
+  const { isAuthenticated, login, signup, loginWithGoogle } = useAuth()
   const { profile, setProfile } = useProfile()
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const locationState = location.state as { tab?: Mode } | null
 
   const [mode, setMode] = useState<Mode>(
@@ -103,15 +106,62 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
+  const destination = postAuthPath(profile, { signup: mode === 'signup' })
+
+  useEffect(() => {
+    const ticket = searchParams.get('googleTicket')
+    const googleFlag = searchParams.get('google')
+    if (!ticket && !googleFlag) return
+
+    ;(async () => {
+      if (googleFlag === 'unconfigured') {
+        setError('Google sign-in is not configured on the API yet.')
+      } else if (googleFlag === 'error') {
+        setError('Google sign-in did not finish. Try again.')
+      } else if (ticket) {
+        setLoading(true)
+        try {
+          const googleUser = await consumeGoogleTicket(ticket)
+          const session = await loginWithGoogle(
+            googleUser.email,
+            googleUser.name,
+            googleUser.token,
+          )
+          if (!profile.name.trim() && session.name) {
+            setProfile({ name: session.name })
+          }
+          navigate(postAuthPath(profile), { replace: true })
+          return
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Google sign-in failed.')
+        } finally {
+          setLoading(false)
+        }
+      }
+      const next = new URLSearchParams(searchParams)
+      next.delete('googleTicket')
+      next.delete('google')
+      next.delete('reason')
+      setSearchParams(next, { replace: true })
+    })()
+  }, [
+    loginWithGoogle,
+    navigate,
+    profile,
+    searchParams,
+    setProfile,
+    setSearchParams,
+  ])
+
   if (isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to={destination} replace />
   }
 
-  const afterAuth = (displayName: string) => {
+  const afterAuth = (displayName: string, signupMode: boolean) => {
     if (!profile.name.trim() && displayName) {
       setProfile({ name: displayName })
     }
-    navigate('/', { replace: true })
+    navigate(postAuthPath(profile, { signup: signupMode }), { replace: true })
   }
 
   const onSubmit = async (e: FormEvent) => {
@@ -123,11 +173,20 @@ export function LoginPage() {
         mode === 'login'
           ? await login(email, password)
           : await signup(name, email, password)
-      afterAuth(session.name)
+      afterAuth(session.name, mode === 'signup')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const onGoogle = () => {
+    setError(null)
+    try {
+      startGoogleSignIn()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed.')
     }
   }
 
@@ -252,10 +311,9 @@ export function LoginPage() {
 
             <button
               type="button"
-              onClick={() =>
-                setError('Google sign-in is not wired yet — use email for now.')
-              }
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/40 bg-white/5 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/10"
+              onClick={onGoogle}
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/40 bg-white/5 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/10 disabled:opacity-60"
             >
               <GoogleIcon />
               Continue with Google

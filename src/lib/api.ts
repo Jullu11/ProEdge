@@ -8,6 +8,7 @@
 
 import type { UserProfile, DiagnosticSummary } from '../types/profile'
 import type { PracticeAttempt } from '../types/review'
+import { apiAuthHeaders } from './localSession'
 
 /** When false, no `/api` requests are made (avoids Vite proxy ECONNREFUSED if the API is down). */
 export function isBackendApiEnabled(): boolean {
@@ -29,11 +30,11 @@ async function req<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   const res = await fetch(`/api${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
-      ...(options?.headers ?? {}),
+      ...apiAuthHeaders(options?.headers),
     },
-    ...options,
   })
 
   if (!res.ok) {
@@ -312,10 +313,12 @@ export async function fetchProfile(): Promise<BackendProfile | null> {
 // ─── Study plan endpoints ──────────────────────────────────────────────────────
 
 /** Trigger Gemini to generate a new study plan and save it to the backend database. */
-export async function generatePlan(): Promise<GeneratedPlan> {
+export async function generatePlan(
+  calendarAvailability?: unknown,
+): Promise<GeneratedPlan> {
   const data = await req<{ plan: GeneratedPlan }>('/plan/generate', {
     method: 'POST',
-    body: JSON.stringify({}),
+    body: JSON.stringify({ calendarAvailability: calendarAvailability ?? null }),
   })
   return normalizeGeneratedPlan(data.plan)
 }
@@ -381,6 +384,7 @@ export async function uploadDiagnosticPdf(file: File): Promise<DiagnosticScoreEn
 
   const res = await fetch('/api/diagnostics/parse-pdf', {
     method: 'POST',
+    headers: apiAuthHeaders(),
     body: form,
   })
 

@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
+import { apiAuthHeaders } from './localSession'
 
 export type ChatRole = 'user' | 'assistant'
 
@@ -89,7 +90,10 @@ export async function requestChatReply(messages: ChatTurn[]): Promise<string> {
     const url = `${base.replace(/\/$/, '')}/chat`
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...apiAuthHeaders(),
+      },
       body: JSON.stringify({ messages }),
     })
     if (!res.ok) {

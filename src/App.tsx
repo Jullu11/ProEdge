@@ -21,16 +21,26 @@ import { StudyPlanPage } from './pages/StudyPlanPage'
 import { ChatAssistantWidget } from './components/ChatAssistantWidget'
 import { ThemeToggle } from './components/ThemeToggle'
 import { ReviewProvider } from './context/ReviewProvider'
+import { GoogleCalendarProvider } from './context/GoogleCalendarProvider'
 import { ReviewAnalyticsPage } from './pages/ReviewAnalyticsPage'
 import { ReviewErrorsPage } from './pages/ReviewErrorsPage'
 import { ReviewHubPage } from './pages/ReviewHubPage'
 import { ReviewSessionPage } from './pages/ReviewSessionPage'
+import { ProfilePage } from './pages/ProfilePage'
 
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
       <Route
         path="/onboarding"
         element={
@@ -185,11 +195,13 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <ProfileProvider>
-          <ReviewProvider>
-            <AppRoutes />
-            <ThemeToggle />
-            <AuthenticatedChat />
-          </ReviewProvider>
+          <GoogleCalendarProvider>
+            <ReviewProvider>
+              <AppRoutes />
+              <ThemeToggle />
+              <AuthenticatedChat />
+            </ReviewProvider>
+          </GoogleCalendarProvider>
         </ProfileProvider>
       </AuthProvider>
     </BrowserRouter>

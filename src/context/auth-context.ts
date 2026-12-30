@@ -10,6 +10,9 @@ export type AuthContextValue = {
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<AuthUser>
   signup: (name: string, email: string, password: string) => Promise<AuthUser>
+  loginWithGoogle: (email: string, name: string, token?: string) => Promise<AuthUser>
+  updateName: (name: string) => Promise<AuthUser>
+  changePassword: (currentPassword: string, nextPassword: string) => Promise<void>
   logout: () => void
 }
 

@@ -1,9 +1,12 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
+import { useProfile } from '../context/useProfile'
+import { postAuthPath } from '../lib/authRouting'
 
 export function LandingPage() {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
+  const { profile } = useProfile()
 
   return (
     <div className="relative flex min-h-dvh flex-col overflow-hidden font-[Poppins,Nunito,system-ui,sans-serif]">
@@ -36,7 +39,7 @@ export function LandingPage() {
         {isAuthenticated ? (
           <button
             type="button"
-            onClick={() => navigate('/onboarding')}
+            onClick={() => navigate(postAuthPath(profile))}
             className="inline-flex rounded-full bg-[#3D5AFE] px-8 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(61,90,254,0.55)] transition hover:bg-[#2f4aef]"
           >
             Start

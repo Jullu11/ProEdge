@@ -22,7 +22,9 @@ async function initDb(): Promise<void> {
        AND table_name IN (
          'users', 'profiles', 'study_plans', 'diagnostic_scores', 'progress_logs',
          'practice_attempts', 'practice_attempt_items', 'review_sessions',
-         'review_item_attempts', 'error_log_entries', 'srs_cards'
+         'review_item_attempts', 'error_log_entries', 'srs_cards',
+         'google_calendar_connections',
+         'local_accounts', 'local_sessions'
        )
      ORDER BY table_name`,
   )
