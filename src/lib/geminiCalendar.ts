@@ -6,6 +6,8 @@ import type {
   UserProfile,
 } from '../types/profile'
 import { isCalendarRecommendationKind } from './calendarRecommendationMeta'
+import type { ScheduleAvailability } from '../types/googleCalendar'
+import { availabilityPrompt } from './googleCalendarAvailability'
 
 const MODEL = 'gemini-3.5-flash-lite'
 
@@ -170,6 +172,7 @@ export type GenerateCalendarOptions = {
   /** Calendar month the user is viewing (so that month gets distinct daily plans). */
   viewYear: number
   viewMonth: number
+  availability?: ScheduleAvailability | null
 }
 
 /**
@@ -187,11 +190,17 @@ export async function generateCalendarTodosFromProfile(
     )
   }
 
-  const allowedDates = allowedGenerationDates(
+  const scheduledDates = allowedGenerationDates(
     profile,
     options.viewYear,
     options.viewMonth,
   )
+  const blocked = new Set(
+    (options.availability?.days ?? [])
+      .filter((day) => !day.canStudy)
+      .map((day) => day.date),
+  )
+  const allowedDates = scheduledDates.filter((date) => !blocked.has(date))
   const allowedSet = new Set(allowedDates)
 
   const genAI = new GoogleGenerativeAI(apiKey)
@@ -209,6 +218,9 @@ ${profileContext(profile)}
 
 SCHEDULING DATES (YYYY-MM-DD) — you may ONLY use these dates:
 ${allowedDates.join(', ')}
+
+${availabilityPrompt(options.availability ?? null)}
+Place tasks only in free windows. If a date has limited usable hours, emit fewer tasks.
 
 CRITICAL — variety:
 - Do NOT repeat the same task title (or same wording) on different days. Each date must have DISTINCT titles that reflect different topics, subtopics, or modalities.

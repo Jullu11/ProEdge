@@ -41,7 +41,45 @@ export type ChatTurn = {
   content: string
 }
 
-function buildStudyPlanPrompt(profile: UserProfile): string {
+export type CalendarAvailabilityPrompt = {
+  connected?: boolean
+  hoursPerDay?: number
+  days?: Array<{
+    date?: string
+    usableHours?: number
+    freeHours?: number
+    canStudy?: boolean
+    busy?: Array<{ title?: string; startLabel?: string; endLabel?: string }>
+    freeWindows?: Array<{ startLabel?: string; endLabel?: string; hours?: number }>
+  }>
+}
+
+function calendarAvailabilityBlock(availability?: CalendarAvailabilityPrompt | null): string {
+  if (!availability?.connected || !Array.isArray(availability.days) || availability.days.length === 0) {
+    return 'Google Calendar is not connected. Use the listed study days and hours per day only.'
+  }
+  const lines = availability.days.slice(0, 42).map((day) => {
+    const busy = (day.busy ?? [])
+      .map((b) => `${b.startLabel ?? ''}–${b.endLabel ?? ''} ${b.title ?? 'Busy'}`.trim())
+      .join('; ') || 'none'
+    const free = (day.freeWindows ?? [])
+      .map((w) => `${w.startLabel ?? ''}–${w.endLabel ?? ''} (${w.hours ?? 0}h)`)
+      .join(', ') || 'none'
+    const action = day.canStudy
+      ? `plan at most ${day.usableHours ?? 0}h`
+      : 'skip heavy study'
+    return `${day.date}: ${day.usableHours ?? 0}h usable / ${day.freeHours ?? 0}h free. Busy: ${busy}. Free: ${free}. ${action}.`
+  })
+  return [
+    'GOOGLE CALENDAR AVAILABILITY (local time). Place study work only in free windows and never over busy blocks.',
+    ...lines,
+  ].join('\n')
+}
+
+function buildStudyPlanPrompt(
+  profile: UserProfile,
+  availability?: CalendarAvailabilityPrompt | null,
+): string {
   const today = new Date()
   const examDate = new Date(profile.examDate)
   const weeksUntilExam = Math.max(
@@ -69,6 +107,8 @@ STUDENT PROFILE:
 - Study Resources: ${profile.resources.join(', ')}
 - Anki Decks: ${profile.ankiDecks.length > 0 ? profile.ankiDecks.join(', ') : 'None'}
 - Weak Sections: ${profile.weakSections.join(', ')}
+
+${calendarAvailabilityBlock(availability)}
 
 MCAT SECTIONS (for reference):
 1. Chemical and Physical Foundations (Chem/Phys) — 118-132 points
@@ -115,6 +155,8 @@ Generate a comprehensive ${weeksUntilExam}-week study plan. Respond ONLY with va
 Rules:
 - Only include study days: ${studyDayNames}
 - Allocate max ${profile.hoursPerDay} hours/day
+- If Google Calendar availability is present, schedule around busy blocks and cap each date by its usable hours
+- Prefer task text that names a free window when calendar data is present, e.g. "6:30–8:00pm CARS passages"
 - Prioritize weak sections: ${profile.weakSections.join(', ')}
 - Use only the student's available resources: ${profile.resources.join(', ')}
 - CARS cannot be crammed — spread it throughout all weeks
@@ -122,7 +164,10 @@ Rules:
 - Respond with ONLY the JSON object, no markdown, no explanation`
 }
 
-export async function generateStudyPlan(profile: UserProfile): Promise<StudyPlan> {
+export async function generateStudyPlan(
+  profile: UserProfile,
+  availability?: CalendarAvailabilityPrompt | null,
+): Promise<StudyPlan> {
   const model = genAI.getGenerativeModel({
     model: GEMINI_MODEL,
     generationConfig: {
@@ -132,7 +177,7 @@ export async function generateStudyPlan(profile: UserProfile): Promise<StudyPlan
     },
   })
 
-  const prompt = buildStudyPlanPrompt(profile)
+  const prompt = buildStudyPlanPrompt(profile, availability)
   const result = await withGeminiRetry(() => model.generateContent(prompt))
   const text = result.response.text()
 

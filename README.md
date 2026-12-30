@@ -1,6 +1,6 @@
 # ProEdge
 
-MCAT study companion. Smart Review setup, architecture, and limitations are in [`docs/SMART_REVIEW.md`](docs/SMART_REVIEW.md).
+MCAT study companion. Smart Review setup, architecture, and limitations are in [`docs/SMART_REVIEW.md`](docs/SMART_REVIEW.md). Google Calendar connect and schedule-aware planning are in [`docs/GOOGLE_CALENDAR.md`](docs/GOOGLE_CALENDAR.md).
 
 ## Frontend tooling
 
