@@ -9,12 +9,17 @@ import {
 import { defaultProfile, type UserProfile } from '../types/profile'
 import { ProfileContext, type ProfileUpdate } from './profile-context'
 import { fetchProfile } from '../lib/api'
+import { useAuth } from './useAuth'
+import {
+  claimLegacyUserData,
+  profileStorageKey,
+} from '../lib/localSession'
 
-const PROFILE_KEY = 'proedge-profile-v1'
-
-function loadLocal(): UserProfile {
+function loadLocal(email: string | null): UserProfile {
+  if (!email) return { ...defaultProfile }
   try {
-    const raw = localStorage.getItem(PROFILE_KEY)
+    claimLegacyUserData(email)
+    const raw = localStorage.getItem(profileStorageKey(email))
     if (!raw) return { ...defaultProfile }
     return { ...defaultProfile, ...JSON.parse(raw) }
   } catch {
@@ -42,33 +47,48 @@ function mergeBackend(local: UserProfile, remote: Awaited<ReturnType<typeof fetc
 }
 
 export function ProfileProvider({ children }: { children: ReactNode }) {
-  const [profile, setProfileState] = useState<UserProfile>(loadLocal)
-  const didHydrate = useRef(false)
+  const { user } = useAuth()
+  const userEmail = user?.email?.trim().toLowerCase() ?? null
+  const userName = user?.name?.trim() ?? ''
+  const [profile, setProfileState] = useState<UserProfile>(() =>
+    loadLocal(userEmail),
+  )
+  const loadedFor = useRef<string | null>(userEmail)
+  const [hydratedEmail, setHydratedEmail] = useState<string | null>(userEmail)
 
-  // On mount: try to hydrate from backend (non-blocking — local state renders immediately)
   useEffect(() => {
-    if (didHydrate.current) return
-    didHydrate.current = true
+    loadedFor.current = userEmail
+    const local = loadLocal(userEmail)
+    if (userEmail && !local.name.trim() && userName) {
+      local.name = userName
+    }
+    setProfileState(local)
+    setHydratedEmail(userEmail)
+    if (!userEmail) return
 
+    let cancelled = false
     fetchProfile()
       .then((remote) => {
-        if (remote) {
-          setProfileState((prev) => mergeBackend(prev, remote))
-        }
+        if (cancelled || !remote || loadedFor.current !== userEmail) return
+        setProfileState((prev) => mergeBackend(prev, remote))
       })
       .catch(() => {
         // Backend unavailable — continue with localStorage only (no crash)
       })
-  }, [])
 
-  // Persist to localStorage on every change
+    return () => {
+      cancelled = true
+    }
+  }, [userEmail, userName])
+
   useEffect(() => {
+    if (!userEmail || hydratedEmail !== userEmail) return
     try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile))
+      localStorage.setItem(profileStorageKey(userEmail), JSON.stringify(profile))
     } catch {
       /* ignore */
     }
-  }, [profile])
+  }, [profile, userEmail, hydratedEmail])
 
   const setProfile = useCallback((p: ProfileUpdate) => {
     setProfileState((prev) => ({

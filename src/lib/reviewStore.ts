@@ -13,12 +13,24 @@ import { emptyReviewStore } from '../types/review'
 import { classifyUnderstanding, suggestErrorCategory } from './reviewClassify'
 import { newReviewId } from './reviewIds'
 import { applyIndependentReview, seedSrsCard, upsertSrsCard } from './reviewSrs'
+import {
+  claimLegacyUserData,
+  currentUserEmail,
+  reviewStorageKey,
+} from './localSession'
 
-const REVIEW_KEY = 'proedge-review-v1'
+function activeReviewKey(): string | null {
+  const email = currentUserEmail()
+  if (!email) return null
+  claimLegacyUserData(email)
+  return reviewStorageKey(email)
+}
 
 export function loadReviewStore(): ReviewStore {
   try {
-    const raw = localStorage.getItem(REVIEW_KEY)
+    const key = activeReviewKey()
+    if (!key) return emptyReviewStore()
+    const raw = localStorage.getItem(key)
     if (!raw) return emptyReviewStore()
     const parsed = JSON.parse(raw) as Partial<ReviewStore>
     return {
@@ -33,7 +45,9 @@ export function loadReviewStore(): ReviewStore {
 }
 
 export function saveReviewStore(store: ReviewStore): void {
-  localStorage.setItem(REVIEW_KEY, JSON.stringify(store))
+  const key = activeReviewKey()
+  if (!key) return
+  localStorage.setItem(key, JSON.stringify(store))
 }
 
 export function addAttempt(

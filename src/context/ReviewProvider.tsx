@@ -25,13 +25,30 @@ import {
   updateSession,
 } from '../lib/reviewStore'
 import { saveReviewAttemptRemote } from '../lib/api'
-import { useProfile } from './useProfile'
+import { useAuth } from './useAuth'
 import { ReviewContext } from './review-context'
+import { profileStorageKey } from '../lib/localSession'
+import type { UserProfile } from '../types/profile'
+
+function diagnosticFromStoredProfile(email: string): {
+  results: NonNullable<UserProfile['diagnosticSummary']>['questionResults']
+  completedAt: string | undefined
+} {
+  try {
+    const raw = localStorage.getItem(profileStorageKey(email))
+    if (!raw) return { results: undefined, completedAt: undefined }
+    const parsed = JSON.parse(raw) as UserProfile
+    return {
+      results: parsed.diagnosticSummary?.questionResults,
+      completedAt: parsed.diagnosticSummary?.completedAt,
+    }
+  } catch {
+    return { results: undefined, completedAt: undefined }
+  }
+}
 
 function loadStoreWithLegacy(
-  results: NonNullable<
-    ReturnType<typeof useProfile>['profile']['diagnosticSummary']
-  >['questionResults'],
+  results: NonNullable<UserProfile['diagnosticSummary']>['questionResults'],
   completedAt: string | undefined,
 ): ReviewStore {
   const loaded = loadReviewStore()
@@ -44,17 +61,30 @@ function loadStoreWithLegacy(
 }
 
 export function ReviewProvider({ children }: { children: ReactNode }) {
-  const { profile } = useProfile()
-  const [store, setStore] = useState<ReviewStore>(() =>
-    loadStoreWithLegacy(
-      profile.diagnosticSummary?.questionResults,
-      profile.diagnosticSummary?.completedAt,
-    ),
-  )
+  const { user } = useAuth()
+  const userEmail = user?.email?.trim().toLowerCase() ?? null
+  const [store, setStore] = useState<ReviewStore>(() => {
+    if (!userEmail) return emptyReviewStore()
+    const diagnostic = diagnosticFromStoredProfile(userEmail)
+    return loadStoreWithLegacy(diagnostic.results, diagnostic.completedAt)
+  })
+  const [hydratedEmail, setHydratedEmail] = useState<string | null>(userEmail)
 
   useEffect(() => {
+    if (!userEmail) {
+      setStore(emptyReviewStore())
+      setHydratedEmail(null)
+      return
+    }
+    const diagnostic = diagnosticFromStoredProfile(userEmail)
+    setStore(loadStoreWithLegacy(diagnostic.results, diagnostic.completedAt))
+    setHydratedEmail(userEmail)
+  }, [userEmail])
+
+  useEffect(() => {
+    if (!userEmail || hydratedEmail !== userEmail) return
     saveReviewStore(store)
-  }, [store])
+  }, [store, userEmail, hydratedEmail])
 
   const recordAttempt = useCallback((attempt: PracticeAttempt) => {
     setStore((prev) => addAttempt(prev, attempt))
