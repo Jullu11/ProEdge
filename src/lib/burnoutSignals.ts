@@ -54,7 +54,8 @@ export const BURNOUT_SIGNALS: BurnoutSignalDef[] = [
     id: 'eat-off',
     label: 'Eating too much or too little',
     category: 'physical',
-    debriefFollowUp: 'Was this more about stress, time, or not noticing hunger?',
+    debriefFollowUp:
+      'Was this more about stress, time, or not noticing hunger?',
     weeklyAngle: 'Did appetite shifts line up with heavy study days?',
   },
   {

@@ -1,13 +1,6 @@
-export type JournalMode =
-  | 'session-debrief'
-  | 'brain-dump'
-  | 'weekly-reflection'
+export type JournalMode = 'session-debrief' | 'brain-dump' | 'weekly-reflection'
 
-export type BurnoutCategory =
-  | 'physical'
-  | 'mental'
-  | 'behavioral'
-  | 'emotional'
+export type BurnoutCategory = 'physical' | 'mental' | 'behavioral' | 'emotional'
 
 export type DayQuality = 'good' | 'ok' | 'rough'
 

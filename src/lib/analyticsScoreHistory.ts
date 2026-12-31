@@ -1,4 +1,8 @@
-export type ScoreSourceFilter = 'all' | 'analytics_pdf' | 'manual' | 'pdf_import'
+export type ScoreSourceFilter =
+  | 'all'
+  | 'analytics_pdf'
+  | 'manual'
+  | 'pdf_import'
 
 export type ScoreTrendPoint = {
   testDate: string | null
@@ -13,10 +17,18 @@ export type ScoreTrendPoint = {
   sourceFileName?: string | null
 }
 
-export function isOfficialExamScore(totalScore: number | null, source: string | null) {
+export function isOfficialExamScore(
+  totalScore: number | null,
+  source: string | null,
+) {
   if (totalScore == null || totalScore < 472 || totalScore > 528) return false
   if (source === 'mini_diagnostic' || source === 'diagnostic_test') return false
-  return source == null || source === 'analytics_pdf' || source === 'manual' || source === 'pdf_import'
+  return (
+    source == null ||
+    source === 'analytics_pdf' ||
+    source === 'manual' ||
+    source === 'pdf_import'
+  )
 }
 
 export function examDisplayName(point: ScoreTrendPoint) {
@@ -43,7 +55,10 @@ export function filterScoreTrend(
   })
 }
 
-export function targetStatus(currentScore: number | null, targetScore: number | null) {
+export function targetStatus(
+  currentScore: number | null,
+  targetScore: number | null,
+) {
   if (currentScore == null || targetScore == null) {
     return {
       label: 'Remaining gap',
@@ -68,6 +83,9 @@ export function targetStatus(currentScore: number | null, targetScore: number | 
   }
 }
 
-export function shouldLinkHistoricalPair(reportCount: number, scoreCount: number) {
+export function shouldLinkHistoricalPair(
+  reportCount: number,
+  scoreCount: number,
+) {
   return reportCount === 1 && scoreCount === 1
 }

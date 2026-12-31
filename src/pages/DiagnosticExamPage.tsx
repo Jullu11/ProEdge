@@ -60,7 +60,10 @@ export function DiagnosticExamPage() {
     }))
   }
 
-  const captureCurrentTime = (id: string, current: Record<string, ItemMeta>) => {
+  const captureCurrentTime = (
+    id: string,
+    current: Record<string, ItemMeta>,
+  ) => {
     const elapsed = Date.now() - startedAt.current
     const existing = current[id] ?? EMPTY_ITEM_META
     const next = {
@@ -128,55 +131,52 @@ export function DiagnosticExamPage() {
     return (
       <AppShell active="diagnostic">
         <div className="mx-auto flex max-w-2xl flex-col px-5 py-10 md:px-8 md:py-14">
-          <h1 className="onboarding-serif mb-2 text-3xl font-semibold text-[#2c2825] md:text-4xl">
+          <h1 className="onboarding-serif mb-2 text-3xl font-semibold pe-heading md:text-4xl">
             Diagnostic complete
           </h1>
-          <p className="mb-8 text-[0.95rem] leading-relaxed text-[#6b5f56]">
+          <p className="mb-8 text-[0.95rem] leading-relaxed pe-muted">
             Full-length structure (four sections) with a couple of practice
             items per section — use this as a pulse check, not a scaled MCAT
             prediction. Original results stay saved for Smart Review.
           </p>
 
-          <section className="mb-8 rounded-2xl border border-white/40 bg-white/25 p-8 text-center shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl md:p-10">
-            <p className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+          <section className="mb-8 rounded-2xl pe-card p-8 text-center shadow-[var(--pe-card-shadow)] backdrop-blur-xl md:p-10">
+            <p className="text-sm font-semibold uppercase tracking-wide pe-subtle">
               Raw score
             </p>
-            <p className="onboarding-serif mt-2 text-5xl font-semibold tabular-nums text-[#2c2825] md:text-6xl">
+            <p className="onboarding-serif mt-2 text-5xl font-semibold tabular-nums pe-heading md:text-6xl">
               {correct}
-              <span className="text-2xl font-medium text-[#9a8b7e]">
-                {' '}
-                / {total}
-              </span>
+              <span className="text-2xl font-medium pe-subtle"> / {total}</span>
             </p>
-            <p className="mt-2 text-sm text-[#6b5f56]">{pct}% correct</p>
+            <p className="mt-2 text-sm pe-muted">{pct}% correct</p>
           </section>
 
           <div className="flex flex-wrap gap-4">
             <button
               type="button"
               onClick={() => navigate('/review')}
-              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(95,127,106,0.45)] transition hover:bg-[#536b5d]"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm"
             >
               Smart Review
             </button>
             <button
               type="button"
               onClick={() => navigate('/post-questionnaire')}
-              className="rounded-full border-2 border-[#e8dfd4] bg-white/90 px-6 py-2.5 text-sm font-semibold text-[#4a423c] shadow-sm transition hover:border-[#d4c8bc]"
+              className="pe-btn pe-btn-secondary rounded-full px-6 py-2.5 text-sm shadow-sm"
             >
               Enter score (PDF / manual)
             </button>
             <button
               type="button"
               onClick={() => navigate('/study-plan')}
-              className="rounded-full border-2 border-[#e8dfd4] bg-white/90 px-6 py-2.5 text-sm font-semibold text-[#4a423c] shadow-sm transition hover:border-[#d4c8bc]"
+              className="pe-btn pe-btn-secondary rounded-full px-6 py-2.5 text-sm shadow-sm"
             >
               Study plan
             </button>
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className="rounded-full border-2 border-transparent px-6 py-2.5 text-sm font-semibold text-[#6b5f56] hover:text-[#2c2825]"
+              className="rounded-full border-2 border-transparent px-6 py-2.5 text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
             >
               Dashboard
             </button>
@@ -194,12 +194,12 @@ export function DiagnosticExamPage() {
     <AppShell active="diagnostic">
       <div className="mx-auto flex max-w-3xl flex-col px-5 pb-40 pt-6 md:px-8 md:pb-16 md:pt-8">
         <header className="mb-6 flex flex-wrap items-center justify-end gap-4">
-          <span className="text-sm font-medium tabular-nums text-[#6b5f56]">
+          <span className="text-sm font-medium tabular-nums pe-muted">
             Question {overallIndex} of {totalQ}
           </span>
         </header>
 
-        <div className="mb-6 h-2 w-full overflow-hidden rounded-full bg-[#e8dfd4]">
+        <div className="mb-6 h-2 w-full overflow-hidden rounded-full bg-[var(--pe-border)]">
           <div
             className="h-full rounded-full bg-[#5f7f6a] transition-[width] duration-300 ease-out"
             style={{ width: `${(overallIndex / totalQ) * 100}%` }}
@@ -207,25 +207,25 @@ export function DiagnosticExamPage() {
           />
         </div>
 
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wide pe-subtle">
           Section {sectionIdx + 1} of {DIAGNOSTIC_SECTIONS.length} ·{' '}
           {section.shortName}
         </p>
-        <h1 className="onboarding-serif mb-2 text-xl font-semibold leading-snug text-[#2c2825] md:text-2xl">
+        <h1 className="onboarding-serif mb-2 text-xl font-semibold leading-snug pe-heading md:text-2xl">
           {section.fullName}
         </h1>
-        <p className="mb-8 text-sm text-[#8a7b70]">
+        <p className="mb-8 text-sm pe-muted">
           Question {qInSection + 1} of {section.questions.length} in this
           section
         </p>
 
-        <section className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl md:p-8">
+        <section className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl md:p-8">
           {question.passage ? (
-            <div className="mb-6 rounded-2xl border border-white/40 bg-white/30 p-5 text-sm leading-relaxed text-[#4a423c] backdrop-blur-lg">
+            <div className="mb-6 rounded-2xl pe-card p-5 text-sm leading-relaxed pe-text backdrop-blur-lg">
               {question.passage}
             </div>
           ) : null}
-          <p className="text-base font-medium leading-relaxed text-[#2c2825] md:text-[1.05rem]">
+          <p className="text-base font-medium leading-relaxed pe-heading md:text-[1.05rem]">
             {question.stem}
           </p>
           <ul className="mt-6 flex flex-col gap-3">
@@ -237,25 +237,27 @@ export function DiagnosticExamPage() {
                   <div
                     className={`flex w-full items-center rounded-2xl border-2 px-3 py-2 text-left text-sm font-semibold leading-snug transition-all md:px-4 md:py-3 md:text-[0.95rem] ${
                       on
-                        ? 'border-[#5f7f6a] bg-white/70 text-[#2d3f32] shadow-[0_4px_20px_-8px_rgba(95,127,106,0.3)]'
-                        : 'border-white/30 bg-white/35 text-[#4a423c] shadow-sm hover:bg-white/50'
+                        ? 'border-[#5f7f6a] bg-[var(--pe-card-bg-solid)] pe-heading shadow-[0_4px_20px_-8px_rgba(95,127,106,0.3)]'
+                        : 'border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] pe-text shadow-sm hover:bg-[var(--pe-card-bg)]'
                     } ${eliminated ? 'opacity-55' : ''}`}
                   >
                     <button
                       type="button"
                       onClick={() => setChoice(i)}
-                      className="flex min-w-0 flex-1 items-center px-1 py-2 text-left"
+                      className="flex min-w-0 flex-1 items-center px-1 py-2 text-left pe-heading"
                     >
                       <span
                         className={`mr-3 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs tabular-nums ${
                           on
-                            ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                            : 'border-[#d4c8bc] bg-white text-[#6b5f56]'
+                            ? 'border-[#4f705c] bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                            : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
                         }`}
                       >
                         {String.fromCharCode(65 + i)}
                       </span>
-                      <span className={eliminated ? 'line-through' : ''}>{c}</span>
+                      <span className={eliminated ? 'line-through' : ''}>
+                        {c}
+                      </span>
                     </button>
                     <EliminateChoiceButton
                       eliminated={eliminated}
@@ -285,12 +287,12 @@ export function DiagnosticExamPage() {
           />
         </section>
 
-        <div className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl md:static md:bottom-auto md:mt-10 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
+        <div className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[var(--pe-card-border)] bg-[var(--pe-nav-bg)] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl md:static md:bottom-auto md:mt-10 md:border-0 md:bg-transparent md:p-0 md:pb-0 md:backdrop-blur-none">
           <div className="mx-auto flex max-w-3xl justify-between gap-4">
             <button
               type="button"
               onClick={goBack}
-              className="py-2.5 text-sm font-semibold text-[#6b5f56] hover:text-[#2c2825]"
+              className="py-2.5 text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
             >
               Back
             </button>
@@ -298,7 +300,7 @@ export function DiagnosticExamPage() {
               type="button"
               disabled={!canAdvance}
               onClick={goNext}
-              className="rounded-full bg-[#2c2825] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1f1c1a] disabled:cursor-not-allowed disabled:opacity-45"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm shadow-sm"
             >
               {sectionIdx === DIAGNOSTIC_SECTIONS.length - 1 &&
               qInSection === section.questions.length - 1

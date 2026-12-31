@@ -56,9 +56,7 @@ export function AnalyticsScoreChart({
   const active = coords.find((point) => point.id === activeId) ?? null
 
   if (!points.length) {
-    return (
-      <p className="mt-6 text-sm text-[#7a6e66]">{emptyLabel}</p>
-    )
+    return <p className="mt-6 text-sm pe-muted">{emptyLabel}</p>
   }
 
   return (
@@ -78,10 +76,15 @@ export function AnalyticsScoreChart({
                 x2={width - padX}
                 y1={y}
                 y2={y}
-                stroke="#e8dfd4"
+                stroke="var(--pe-chart-grid)"
                 strokeDasharray="4 4"
               />
-              <text x={4} y={y + 4} className="fill-[#9a8b7e]" fontSize="11">
+              <text
+                x={4}
+                y={y + 4}
+                fill="var(--pe-chart-label)"
+                fontSize="11"
+              >
                 {tick}
               </text>
             </g>
@@ -94,23 +97,29 @@ export function AnalyticsScoreChart({
               x2={width - padX}
               y1={targetY}
               y2={targetY}
-              stroke="#2f5d4e"
+              stroke="var(--pe-chart-target)"
               strokeDasharray="6 4"
               strokeWidth="1.5"
             />
-            <text x={width - padX} y={targetY - 6} textAnchor="end" className="fill-[#2f5d4e]" fontSize="10">
+            <text
+              x={width - padX}
+              y={targetY - 6}
+              textAnchor="end"
+              fill="var(--pe-chart-target)"
+              fontSize="10"
+            >
               Target {target}
             </text>
           </g>
         ) : null}
         {coords.length > 1 && area ? (
-          <polygon points={area} fill="rgba(95,127,106,0.14)" />
+          <polygon points={area} fill="var(--pe-chart-area)" />
         ) : null}
         {coords.length > 1 ? (
           <polyline
             points={line}
             fill="none"
-            stroke="#5f7f6a"
+            stroke="var(--pe-chart-line)"
             strokeWidth="3"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -121,16 +130,20 @@ export function AnalyticsScoreChart({
             key={point.id}
             className={point.reportId ? 'cursor-pointer' : undefined}
             onMouseOver={() => setActiveId(point.id)}
-            onMouseOut={() => setActiveId((current) => (current === point.id ? null : current))}
+            onMouseOut={() =>
+              setActiveId((current) => (current === point.id ? null : current))
+            }
             onFocus={() => setActiveId(point.id)}
-            onBlur={() => setActiveId((current) => (current === point.id ? null : current))}
+            onBlur={() =>
+              setActiveId((current) => (current === point.id ? null : current))
+            }
             onClick={() => onPointClick?.(point)}
           >
             <circle
               cx={point.x}
               cy={point.y}
               r="8"
-              fill="#5f7f6a"
+              fill="var(--pe-chart-line)"
               tabIndex={0}
               role="button"
               aria-label={`${point.name}, ${point.dateLabel}, ${point.value}`}
@@ -139,7 +152,7 @@ export function AnalyticsScoreChart({
               x={point.x}
               y={point.y - 12}
               textAnchor="middle"
-              className="fill-[#2c2825]"
+              fill="var(--pe-chart-value)"
               fontSize="11"
               fontWeight="600"
             >
@@ -149,7 +162,7 @@ export function AnalyticsScoreChart({
               x={point.x}
               y={height - 6}
               textAnchor="middle"
-              className="fill-[#9a8b7e]"
+              fill="var(--pe-chart-label)"
               fontSize="11"
             >
               {point.label}
@@ -158,9 +171,9 @@ export function AnalyticsScoreChart({
         ))}
       </svg>
       {active ? (
-        <div className="pointer-events-none absolute left-3 top-3 max-w-[16rem] rounded-xl border border-[#e8dfd4] bg-white/95 px-3 py-2 text-xs text-[#2c2825] shadow-sm">
+        <div className="pointer-events-none absolute left-3 top-3 max-w-[16rem] rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-xs pe-heading shadow-sm">
           <p className="font-semibold">{active.name}</p>
-          <p className="mt-1 text-[#7a6e66]">{active.dateLabel}</p>
+          <p className="mt-1 pe-muted">{active.dateLabel}</p>
           <p className="mt-1">
             Score {active.value}
             {active.change == null

@@ -44,7 +44,9 @@ export function PdfReportPreview({
       .catch((err) => {
         if (!cancelled) {
           setPageCount(0)
-          setError(err instanceof Error ? err.message : 'Could not preview this PDF.')
+          setError(
+            err instanceof Error ? err.message : 'Could not preview this PDF.',
+          )
         }
       })
     return () => {
@@ -68,7 +70,9 @@ export function PdfReportPreview({
       .catch((err) => {
         if (!cancelled) {
           setImage(null)
-          setError(err instanceof Error ? err.message : 'Could not preview this PDF.')
+          setError(
+            err instanceof Error ? err.message : 'Could not preview this PDF.',
+          )
         }
       })
       .finally(() => {
@@ -80,11 +84,17 @@ export function PdfReportPreview({
   }, [file, page, pageCount, scale])
 
   const previewBody = (
-    <div className={`space-y-3 overflow-auto rounded-xl bg-[#f7f4ef] p-3 ${fullscreen ? 'max-h-[80vh]' : 'max-h-[28rem]'}`}>
+    <div
+      className={`space-y-3 overflow-auto rounded-xl bg-[var(--pe-panel-bg)] p-3 ${fullscreen ? 'max-h-[80vh]' : 'max-h-[28rem]'}`}
+    >
       {loading ? (
-        <p className="px-2 py-10 text-center text-sm text-[#7a6e66]">Rendering PDF preview…</p>
+        <p className="px-2 py-10 text-center text-sm pe-muted">
+          Rendering PDF preview…
+        </p>
       ) : error ? (
-        <p className="px-2 py-10 text-center text-sm text-[#b91c1c]">{error}</p>
+        <p className="px-2 py-10 text-center text-sm text-[var(--pe-error-fg)]">
+          {error}
+        </p>
       ) : image ? (
         <img
           src={image}
@@ -97,10 +107,12 @@ export function PdfReportPreview({
   )
 
   return (
-    <section className="rounded-2xl border border-white/40 bg-white/30 p-4 backdrop-blur-xl sm:p-5">
+    <section className="rounded-2xl pe-card sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p className="truncate text-sm font-semibold text-[#5f7f6a]">{fileName || 'Score report'}</p>
-        <span className="shrink-0 text-xs text-[#9a8b7e]">
+        <p className="truncate text-sm font-semibold pe-accent">
+          {fileName || 'Score report'}
+        </p>
+        <span className="shrink-0 text-xs pe-subtle">
           {file ? 'Uploaded PDF' : 'Saved report'}
         </span>
       </div>
@@ -109,15 +121,23 @@ export function PdfReportPreview({
           <div className="mb-3 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setScale((current) => Math.max(0.75, Number((current - 0.25).toFixed(2))))}
-              className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c]"
+              onClick={() =>
+                setScale((current) =>
+                  Math.max(0.75, Number((current - 0.25).toFixed(2))),
+                )
+              }
+              className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
             >
               Zoom out
             </button>
             <button
               type="button"
-              onClick={() => setScale((current) => Math.min(2.5, Number((current + 0.25).toFixed(2))))}
-              className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c]"
+              onClick={() =>
+                setScale((current) =>
+                  Math.min(2.5, Number((current + 0.25).toFixed(2))),
+                )
+              }
+              className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
             >
               Zoom in
             </button>
@@ -125,25 +145,27 @@ export function PdfReportPreview({
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c] disabled:opacity-50"
+              className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
             >
               Previous page
             </button>
             <button
               type="button"
               disabled={page >= pageCount}
-              onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
-              className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c] disabled:opacity-50"
+              onClick={() =>
+                setPage((current) => Math.min(pageCount, current + 1))
+              }
+              className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
             >
               Next page
             </button>
-            <span className="self-center text-xs text-[#7a6e66]">
+            <span className="self-center text-xs pe-muted">
               Page {pageCount ? page : 0} of {pageCount || 0}
             </span>
             <button
               type="button"
               onClick={() => setFullscreen(true)}
-              className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c]"
+              className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
             >
               Full screen
             </button>
@@ -151,7 +173,7 @@ export function PdfReportPreview({
               <button
                 type="button"
                 onClick={onReplace}
-                className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1 text-xs font-semibold text-[#5c534c]"
+                className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
               >
                 Replace PDF
               </button>
@@ -160,7 +182,7 @@ export function PdfReportPreview({
               <button
                 type="button"
                 onClick={onRemove}
-                className="rounded-full border border-[#e8dfd4] px-3 py-1 text-xs font-semibold text-[#5c534c]"
+                className="pe-btn pe-btn-destructive rounded-full px-3 py-1 text-xs"
               >
                 Remove PDF
               </button>
@@ -169,9 +191,11 @@ export function PdfReportPreview({
           {previewBody}
         </>
       ) : (
-        <div className="rounded-xl bg-white/80 p-4">
-          <p className="onboarding-serif text-2xl text-[#2c2825]">Saved score report</p>
-          <p className="mt-3 text-sm leading-relaxed text-[#3d3835]">
+        <div className="rounded-xl bg-[var(--pe-card-bg-solid)] p-4">
+          <p className="onboarding-serif text-2xl pe-heading">
+            Saved score report
+          </p>
+          <p className="mt-3 text-sm leading-relaxed pe-text">
             {excerpt?.trim()
               ? excerpt
               : 'The original PDF is not stored after confirmation. You can still review and edit the confirmed scores.'}
@@ -179,16 +203,16 @@ export function PdfReportPreview({
         </div>
       )}
       {fullscreen && file ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1816]/70 p-4">
-          <div className="max-h-[92vh] w-full max-w-5xl overflow-auto rounded-2xl bg-[#f7f4ef] p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--pe-modal-overlay)] p-4">
+          <div className="pe-modal max-h-[92vh] w-full max-w-5xl overflow-auto rounded-2xl p-4">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold text-[#2c2825]">
+              <p className="text-sm font-semibold pe-heading">
                 {fileName} · page {page} of {pageCount}
               </p>
               <button
                 type="button"
                 onClick={() => setFullscreen(false)}
-                className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-[#5c534c]"
+                className="pe-btn pe-btn-secondary rounded-full px-3 py-1 text-xs"
               >
                 Close
               </button>

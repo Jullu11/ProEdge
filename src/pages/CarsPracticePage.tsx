@@ -77,12 +77,12 @@ export function CarsPracticePage() {
     return (
       <AppShell active="cars">
         <main className="mx-auto max-w-3xl px-4 py-10 pb-28 sm:px-8">
-          <h1 className="onboarding-serif text-2xl font-semibold text-[#1a1816]">
+          <h1 className="onboarding-serif text-2xl font-semibold pe-heading">
             CARS practice — results
           </h1>
-          <p className="mt-2 text-sm text-[#7a6e66]">
+          <p className="mt-2 text-sm pe-muted">
             You got{' '}
-            <span className="font-semibold text-[#2c2825]">
+            <span className="font-semibold pe-heading">
               {correctCount} / {CARS_PRACTICE_TOTAL}
             </span>{' '}
             correct. Original results stay saved for Smart Review.
@@ -94,28 +94,28 @@ export function CarsPracticePage() {
               return (
                 <li
                   key={i}
-                  className="rounded-2xl border border-[#e8dfd4] bg-white/95 p-5 sm:p-6"
+                  className="rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] p-5 sm:p-6"
                 >
-                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#9a8b7e]">
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] pe-subtle">
                     Question {i + 1}{' '}
                     <span
                       className={
-                        ok ? 'text-[#166534]' : 'text-[#b91c1c]'
+                        ok ? 'text-[var(--pe-success-fg)]' : 'text-[var(--pe-error-fg)]'
                       }
                     >
                       {ok ? '· Correct' : '· Incorrect'}
                     </span>
                   </p>
-                  <p className="mt-3 text-sm leading-relaxed text-[#5c534c]">
+                  <p className="mt-3 text-sm leading-relaxed pe-muted">
                     {item.passage}
                   </p>
-                  <p className="mt-3 text-[0.95rem] font-medium text-[#2c2825]">
+                  <p className="mt-3 text-[0.95rem] font-medium pe-heading">
                     {item.stem}
                   </p>
-                  <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                  <p className="mt-4 text-xs font-semibold uppercase tracking-wide pe-subtle">
                     Explanation
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">
+                  <p className="mt-1 text-sm leading-relaxed pe-text">
                     {item.explanation}
                   </p>
                 </li>
@@ -126,14 +126,14 @@ export function CarsPracticePage() {
             <button
               type="button"
               onClick={() => navigate('/review')}
-              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm shadow-sm"
             >
               Smart Review
             </button>
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className="rounded-full border border-[#e8dfd4] bg-white/90 px-6 py-2.5 text-sm font-semibold text-[#4a423c]"
+              className="pe-btn pe-btn-secondary rounded-full px-6 py-2.5 text-sm"
             >
               Back to dashboard
             </button>
@@ -145,19 +145,19 @@ export function CarsPracticePage() {
 
   return (
     <AppShell active="cars">
-      <header className="border-b border-[#e8dfd4]/90 bg-[#fdf9f3]/95 px-4 py-4 backdrop-blur-sm sm:px-8">
+      <header className="border-b border-[var(--pe-border)]/90 bg-[var(--pe-app-bg)]/95 px-4 py-4 backdrop-blur-sm sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <Link
             to="/dashboard"
-            className="text-sm font-semibold text-[#5f7f6a] no-underline hover:text-[#2c2825]"
+            className="text-sm font-semibold pe-accent-text no-underline hover:text-[var(--pe-heading)]"
           >
             ← Dashboard
           </Link>
-          <span className="text-sm font-medium text-[#7a6e66]">
+          <span className="text-sm font-medium pe-muted">
             CARS {index + 1} / {CARS_PRACTICE_TOTAL}
           </span>
         </div>
-        <div className="mx-auto mt-3 h-1 max-w-3xl overflow-hidden rounded-full bg-[#e8dfd4]">
+        <div className="mx-auto mt-3 h-1 max-w-3xl overflow-hidden rounded-full bg-[var(--pe-border)]">
           <div
             className="h-full rounded-full bg-[#5f7f6a] transition-[width] duration-300 ease-out"
             style={{ width: `${progressPct}%` }}
@@ -166,18 +166,18 @@ export function CarsPracticePage() {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-8 pb-28 sm:px-8 sm:py-10 sm:pb-32">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] pe-subtle">
           Critical Analysis &amp; Reasoning Skills
         </p>
-        <h1 className="onboarding-serif mt-2 text-xl font-semibold leading-tight tracking-tight text-[#1a1816] sm:text-2xl">
+        <h1 className="onboarding-serif mt-2 text-xl font-semibold leading-tight tracking-tight pe-heading sm:text-2xl">
           Read the passage, then answer
         </h1>
 
-        <div className="mt-8 rounded-[1.35rem] border border-white/80 bg-white p-6 shadow-[0_16px_48px_-20px_rgba(90,70,55,0.18)] sm:p-8">
-          <p className="text-sm leading-relaxed text-[#3d3835] sm:text-[0.95rem]">
+        <div className="mt-8 rounded-[1.35rem] border border-[var(--pe-card-border)] bg-[var(--pe-card-bg-solid)] p-6 shadow-[0_16px_48px_-20px_rgba(90,70,55,0.18)] sm:p-8">
+          <p className="text-sm leading-relaxed pe-text sm:text-[0.95rem]">
             {q.passage}
           </p>
-          <p className="mt-6 text-[0.95rem] font-medium leading-relaxed text-[#2c2825] sm:text-base">
+          <p className="mt-6 text-[0.95rem] font-medium leading-relaxed pe-heading sm:text-base">
             {q.stem}
           </p>
           <div className="mt-6 flex flex-col gap-3">
@@ -189,26 +189,26 @@ export function CarsPracticePage() {
                   key={i}
                   className={`flex w-full items-start gap-2 rounded-xl border px-3 py-2 transition sm:gap-3 ${
                     isOn
-                      ? 'border-[#5f7f6a] bg-[#f0f6f2] ring-1 ring-[#5f7f6a]/35'
-                      : 'border-[#e0d6cc] bg-[#faf9f7] hover:border-[#c9bfb4]'
+                      ? 'border-[#5f7f6a] bg-[var(--pe-success-bg)] ring-1 ring-[#5f7f6a]/35'
+                      : 'border-[#e0d6cc] bg-[var(--pe-panel-bg)] hover:border-[var(--pe-border)]'
                   } ${eliminated ? 'opacity-55' : ''}`}
                 >
                   <button
                     type="button"
                     onClick={() => setChoice(i)}
-                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug sm:gap-4"
+                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug pe-heading sm:gap-4"
                   >
                     <span
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
                         isOn
-                          ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                          : 'border-[#c9bfb4] bg-white text-[#5c534c]'
+                          ? 'border-[#4f705c] bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                          : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
                       }`}
                     >
                       {LETTERS[i]}
                     </span>
                     <span
-                      className={`pt-1 text-[#2c2825] ${eliminated ? 'line-through' : ''}`}
+                      className={`pt-1 pe-heading ${eliminated ? 'line-through' : ''}`}
                     >
                       {label}
                     </span>
@@ -230,12 +230,12 @@ export function CarsPracticePage() {
         </div>
       </main>
 
-      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[#e8dfd4]/80 bg-[#fdf9f3]/92 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:bottom-0 sm:px-8">
+      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[var(--pe-border)]/80 bg-[var(--pe-app-bg)]/92 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-md sm:bottom-0 sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <button
             type="button"
             onClick={goBack}
-            className="py-2 text-sm font-semibold text-[#5c534c] hover:text-[#2c2825]"
+            className="py-2 text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
           >
             Back
           </button>
@@ -243,7 +243,7 @@ export function CarsPracticePage() {
             type="button"
             disabled={!canNext}
             onClick={goNext}
-            className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d] disabled:cursor-not-allowed disabled:opacity-45"
+            className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm shadow-sm"
           >
             {isLast ? 'See results' : 'Next'}
           </button>

@@ -11,16 +11,17 @@ export const CALENDAR_KIND_ORDER: CalendarRecommendationKind[] = [
   'general',
 ]
 
-export const CALENDAR_KIND_LABELS: Record<CalendarRecommendationKind, string> = {
-  weak_section: 'Weak section',
-  science: 'Science practice',
-  cars: 'CARS',
-  anki: 'Anki / review',
-  resource: 'Prep resource',
-  mixed: 'Mixed / FL',
-  recap: 'Recap / planning',
-  general: 'General',
-}
+export const CALENDAR_KIND_LABELS: Record<CalendarRecommendationKind, string> =
+  {
+    weak_section: 'Weak section',
+    science: 'Science practice',
+    cars: 'CARS',
+    anki: 'Anki / review',
+    resource: 'Prep resource',
+    mixed: 'Mixed / FL',
+    recap: 'Recap / planning',
+    general: 'General',
+  }
 
 /** Badge + row accent (Tailwind) per kind */
 export const CALENDAR_KIND_STYLES: Record<
@@ -82,12 +83,17 @@ export function inferKindFromTitle(title: string): CalendarRecommendationKind {
   const t = title.toLowerCase()
   if (/\bcars\b|passage|reading comp/i.test(t)) return 'cars'
   if (/\banki\b|flashcard|deck/i.test(t)) return 'anki'
-  if (/\bkaplan\b|\buworld\b|\bprinceton\b|\bblueprint\b|\bexamkrackers\b/i.test(t))
+  if (
+    /\bkaplan\b|\buworld\b|\bprinceton\b|\bblueprint\b|\bexamkrackers\b/i.test(
+      t,
+    )
+  )
     return 'resource'
   if (/weak|priority|shaky|diagnostic focus/i.test(t)) return 'weak_section'
   if (/recap|plan tomorrow|journal|evening/i.test(t)) return 'recap'
   if (/full.length|mixed block|timed/i.test(t)) return 'mixed'
-  if (/bio|chem|phys|psych|soc|science|qbank|question/i.test(t)) return 'science'
+  if (/bio|chem|phys|psych|soc|science|qbank|question/i.test(t))
+    return 'science'
   return 'general'
 }
 

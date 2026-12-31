@@ -19,9 +19,7 @@ export function useQuizItemMeta(count: number) {
   const snapshot = (index: number): ItemMeta[] => {
     const elapsed = Date.now() - startedAt.current
     return meta.map((item, i) =>
-      i === index
-        ? { ...item, timeMs: (item.timeMs ?? 0) + elapsed }
-        : item,
+      i === index ? { ...item, timeMs: (item.timeMs ?? 0) + elapsed } : item,
     )
   }
 

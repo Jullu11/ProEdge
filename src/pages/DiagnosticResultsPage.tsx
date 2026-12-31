@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { AppShell } from '../components/AppShell'
 import { useProfile } from '../context/useProfile'
 
 const LETTERS = ['A', 'B', 'C', 'D'] as const
@@ -10,40 +11,29 @@ export function DiagnosticResultsPage() {
   const rows = summary?.questionResults
 
   return (
-    <div className="min-h-dvh bg-[#fdf9f3] font-[Nunito,'DM_Sans',system-ui,sans-serif] text-[#2c2825]">
-      <header className="border-b border-[#e8dfd4]/90 bg-[#fdf9f3]/95 px-4 py-4 backdrop-blur-sm sm:px-8">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="text-sm font-semibold text-[#5f7f6a] hover:text-[#2c2825]"
-          >
-            ← Back
-          </button>
-          <Link
-            to="/"
-            className="text-lg font-bold tracking-tight text-[#1a1816] no-underline hover:opacity-80"
-          >
-            ProEdge
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-4 py-8 pb-16 sm:px-8">
-        <h1 className="onboarding-serif text-2xl font-semibold tracking-tight text-[#1a1816] sm:text-3xl">
+    <AppShell active="diagnostic">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="mb-4 text-sm font-semibold pe-accent-text hover:text-[var(--pe-heading)]"
+        >
+          ← Back
+        </button>
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
           Mini diagnostic — results
         </h1>
         {rows?.length ? (
           <button
             type="button"
             onClick={() => navigate('/review')}
-            className="mt-4 rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
+            className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm shadow-sm"
           >
             Open Smart Review
           </button>
         ) : null}
         {summary ? (
-          <p className="mt-2 text-sm text-[#7a6e66]">
+          <p className="mt-2 text-sm pe-muted">
             {new Date(summary.completedAt).toLocaleDateString(undefined, {
               dateStyle: 'long',
             })}
@@ -53,27 +43,27 @@ export function DiagnosticResultsPage() {
         ) : null}
 
         {!summary ? (
-          <p className="mt-8 text-sm text-[#7a6e66]">
+          <p className="mt-8 text-sm pe-muted">
             No diagnostic on file.{' '}
             <button
               type="button"
               onClick={() => navigate('/diagnostics/test')}
-              className="font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+              className="font-semibold pe-accent-text underline-offset-4 hover:underline"
             >
               Take the mini diagnostic
             </button>
           </p>
         ) : !rows?.length ? (
-          <div className="mt-8 rounded-2xl border border-[#e8dfd4] bg-white/90 p-6">
-            <p className="text-sm leading-relaxed text-[#3d3835]">
-              Per-question breakdowns are available for attempts completed after this
-              update. Retake once to see each question, your answer, the correct
-              answer, and a short explanation.
+          <div className="mt-8 rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] p-6">
+            <p className="text-sm leading-relaxed pe-text">
+              Per-question breakdowns are available for attempts completed after
+              this update. Retake once to see each question, your answer, the
+              correct answer, and a short explanation.
             </p>
             <button
               type="button"
               onClick={() => navigate('/diagnostics/test')}
-              className="mt-4 rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d]"
+              className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm shadow-sm"
             >
               Retake mini diagnostic
             </button>
@@ -83,23 +73,23 @@ export function DiagnosticResultsPage() {
             {rows.map((r) => (
               <li
                 key={r.index}
-                className="rounded-2xl border border-[#e8dfd4] bg-white/95 p-5 shadow-[0_8px_28px_-16px_rgba(90,70,55,0.12)] sm:p-6"
+                className="rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] p-5 shadow-[0_8px_28px_-16px_rgba(90,70,55,0.12)] sm:p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-[#9a8b7e]">
+                  <span className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] pe-subtle">
                     Q{r.index} · {r.sectionShort}
                   </span>
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       r.isCorrect
-                        ? 'bg-[#dcfce7] text-[#166534]'
-                        : 'bg-[#fee2e2] text-[#b91c1c]'
+                        ? 'bg-[var(--pe-success-bg)] text-[var(--pe-success-fg)]'
+                        : 'bg-[var(--pe-error-bg)] text-[var(--pe-error-fg)]'
                     }`}
                   >
                     {r.isCorrect ? 'Correct' : 'Incorrect'}
                   </span>
                 </div>
-                <p className="mt-3 text-[0.95rem] leading-relaxed text-[#2c2825]">
+                <p className="mt-3 text-[0.95rem] leading-relaxed pe-heading">
                   {r.prompt}
                 </p>
                 <ul className="mt-4 space-y-2">
@@ -110,12 +100,13 @@ export function DiagnosticResultsPage() {
                       'rounded-xl border px-3 py-2.5 text-sm leading-snug '
                     if (isCorrectChoice) {
                       rowClass +=
-                        'border-[#86efac] bg-[#f0fdf4] text-[#14532d]'
+                        'border-[var(--pe-success-fg)]/40 bg-[var(--pe-success-bg)] text-[var(--pe-success-fg)]'
                     } else if (isSelected && !r.isCorrect) {
                       rowClass +=
-                        'border-[#fca5a5] bg-[#fef2f2] text-[#7f1d1d]'
+                        'border-[var(--pe-error-fg)]/40 bg-[var(--pe-error-bg)] text-[var(--pe-error-fg)]'
                     } else {
-                      rowClass += 'border-[#e8dfd4] bg-[#faf9f7] text-[#5c534c]'
+                      rowClass +=
+                        'border-[var(--pe-border)] bg-[var(--pe-panel-bg)] pe-muted'
                     }
                     return (
                       <li key={i} className={rowClass}>
@@ -124,12 +115,12 @@ export function DiagnosticResultsPage() {
                         </span>
                         {label}
                         {isCorrectChoice ? (
-                          <span className="ml-2 text-xs font-semibold text-[#166534]">
+                          <span className="ml-2 text-xs font-semibold text-[var(--pe-success-fg)]">
                             (correct)
                           </span>
                         ) : null}
                         {isSelected && !isCorrectChoice ? (
-                          <span className="ml-2 text-xs font-semibold text-[#b91c1c]">
+                          <span className="ml-2 text-xs font-semibold text-[var(--pe-error-fg)]">
                             (your answer)
                           </span>
                         ) : null}
@@ -137,11 +128,11 @@ export function DiagnosticResultsPage() {
                     )
                   })}
                 </ul>
-                <div className="mt-4 rounded-xl bg-[#faf7f3] px-4 py-3">
-                  <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                <div className="mt-4 rounded-xl bg-[var(--pe-panel-bg)] px-4 py-3">
+                  <p className="text-[0.65rem] font-semibold uppercase tracking-wide pe-subtle">
                     Explanation
                   </p>
-                  <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">
+                  <p className="mt-1 text-sm leading-relaxed pe-text">
                     {r.explanation}
                   </p>
                 </div>
@@ -150,6 +141,6 @@ export function DiagnosticResultsPage() {
           </ul>
         )}
       </main>
-    </div>
+    </AppShell>
   )
 }

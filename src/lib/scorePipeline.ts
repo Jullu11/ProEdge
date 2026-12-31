@@ -156,7 +156,9 @@ export function extractScoresFromText(raw: string): ExtractedScores {
     /scaled score[:\s#]*(\d{3})\s*\/\s*528/i,
   ])
   const totalScore =
-    totalLabeled != null && totalLabeled >= TOTAL_MIN && totalLabeled <= TOTAL_MAX
+    totalLabeled != null &&
+    totalLabeled >= TOTAL_MIN &&
+    totalLabeled <= TOTAL_MAX
       ? totalLabeled
       : null
 
@@ -216,11 +218,14 @@ export function extractScoresFromText(raw: string): ExtractedScores {
 
 function asNullableInt(value: unknown): number | null {
   if (value == null || value === '') return null
-  const n = typeof value === 'number' ? value : Number.parseInt(String(value), 10)
+  const n =
+    typeof value === 'number' ? value : Number.parseInt(String(value), 10)
   return Number.isFinite(n) ? n : null
 }
 
-export function normalizeScoreDraft(input: Partial<ExtractedScores>): ExtractedScores {
+export function normalizeScoreDraft(
+  input: Partial<ExtractedScores>,
+): ExtractedScores {
   return {
     totalScore: asNullableInt(input.totalScore),
     carsScore: asNullableInt(input.carsScore),
@@ -229,7 +234,8 @@ export function normalizeScoreDraft(input: Partial<ExtractedScores>): ExtractedS
     psychSocScore: asNullableInt(input.psychSocScore),
     percentile: asNullableInt(input.percentile),
     testDate:
-      typeof input.testDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.testDate)
+      typeof input.testDate === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(input.testDate)
         ? input.testDate
         : input.testDate
           ? null
@@ -250,12 +256,17 @@ function uniqueWarnings(items: ScoreWarning[]): ScoreWarning[] {
 }
 
 /** Validate MCAT ranges. Missing values stay null and are not invented. */
-export function validateScores(input: Partial<ExtractedScores>): ScoreValidation {
+export function validateScores(
+  input: Partial<ExtractedScores>,
+): ScoreValidation {
   const scores = normalizeScoreDraft(input)
   const warnings: ScoreWarning[] = []
   const errors: ScoreWarning[] = []
 
-  if (scores.totalScore != null && !inRange(scores.totalScore, TOTAL_MIN, TOTAL_MAX)) {
+  if (
+    scores.totalScore != null &&
+    !inRange(scores.totalScore, TOTAL_MIN, TOTAL_MAX)
+  ) {
     errors.push({
       code: 'total_range',
       field: 'totalScore',
@@ -279,7 +290,10 @@ export function validateScores(input: Partial<ExtractedScores>): ScoreValidation
     }
   }
 
-  if (scores.percentile != null && (scores.percentile < 0 || scores.percentile > 100)) {
+  if (
+    scores.percentile != null &&
+    (scores.percentile < 0 || scores.percentile > 100)
+  ) {
     errors.push({
       code: 'percentile_range',
       field: 'percentile',
@@ -305,7 +319,8 @@ export function validateScores(input: Partial<ExtractedScores>): ScoreValidation
     warnings.push({
       code: 'missing_total',
       field: 'totalScore',
-      message: 'All four section scores are present, but the total is missing. Confirm the total before saving.',
+      message:
+        'All four section scores are present, but the total is missing. Confirm the total before saving.',
     })
   }
 
@@ -319,7 +334,8 @@ export function validateScores(input: Partial<ExtractedScores>): ScoreValidation
     warnings.push({
       code: 'no_scores',
       field: 'form',
-      message: 'No MCAT scores were detected. Enter any values you can confirm from the report, or leave them blank.',
+      message:
+        'No MCAT scores were detected. Enter any values you can confirm from the report, or leave them blank.',
     })
   }
 

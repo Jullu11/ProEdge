@@ -51,7 +51,7 @@ export function OnboardingSideStepper({
             <div className="flex w-10 shrink-0 flex-col items-center sm:w-11">
               {isComplete && (
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d97706] text-white shadow-sm ring-2 ring-[#d97706]/25 sm:h-10 sm:w-10"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#b45309] text-white shadow-sm ring-2 ring-[#b45309]/25 sm:h-10 sm:w-10"
                   aria-hidden
                 >
                   <CheckIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -59,15 +59,15 @@ export function OnboardingSideStepper({
               )}
               {isActive && (
                 <div
-                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#d97706] text-white shadow-[0_0_0_4px_rgba(251,191,36,0.35),0_8px_24px_-6px_rgba(217,119,6,0.55)] ring-4 ring-amber-400/30 sm:h-10 sm:w-10"
+                  className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#b45309] text-white shadow-[0_0_0_4px_rgba(251,191,36,0.35),0_8px_24px_-6px_rgba(180,83,9,0.55)] ring-4 ring-amber-400/30 sm:h-10 sm:w-10"
                   aria-current="step"
                 >
-                  <span className="h-2 w-2 rounded-full bg-white" />
+                  <span className="h-2 w-2 rounded-full bg-[var(--pe-card-bg-solid)]" />
                 </div>
               )}
               {isUpcoming && (
                 <div
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[#d6cfc4] bg-white text-xs font-semibold text-[#a8988c] dark:border-[#5c5a56] dark:bg-[#2a2927] dark:text-[#c4bdb4] sm:h-10 sm:w-10"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] text-xs font-semibold pe-muted sm:h-10 sm:w-10"
                   aria-hidden
                 >
                   {i + 1}
@@ -78,7 +78,7 @@ export function OnboardingSideStepper({
                   className={`mt-2 min-h-[2.75rem] w-[3px] flex-1 rounded-full sm:min-h-[3.25rem] ${
                     segmentDone
                       ? 'bg-gradient-to-b from-[#f59e0b] to-[#fbbf24]'
-                      : 'bg-[#e8dfd4] dark:bg-[#454440]'
+                      : 'bg-[var(--pe-border)]'
                   }`}
                   aria-hidden
                 />
@@ -94,20 +94,14 @@ export function OnboardingSideStepper({
             >
               <p
                 className={`text-[0.95rem] font-bold leading-snug sm:text-base ${
-                  isActive
-                    ? 'text-[#2c2825] dark:text-[#f5f2ed]'
-                    : isComplete
-                      ? 'text-[#3d3835] dark:text-[#e8e4dd]'
-                      : 'text-[#8a7b70] dark:text-[#a89e94]'
+                  isActive ? 'pe-heading' : isComplete ? 'pe-text' : 'pe-muted'
                 }`}
               >
                 {s.title}
               </p>
               <p
                 className={`mt-1 text-sm leading-relaxed ${
-                  isActive
-                    ? 'text-[#6b5f56] dark:text-[#c9c2ba]'
-                    : 'text-[#9a8b7e] dark:text-[#9a928a]'
+                  isActive ? 'pe-muted' : 'pe-muted'
                 }`}
               >
                 {s.description}
@@ -128,7 +122,7 @@ export function OnboardingSideStepper({
                 <button
                   type="button"
                   onClick={() => onStepSelect(i)}
-                  className="flex w-full gap-4 rounded-2xl text-left transition hover:bg-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97706] dark:hover:bg-white/[0.06]"
+                  className="flex w-full gap-4 rounded-2xl text-left transition hover:bg-[var(--pe-card-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d97706] hover:bg-[var(--pe-hover-bg)]"
                 >
                   {inner}
                 </button>

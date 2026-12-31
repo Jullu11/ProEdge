@@ -34,11 +34,9 @@ describe('google calendar availability', () => {
     expect(day.freeHours).toBe(8)
     expect(day.usableHours).toBe(4)
     expect(day.canStudy).toBe(true)
-    expect(day.freeWindows.map((w) => `${w.startLabel}-${w.endLabel}`)).toEqual([
-      '8am-9am',
-      '12pm-2pm',
-      '5pm-10pm',
-    ])
+    expect(day.freeWindows.map((w) => `${w.startLabel}-${w.endLabel}`)).toEqual(
+      ['8am-9am', '12pm-2pm', '5pm-10pm'],
+    )
   })
 
   it('treats an all-day busy event as a packed study day', () => {
@@ -79,11 +77,7 @@ describe('google calendar availability', () => {
     })
     expect(transparent?.busy).toBe(false)
     expect(declined?.busy).toBe(false)
-    const day = availabilityForDate(
-      [transparent!, declined!],
-      '2026-12-29',
-      4,
-    )
+    const day = availabilityForDate([transparent!, declined!], '2026-12-29', 4)
     expect(day.freeHours).toBe(14)
     expect(day.usableHours).toBe(4)
   })

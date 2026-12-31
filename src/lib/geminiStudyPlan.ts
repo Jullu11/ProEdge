@@ -102,9 +102,8 @@ function profileJson(p: UserProfile): string {
       ? p.studyDays.map((d) => WEEK_NAMES[d] ?? String(d)).join(', ')
       : 'Monday–Friday (default)'
 
-  const diag =
-    p.diagnosticSummary ?
-      {
+  const diag = p.diagnosticSummary
+    ? {
         overall: `${p.diagnosticSummary.overallCorrect}/${p.diagnosticSummary.overallTotal}`,
         sections: p.diagnosticSummary.sections,
       }
@@ -134,7 +133,10 @@ function profileJson(p: UserProfile): string {
 function stripCodeFence(s: string): string {
   const t = s.trim()
   if (t.startsWith('```')) {
-    return t.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim()
+    return t
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim()
   }
   return t
 }
@@ -167,12 +169,14 @@ function normalizePlan(raw: unknown): GeneratedPlan {
   const o = raw as Record<string, unknown>
 
   const overview =
-    typeof o.overview === 'string' ? o.overview : 'Personalized MCAT study plan.'
+    typeof o.overview === 'string'
+      ? o.overview
+      : 'Personalized MCAT study plan.'
 
   const totalWeeks =
-    typeof o.totalWeeks === 'number' && o.totalWeeks > 0 ?
-      Math.round(o.totalWeeks)
-    : undefined
+    typeof o.totalWeeks === 'number' && o.totalWeeks > 0
+      ? Math.round(o.totalWeeks)
+      : undefined
 
   let phases: PlanPhase[] = []
   if (Array.isArray(o.phases)) {
@@ -186,7 +190,12 @@ function normalizePlan(raw: unknown): GeneratedPlan {
         const description =
           typeof x.description === 'string' ? x.description : undefined
         if (!name || !weeks) return null
-        return { name, weeks, focus: focus || 'See weekly themes below.', description }
+        return {
+          name,
+          weeks,
+          focus: focus || 'See weekly themes below.',
+          description,
+        }
       })
       .filter((x): x is PlanPhase => x != null)
   }

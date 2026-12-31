@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { AuthContext, type AuthUser } from './auth-context'
 import { claimLegacyUserData } from '../lib/localSession'
 import { hashPassword, verifyPassword } from '../lib/passwordHash'
@@ -47,7 +42,10 @@ function migrateLegacyUsersList() {
         if (!user?.email) continue
         const key = accountKey(user.email)
         if (!localStorage.getItem(key)) {
-          localStorage.setItem(key, JSON.stringify({ ...user, email: user.email.trim().toLowerCase() }))
+          localStorage.setItem(
+            key,
+            JSON.stringify({ ...user, email: user.email.trim().toLowerCase() }),
+          )
         }
       }
     }
@@ -118,7 +116,10 @@ function normalizeEmail(email: string) {
   return email.trim().toLowerCase()
 }
 
-async function passwordMatches(user: StoredUser, password: string): Promise<boolean> {
+async function passwordMatches(
+  user: StoredUser,
+  password: string,
+): Promise<boolean> {
   if (user.passwordHash && user.passwordSalt) {
     return verifyPassword(password, user.passwordSalt, user.passwordHash)
   }
@@ -144,8 +145,12 @@ async function migrateStoredAccounts(): Promise<void> {
   migrateLegacyUsersList()
   for (const user of listStoredUsers()) {
     try {
-      const provider = user.provider ?? (user.passwordHash ? 'password' : 'google')
-      if (provider === 'password' && (!user.passwordHash || !user.passwordSalt)) {
+      const provider =
+        user.provider ?? (user.passwordHash ? 'password' : 'google')
+      if (
+        provider === 'password' &&
+        (!user.passwordHash || !user.passwordSalt)
+      ) {
         continue
       }
       await migrateLocalAccount({
@@ -182,7 +187,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isBackendApiEnabled()) {
       try {
         const session = await loginLocalAccount(normalized, password)
-        const next = { email: session.email, name: session.name, token: session.token }
+        const next = {
+          email: session.email,
+          name: session.name,
+          token: session.token,
+        }
         const local = loadUser(normalized)
         if (local && (!local.passwordHash || local.password)) {
           saveUser(await withHashedPassword(local, password))
@@ -193,7 +202,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         const local = loadUser(normalized)
         if (!local || !(await passwordMatches(local, password))) {
-          throw err instanceof Error ? err : new Error('Invalid email or password.')
+          throw err instanceof Error
+            ? err
+            : new Error('Invalid email or password.')
         }
         const hashedLocal =
           !local.passwordHash || !local.passwordSalt || local.password
@@ -208,7 +219,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           provider: 'password',
         })
         const session = await loginLocalAccount(normalized, password)
-        const next = { email: session.email, name: session.name, token: session.token }
+        const next = {
+          email: session.email,
+          name: session.name,
+          token: session.token,
+        }
         saveSession(next)
         setUser({ email: next.email, name: next.name })
         return { email: next.email, name: next.name }
@@ -252,7 +267,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       let token: string | undefined
       if (isBackendApiEnabled()) {
-        const session = await signupLocalAccount(trimmedName, normalized, password)
+        const session = await signupLocalAccount(
+          trimmedName,
+          normalized,
+          password,
+        )
         token = session.token
       }
 
@@ -269,32 +288,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  const loginWithGoogle = useCallback(async (email: string, name: string, token?: string) => {
-    const normalized = normalizeEmail(email)
-    const trimmedName = name.trim() || normalized
-    if (!normalized) throw new Error('Google account email is missing.')
-    if (isBackendApiEnabled() && !token) {
-      throw new Error('Google sign-in did not create a session.')
-    }
+  const loginWithGoogle = useCallback(
+    async (email: string, name: string, token?: string) => {
+      const normalized = normalizeEmail(email)
+      const trimmedName = name.trim() || normalized
+      if (!normalized) throw new Error('Google account email is missing.')
+      if (isBackendApiEnabled() && !token) {
+        throw new Error('Google sign-in did not create a session.')
+      }
 
-    const existing = loadUser(normalized)
-    if (!existing) {
-      saveUser({
+      const existing = loadUser(normalized)
+      if (!existing) {
+        saveUser({
+          email: normalized,
+          name: trimmedName,
+          provider: 'google',
+        })
+      }
+
+      const session: StoredSession = {
         email: normalized,
-        name: trimmedName,
-        provider: 'google',
-      })
-    }
-
-    const session: StoredSession = {
-      email: normalized,
-      name: existing?.name || trimmedName,
-      token,
-    }
-    saveSession(session)
-    setUser({ email: session.email, name: session.name })
-    return { email: session.email, name: session.name }
-  }, [])
+        name: existing?.name || trimmedName,
+        token,
+      }
+      saveSession(session)
+      setUser({ email: session.email, name: session.name })
+      return { email: session.email, name: session.name }
+    },
+    [],
+  )
 
   const updateName = useCallback(
     async (name: string) => {

@@ -27,7 +27,10 @@ export function nextInterval(
     const days = Math.max(1, Math.round(card.intervalDays * 1.2))
     return { intervalIndex: card.intervalIndex, intervalDays: days }
   }
-  const nextIndex = Math.min(card.intervalIndex + 1, SRS_SEED_INTERVALS.length - 1)
+  const nextIndex = Math.min(
+    card.intervalIndex + 1,
+    SRS_SEED_INTERVALS.length - 1,
+  )
   if (card.intervalIndex < SRS_SEED_INTERVALS.length - 1) {
     return {
       intervalIndex: nextIndex,
@@ -83,7 +86,9 @@ export function applyIndependentReview(
 }
 
 export function upsertSrsCard(cards: SrsCard[], next: SrsCard): SrsCard[] {
-  const idx = cards.findIndex((c) => c.sourceQuestionId === next.sourceQuestionId)
+  const idx = cards.findIndex(
+    (c) => c.sourceQuestionId === next.sourceQuestionId,
+  )
   if (idx === -1) return [...cards, next]
   const copy = [...cards]
   copy[idx] = next

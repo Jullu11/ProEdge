@@ -1,5 +1,11 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
 import { useProfile } from '../context/useProfile'
 import { postAuthPath } from '../lib/authRouting'
@@ -82,7 +88,7 @@ function SocialCircle({
     <button
       type="button"
       aria-label={label}
-      className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+      className="pe-btn flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white transition hover:bg-white/30"
     >
       {children}
     </button>
@@ -112,7 +118,6 @@ export function LoginPage() {
     const ticket = searchParams.get('googleTicket')
     const googleFlag = searchParams.get('google')
     if (!ticket && !googleFlag) return
-
     ;(async () => {
       if (googleFlag === 'unconfigured') {
         setError('Google sign-in is not configured on the API yet.')
@@ -133,7 +138,9 @@ export function LoginPage() {
           navigate(postAuthPath(profile), { replace: true })
           return
         } catch (err) {
-          setError(err instanceof Error ? err.message : 'Google sign-in failed.')
+          setError(
+            err instanceof Error ? err.message : 'Google sign-in failed.',
+          )
         } finally {
           setLoading(false)
         }
@@ -196,7 +203,10 @@ export function LoginPage() {
       style={{ fontFamily: 'Poppins, Nunito, system-ui, sans-serif' }}
     >
       {/* Continuous blurred gradient mesh */}
-      <div className="pointer-events-none absolute inset-0 bg-[#4a6fd0]" aria-hidden>
+      <div
+        className="pointer-events-none absolute inset-0 bg-[#4a6fd0]"
+        aria-hidden
+      >
         <div className="absolute -left-[10%] -top-[20%] h-[70vmin] w-[70vmin] rounded-full bg-[#7DDFD0] opacity-90 blur-[120px]" />
         <div className="absolute left-[25%] top-[10%] h-[65vmin] w-[65vmin] rounded-full bg-[#5B8DEF] opacity-85 blur-[110px]" />
         <div className="absolute bottom-[-15%] right-[-10%] h-[75vmin] w-[75vmin] rounded-full bg-[#9B7EDE] opacity-90 blur-[120px]" />
@@ -210,7 +220,7 @@ export function LoginPage() {
           <div className="mx-auto w-full max-w-[450px]">
             <Link
               to="/"
-              className="mb-6 inline-block text-sm font-medium text-white/70 transition hover:text-white"
+              className="pe-login-text-btn mb-6 inline-block text-sm font-medium transition"
             >
               ← ProEdge
             </Link>
@@ -224,8 +234,20 @@ export function LoginPage() {
                 <label className="relative block">
                   <span className="sr-only">Name</span>
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#3D5AFE]">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
-                      <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.75" />
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden
+                    >
+                      <circle
+                        cx="12"
+                        cy="8"
+                        r="3.5"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                      />
                       <path
                         d="M5 19c1.5-3.5 4-5 7-5s5.5 1.5 7 5"
                         stroke="currentColor"
@@ -293,7 +315,7 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-1 w-full rounded-xl bg-[#3D5AFE] py-3.5 text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(61,90,254,0.65)] transition hover:bg-[#2f4aef] disabled:opacity-60"
+                className="pe-btn pe-btn-login mt-1 w-full rounded-xl py-3.5 text-sm shadow-[0_10px_28px_-8px_rgba(61,90,254,0.65)]"
               >
                 {loading
                   ? 'Please wait…'
@@ -313,7 +335,7 @@ export function LoginPage() {
               type="button"
               onClick={onGoogle}
               disabled={loading}
-              className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/40 bg-white/5 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:bg-white/10 disabled:opacity-60"
+              className="pe-btn pe-btn-login-ghost flex w-full items-center justify-center gap-3 rounded-xl py-3.5 text-sm font-medium backdrop-blur-sm transition"
             >
               <GoogleIcon />
               Continue with Google
@@ -326,7 +348,7 @@ export function LoginPage() {
                 onClick={() =>
                   setError('Password reset is not available in this demo yet.')
                 }
-                className="font-semibold text-white underline-offset-2 hover:underline"
+                className="pe-login-text-btn font-semibold underline-offset-2 hover:underline"
               >
                 Reset password
               </button>
@@ -342,7 +364,7 @@ export function LoginPage() {
                       setMode('signup')
                       setError(null)
                     }}
-                    className="font-semibold text-white underline-offset-2 hover:underline"
+                    className="pe-login-text-btn font-semibold underline-offset-2 hover:underline"
                   >
                     Sign up
                   </button>
@@ -356,7 +378,7 @@ export function LoginPage() {
                       setMode('login')
                       setError(null)
                     }}
-                    className="font-semibold text-white underline-offset-2 hover:underline"
+                    className="pe-login-text-btn font-semibold underline-offset-2 hover:underline"
                   >
                     Log in
                   </button>
@@ -393,25 +415,53 @@ export function LoginPage() {
               <span className="text-sm text-white/70">Invite your friends</span>
               <div className="flex items-center gap-2">
                 <SocialCircle label="Facebook">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
                     <path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H7v3h3v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z" />
                   </svg>
                 </SocialCircle>
                 <SocialCircle label="Twitter">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
                     <path d="M18.9 6.3c-.6.3-1.2.4-1.9.5.7-.4 1.2-1 1.5-1.8-.6.4-1.4.7-2.1.8A3.2 3.2 0 0 0 12 8.8c0 .3 0 .5.1.7-2.7-.1-5-1.4-6.6-3.4-.3.5-.4 1-.4 1.6 0 1.1.6 2.1 1.5 2.7-.5 0-1-.2-1.5-.4v.1c0 1.6 1.1 2.9 2.6 3.2-.3.1-.6.1-.9.1-.2 0-.4 0-.6-.1.4 1.3 1.6 2.2 3 2.3A6.5 6.5 0 0 1 5 17.2c-.3 0-.5 0-.8-.1A9 9 0 0 0 9.1 18c5.1 0 7.9-4.2 7.9-7.9v-.4c.5-.4 1-.9 1.4-1.4z" />
                   </svg>
                 </SocialCircle>
                 <SocialCircle label="LinkedIn">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
                     <path d="M6.5 9.5H3.7V20h2.8V9.5zM5.1 4a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM20.3 20h-2.8v-5.6c0-1.5-.5-2.5-1.8-2.5-1 0-1.5.7-1.8 1.3-.1.2-.1.5-.1.8V20H11V9.5h2.7v1.4c.4-.7 1.3-1.7 3.2-1.7 2.3 0 4 1.5 4 4.8V20z" />
                   </svg>
                 </SocialCircle>
                 <SocialCircle label="Instagram">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
                     <rect x="3" y="3" width="18" height="18" rx="5" />
                     <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                    <circle
+                      cx="17.5"
+                      cy="6.5"
+                      r="1"
+                      fill="currentColor"
+                      stroke="none"
+                    />
                   </svg>
                 </SocialCircle>
               </div>

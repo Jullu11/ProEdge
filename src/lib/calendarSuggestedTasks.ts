@@ -44,13 +44,17 @@ function strongestWeakest(summary: DiagnosticSummary) {
   return { best, worst, bestP, worstP }
 }
 
-function sectionToScienceKind(k: DiagnosticSectionKey): CalendarRecommendationKind {
+function sectionToScienceKind(
+  k: DiagnosticSectionKey,
+): CalendarRecommendationKind {
   if (k === 'cars') return 'cars'
   return 'science'
 }
 
 /** Sections where the learner missed at least one question, weakest first. */
-function missedSectionsOrdered(summary: DiagnosticSummary): DiagnosticSectionKey[] {
+function missedSectionsOrdered(
+  summary: DiagnosticSummary,
+): DiagnosticSectionKey[] {
   const missed = SECTION_ORDER.filter(
     (k) => summary.sections[k].correct < summary.sections[k].total,
   )
@@ -85,15 +89,15 @@ function tasksFromDiagnostic(summary: DiagnosticSummary): SuggestedTask[] {
   const missLabel = hadMisses ? 'topics you missed' : 'lowest section this run'
 
   const carsLine: SuggestedTask =
-    worst === 'cars' ?
-      {
-        title: 'CARS — 2 passages, strict timing (diagnostic focus)',
-        kind: 'cars',
-      }
-    : {
-        title: 'CARS — 1 passage + review every answer',
-        kind: 'cars',
-      }
+    worst === 'cars'
+      ? {
+          title: 'CARS — 2 passages, strict timing (diagnostic focus)',
+          kind: 'cars',
+        }
+      : {
+          title: 'CARS — 1 passage + review every answer',
+          kind: 'cars',
+        }
 
   return [
     {
@@ -111,9 +115,9 @@ function tasksFromDiagnostic(summary: DiagnosticSummary): SuggestedTask[] {
     carsLine,
     {
       title:
-        second !== worst ?
-          `Mixed block — 15 Q (${wShort} + ${sShort})`
-        : `Mixed block — 15 Q including ${wShort} + other sciences`,
+        second !== worst
+          ? `Mixed block — 15 Q (${wShort} + ${sShort})`
+          : `Mixed block — 15 Q including ${wShort} + other sciences`,
       kind: 'mixed',
     },
     {
@@ -160,9 +164,8 @@ function tasksFromQuestionnaire(
       kind: 'resource',
     },
     {
-      title:
-        profile.fullTimeStudying ?
-          'Evening recap — error log + preview tomorrow (full-time pace)'
+      title: profile.fullTimeStudying
+        ? 'Evening recap — error log + preview tomorrow (full-time pace)'
         : 'Light recap — adjust tomorrow around school/work blocks',
       kind: 'recap',
     },
@@ -202,6 +205,8 @@ export function suggestedTasksAreFromDiagnostic(profile: UserProfile): boolean {
   return profile.diagnosticSummary !== null
 }
 
-export function suggestedTasksAreFromQuestionnaire(profile: UserProfile): boolean {
+export function suggestedTasksAreFromQuestionnaire(
+  profile: UserProfile,
+): boolean {
   return !profile.diagnosticSummary && profile.weakSections.length > 0
 }

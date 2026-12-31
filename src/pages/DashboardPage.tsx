@@ -98,7 +98,7 @@ function DonutRing({
         cy={size / 2}
         r={r}
         fill="none"
-        stroke="#e8dfd4"
+        stroke="var(--pe-chart-grid)"
         strokeWidth={stroke}
       />
       <circle
@@ -141,7 +141,7 @@ function SectionRadar({ summary }: { summary: DiagnosticSummary }) {
         cy={cy}
         r={rr}
         fill="none"
-        stroke="#e8dfd4"
+        stroke="var(--pe-chart-grid)"
         strokeWidth="0.35"
       />
     )
@@ -158,7 +158,7 @@ function SectionRadar({ summary }: { summary: DiagnosticSummary }) {
         y1={cy}
         x2={x2}
         y2={y2}
-        stroke="#e8dfd4"
+        stroke="var(--pe-chart-grid)"
         strokeWidth="0.4"
       />
     )
@@ -176,7 +176,8 @@ function SectionRadar({ summary }: { summary: DiagnosticSummary }) {
         y={y}
         textAnchor="middle"
         dominantBaseline="middle"
-        className="fill-[#7a6e66] text-[2.8px] font-medium"
+        fill="var(--pe-chart-label)"
+        className="text-[2.8px] font-medium"
         style={{ fontSize: '2.8px' }}
       >
         {DIAGNOSTIC_SECTION_SHORT[k]}
@@ -233,8 +234,10 @@ export function DashboardPage() {
   } = profile
 
   // Backend analytics state — fetched on mount, used to enrich the dashboard
-  const [analyticsSummary, setAnalyticsSummary] = useState<AnalyticsSummary | null>(null)
-  const [sectionBreakdown, setSectionBreakdown] = useState<SectionBreakdown | null>(null)
+  const [analyticsSummary, setAnalyticsSummary] =
+    useState<AnalyticsSummary | null>(null)
+  const [sectionBreakdown, setSectionBreakdown] =
+    useState<SectionBreakdown | null>(null)
   const [scoreTrend, setScoreTrend] = useState<ScoreTrend[]>([])
   const [streak, setStreak] = useState<StudyStreak | null>(null)
 
@@ -244,18 +247,23 @@ export function DashboardPage() {
     setScoreTrend([])
     setStreak(null)
     // Fetch all analytics in parallel; failures are non-fatal (dashboard works from localStorage too)
-    fetchAnalyticsSummary().then(setAnalyticsSummary).catch(() => {})
-    fetchSectionBreakdown().then(setSectionBreakdown).catch(() => {})
-    fetchScoreTrend().then((r) => setScoreTrend(r.trend)).catch(() => {})
-    fetchStudyStreak().then(setStreak).catch(() => {})
+    fetchAnalyticsSummary()
+      .then(setAnalyticsSummary)
+      .catch(() => {})
+    fetchSectionBreakdown()
+      .then(setSectionBreakdown)
+      .catch(() => {})
+    fetchScoreTrend()
+      .then((r) => setScoreTrend(r.trend))
+      .catch(() => {})
+    fetchStudyStreak()
+      .then(setStreak)
+      .catch(() => {})
   }, [user?.email])
 
   const daysLeft = daysUntilExam(examDate)
   const overallPct = diagnosticSummary
-    ? pct(
-        diagnosticSummary.overallCorrect,
-        diagnosticSummary.overallTotal,
-      )
+    ? pct(diagnosticSummary.overallCorrect, diagnosticSummary.overallTotal)
     : null
 
   const studyLabel =
@@ -272,29 +280,28 @@ export function DashboardPage() {
         worstP: 0,
       }
 
-
   const displayName = name.trim() || 'there'
 
   return (
     <AppShell active="dashboard">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
           Welcome back, {displayName}
         </h1>
-        <p className="mt-2 text-sm text-[#7a6e66] sm:text-base">
+        <p className="mt-2 text-sm pe-muted sm:text-base">
           Here&apos;s your MCAT prep dashboard — goals, diagnostic snapshot, and
           where to focus next.
         </p>
 
         {/* Hero banner */}
-        <section className="mt-8 overflow-hidden rounded-2xl border border-white/40 bg-gradient-to-br from-[#c5d9f5]/60 via-[#d4e4f9]/50 to-[#e8d4f0]/60 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-8">
-          <p className="text-lg font-semibold text-[#1e3a5f] sm:text-xl">
+        <section className="mt-8 overflow-hidden rounded-2xl border border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-8">
+          <p className="text-lg font-semibold pe-heading sm:text-xl">
             {timeGreeting()}!{' '}
             {diagnosticSummary
               ? `Your last diagnostic was ${overallPct}% — stack short review blocks on weak topics.`
               : 'Take the mini diagnostic to unlock section-level insights.'}
           </p>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#2c4a6e]/90">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed pe-muted">
             {diagnosticSummary
               ? `Aim for ${hoursPerDay} hr study days and steady weekly volume — small sessions beat rare marathons.`
               : 'Complete the 10-question preview to see strongest and weakest sections on this dashboard.'}
@@ -307,7 +314,7 @@ export function DashboardPage() {
               Target focus
             </span>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-[#1e3a5f]/75">
+          <p className="mt-4 text-xs leading-relaxed pe-muted">
             Tip: tie each study block to one weak topic from your diagnostic —
             specificity beats vague &quot;review science.&quot;
           </p>
@@ -315,9 +322,9 @@ export function DashboardPage() {
 
         {/* KPI row */}
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Goal score
               </span>
               <span className="text-lg text-[#3b82f6]" aria-hidden>
@@ -327,11 +334,11 @@ export function DashboardPage() {
             <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#3b82f6]">
               {targetScore >= 472 ? targetScore : 'Not set'}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">MCAT target</p>
+            <p className="mt-1 text-xs pe-muted">MCAT target</p>
           </div>
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Days until exam
               </span>
               <span className="text-lg text-[#3b82f6]" aria-hidden>
@@ -341,13 +348,13 @@ export function DashboardPage() {
             <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#3b82f6]">
               {daysLeft !== null && daysLeft > 0 ? daysLeft : 'Not set'}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {examDate ? `Exam ${examDate}` : 'Add a date in onboarding'}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Study streak
               </span>
               <span className="text-lg text-[#7c6bcf]" aria-hidden>
@@ -355,9 +362,11 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="onboarding-serif mt-2 text-xl font-semibold leading-snug text-[#7c6bcf]">
-              {streak ? `${streak.streak} day${streak.streak === 1 ? '' : 's'}` : studyLabel}
+              {streak
+                ? `${streak.streak} day${streak.streak === 1 ? '' : 's'}`
+                : studyLabel}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {streak
                 ? streak.lastStudyDate
                   ? `Last: ${streak.lastStudyDate}`
@@ -365,9 +374,9 @@ export function DashboardPage() {
                 : 'From questionnaire'}
             </p>
           </div>
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex items-start justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Diagnostic accuracy
               </span>
               <span className="text-lg text-[#db2777]" aria-hidden>
@@ -376,12 +385,12 @@ export function DashboardPage() {
             </div>
             <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#db2777]">
               {analyticsSummary?.scores.totalTests
-                ? `${Math.round((analyticsSummary.scores.avgScore ?? 0))} avg`
+                ? `${Math.round(analyticsSummary.scores.avgScore ?? 0)} avg`
                 : overallPct !== null
                   ? `${overallPct}%`
                   : '—'}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {analyticsSummary?.scores.totalTests
                 ? `${analyticsSummary.scores.totalTests} test${analyticsSummary.scores.totalTests === 1 ? '' : 's'} · high ${analyticsSummary.scores.highestScore ?? '—'}`
                 : diagnosticSummary
@@ -399,11 +408,11 @@ export function DashboardPage() {
 
         {/* Second row: performance + CTA */}
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-7">
-            <h2 className="text-sm font-semibold text-[#2c2825]">
+          <div className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-7">
+            <h2 className="text-sm font-semibold pe-heading">
               Performance overview
             </h2>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               Overall accuracy and balance across sections.
             </p>
             {diagnosticSummary ? (
@@ -411,12 +420,13 @@ export function DashboardPage() {
                 <div className="flex flex-col items-center">
                   <div className="relative h-[120px] w-[120px] shrink-0">
                     <DonutRing pctValue={overallPct ?? 0} />
-                    <span className="onboarding-serif absolute inset-0 flex items-center justify-center text-xl font-semibold text-[#1a1816]">
+                    <span className="onboarding-serif absolute inset-0 flex items-center justify-center text-xl font-semibold pe-heading">
                       {overallPct}%
                     </span>
                   </div>
                   <p className="mt-2 text-center text-sm font-medium text-[#3b82f6]">
-                    Target: {targetScore >= 472 ? `${targetScore}+` : 'set goal'}
+                    Target:{' '}
+                    {targetScore >= 472 ? `${targetScore}+` : 'set goal'}
                   </p>
                 </div>
                 <div className="flex flex-1 flex-col items-center">
@@ -424,12 +434,12 @@ export function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-8 rounded-xl border border-dashed border-[#d4c9be] bg-[#faf9f7] p-8 text-center text-sm text-[#7a6e66]">
+              <div className="mt-8 rounded-xl border border-dashed border-[var(--pe-border)] bg-[var(--pe-panel-bg)] p-8 text-center text-sm pe-muted">
                 Run the mini diagnostic to see your donut and radar charts.
                 <button
                   type="button"
                   onClick={() => navigate('/diagnostics/test')}
-                  className="mt-4 block w-full rounded-full bg-[#5f7f6a] py-2.5 text-sm font-semibold text-white"
+                  className="pe-btn pe-btn-primary mt-4 w-full rounded-full py-2.5 text-sm"
                 >
                   Start diagnostic
                 </button>
@@ -437,19 +447,19 @@ export function DashboardPage() {
             )}
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-7">
+          <div className="flex flex-col justify-between rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-7">
             <div>
-              <h2 className="text-sm font-semibold text-[#2c2825]">
+              <h2 className="text-sm font-semibold pe-heading">
                 Recommended next step
               </h2>
-              <p className="mt-1 text-xs text-[#7a6e66]">
+              <p className="mt-1 text-xs pe-muted">
                 Short quiz-style review for your lowest section.
               </p>
               <div className="mt-8 flex flex-col items-center text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#cfe5d6] text-3xl text-[#2d5a40]">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--pe-chip-bg)] text-3xl text-[var(--pe-accent)]">
                   ▶
                 </div>
-                <p className="mt-5 text-sm leading-relaxed text-[#3d3835]">
+                <p className="mt-5 text-sm leading-relaxed pe-text">
                   {diagnosticSummary ? (
                     <>
                       Focus on{' '}
@@ -475,7 +485,7 @@ export function DashboardPage() {
                       : '/study-plan',
                 )
               }
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-[#3b82f6] py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#2563eb]"
+              className="pe-btn pe-btn-primary mt-8 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm shadow-sm"
             >
               <span aria-hidden>▶</span>
               {diagnosticSummary
@@ -488,17 +498,19 @@ export function DashboardPage() {
 
         {/* KPI-style questions card (matches reference dashboard) */}
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex justify-between">
-              <span className="text-xs font-semibold uppercase text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase pe-subtle">
                 Total sessions
               </span>
               <span className="text-[#3b82f6]">◇</span>
             </div>
-            <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#1a1816]">
-              {analyticsSummary ? analyticsSummary.study.totalSessions : (diagnosticSummary?.overallTotal ?? 0)}
+            <p className="onboarding-serif mt-2 text-2xl font-semibold pe-heading">
+              {analyticsSummary
+                ? analyticsSummary.study.totalSessions
+                : (diagnosticSummary?.overallTotal ?? 0)}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {analyticsSummary
                 ? `${Math.round((analyticsSummary.study.totalHours ?? 0) * 10) / 10} hrs total`
                 : diagnosticSummary
@@ -512,21 +524,21 @@ export function DashboardPage() {
               />
             ) : null}
           </div>
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex justify-between">
-              <span className="text-xs font-semibold uppercase text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase pe-subtle">
                 Average score
               </span>
-              <span className="text-[#5f7f6a]">◇</span>
+              <span className="pe-accent">◇</span>
             </div>
-            <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#1a1816]">
+            <p className="onboarding-serif mt-2 text-2xl font-semibold pe-heading">
               {analyticsSummary?.scores.avgScore
                 ? Math.round(analyticsSummary.scores.avgScore)
                 : overallPct !== null
                   ? `${overallPct}%`
                   : '—'}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {analyticsSummary?.scores.totalTests
                 ? `Across ${analyticsSummary.scores.totalTests} test${analyticsSummary.scores.totalTests === 1 ? '' : 's'}`
                 : 'Mini diagnostic'}
@@ -538,17 +550,18 @@ export function DashboardPage() {
               />
             ) : null}
           </div>
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex justify-between">
-              <span className="text-xs font-semibold uppercase text-[#9a8b7e]">
+              <span className="text-xs font-semibold uppercase pe-subtle">
                 Anki cards
               </span>
               <span className="text-[#ea8c55]">◇</span>
             </div>
-            <p className="onboarding-serif mt-2 text-2xl font-semibold text-[#1a1816]">
-              {analyticsSummary?.study.totalAnkiCards ?? (diagnosticSummary ? 'Complete' : '—')}
+            <p className="onboarding-serif mt-2 text-2xl font-semibold pe-heading">
+              {analyticsSummary?.study.totalAnkiCards ??
+                (diagnosticSummary ? 'Complete' : '—')}
             </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
+            <p className="mt-1 text-xs pe-muted">
               {analyticsSummary
                 ? analyticsSummary.study.lastStudyDate
                   ? `Last: ${analyticsSummary.study.lastStudyDate}`
@@ -557,7 +570,7 @@ export function DashboardPage() {
                   ? new Date(diagnosticSummary.completedAt).toLocaleString()
                   : 'No session yet'}
             </p>
-            <p className="mt-3 text-xs italic text-[#9a8b7e]">
+            <p className="mt-3 text-xs italic pe-subtle">
               {analyticsSummary
                 ? 'Logged via progress tracker'
                 : 'Trend lines are illustrative until more sessions exist.'}
@@ -566,11 +579,11 @@ export function DashboardPage() {
         </div>
 
         {/* Diagnostic breakdown */}
-        <section className="mt-10 rounded-2xl border border-white/30 bg-white/20 p-6 backdrop-blur-lg sm:p-8">
-          <h2 className="onboarding-serif text-xl font-semibold text-[#2c2825]">
+        <section className="mt-10 rounded-2xl border border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] p-6 backdrop-blur-lg sm:p-8">
+          <h2 className="onboarding-serif text-xl font-semibold pe-heading">
             Diagnostic results summary
           </h2>
-          <p className="mt-1 text-sm text-[#7a6e66]">
+          <p className="mt-1 text-sm pe-muted">
             {sectionBreakdown
               ? 'Average scores across all your diagnostics.'
               : 'Baseline performance from your last mini diagnostic.'}
@@ -607,10 +620,10 @@ export function DashboardPage() {
                 return (
                   <li key={key}>
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium text-[#2c2825]">
+                      <span className="font-medium pe-heading">
                         {DIAGNOSTIC_SECTION_LABELS[key]}
                       </span>
-                      <span className="text-sm font-semibold text-[#5c534c]">
+                      <span className="text-sm font-semibold pe-muted">
                         {backendAvg != null
                           ? `avg ${Math.round(backendAvg)} scaled`
                           : correct !== undefined && total !== undefined
@@ -618,14 +631,14 @@ export function DashboardPage() {
                             : '—'}
                       </span>
                     </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e8dfd4]">
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pe-border)]">
                       <div
                         className="h-full rounded-full bg-[#5f7f6a] transition-[width]"
                         style={{ width: `${displayPct ?? 0}%` }}
                       />
                     </div>
                     {weak ? (
-                      <p className="mt-2 text-xs text-[#b91c1c]">
+                      <p className="mt-2 text-xs text-[var(--pe-error-fg)]">
                         Weak topics: {DIAGNOSTIC_WEAK_HINTS[key]}
                       </p>
                     ) : null}
@@ -634,7 +647,7 @@ export function DashboardPage() {
               })}
             </ul>
           ) : (
-            <p className="mt-6 text-sm text-[#7a6e66]">
+            <p className="mt-6 text-sm pe-muted">
               No diagnostic yet — your section breakdown will appear here.
             </p>
           )}
@@ -643,42 +656,40 @@ export function DashboardPage() {
         {/* Strongest / weakest */}
         {diagnosticSummary ? (
           <div className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#cfe5d6]/40 bg-emerald-50/30 p-6 backdrop-blur-lg">
-              <div className="flex items-center gap-2 text-[#166534]">
+            <div className="rounded-2xl pe-card p-6">
+              <div className="flex items-center gap-2 text-[var(--pe-success-fg)]">
                 <span aria-hidden>↗</span>
                 <span className="text-xs font-bold uppercase tracking-wide">
                   Strongest section
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[#3d3835]/80">Based on accuracy</p>
-              <p className="onboarding-serif mt-4 text-xl font-semibold text-[#14532d]">
+              <p className="mt-1 text-xs pe-text/80">Based on accuracy</p>
+              <p className="onboarding-serif mt-4 text-xl font-semibold text-[var(--pe-success-fg)]">
                 {DIAGNOSTIC_SECTION_LABELS[best].replace(
                   'Critical Analysis & Reasoning (CARS)',
                   'CARS',
                 )}
               </p>
-              <p className="mt-3 text-sm text-[#166534]">
+              <p className="mt-3 text-sm text-[var(--pe-success-fg)]">
                 Accuracy: {bestP}% · Attempted:{' '}
                 {diagnosticSummary.sections[best].total}
               </p>
             </div>
             <div className="rounded-2xl border border-[#fecaca]/40 bg-red-50/30 p-6 backdrop-blur-lg">
-              <div className="flex items-center gap-2 text-[#b91c1c]">
+              <div className="flex items-center gap-2 text-[var(--pe-error-fg)]">
                 <span aria-hidden>↘</span>
                 <span className="text-xs font-bold uppercase tracking-wide">
                   Weakest section
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[#3d3835]/80">
-                Needs improvement
-              </p>
-              <p className="onboarding-serif mt-4 text-xl font-semibold text-[#7f1d1d]">
+              <p className="mt-1 text-xs pe-text/80">Needs improvement</p>
+              <p className="onboarding-serif mt-4 text-xl font-semibold text-[var(--pe-error-fg)]">
                 {DIAGNOSTIC_SECTION_LABELS[worst].replace(
                   'Critical Analysis & Reasoning (CARS)',
                   'CARS',
                 )}
               </p>
-              <p className="mt-3 text-sm text-[#b91c1c]">
+              <p className="mt-3 text-sm text-[var(--pe-error-fg)]">
                 Accuracy: {worstP}% · Attempted:{' '}
                 {diagnosticSummary.sections[worst].total}
               </p>
@@ -688,13 +699,13 @@ export function DashboardPage() {
 
         {/* Last session strip */}
         {diagnosticSummary ? (
-          <div className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
+          <div className="mt-8 rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-semibold text-[#2c2825]">
+                <h3 className="text-sm font-semibold pe-heading">
                   Last session takeaway
                 </h3>
-                <p className="mt-1 font-mono text-xs text-[#7a6e66]">
+                <p className="mt-1 font-mono text-xs pe-muted">
                   {diagnosticSummary.completedAt.slice(0, 10)} · mini diagnostic
                 </p>
               </div>
@@ -702,20 +713,20 @@ export function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate('/diagnostics/results')}
-                  className="text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+                  className="text-sm font-semibold pe-accent-text underline-offset-4 hover:underline"
                 >
                   View results ↗
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/review')}
-                  className="text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+                  className="text-sm font-semibold pe-accent-text underline-offset-4 hover:underline"
                 >
                   Smart Review ↗
                 </button>
               </div>
             </div>
-            <p className="mt-3 text-sm text-[#3d3835]">
+            <p className="mt-3 text-sm pe-text">
               Questions: {diagnosticSummary.overallCorrect} /{' '}
               {diagnosticSummary.overallTotal} correct
             </p>

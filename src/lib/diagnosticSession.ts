@@ -1,4 +1,7 @@
-import { DIAGNOSTIC_QUESTIONS, type DiagnosticQuestion } from '../data/diagnosticQuestions'
+import {
+  DIAGNOSTIC_QUESTIONS,
+  type DiagnosticQuestion,
+} from '../data/diagnosticQuestions'
 
 function shuffleIndices(n: number): number[] {
   const idx = Array.from({ length: n }, (_, i) => i)

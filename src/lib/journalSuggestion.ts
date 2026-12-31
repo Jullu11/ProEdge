@@ -42,10 +42,7 @@ export function suggestJournalModeContext(
 
   const lastWeekly = lastEntryByMode(entries, 'weekly-reflection')
   if (lastWeekly) {
-    const d = daysBetween(
-      lastWeekly.createdAt.slice(0, 10),
-      ymd,
-    )
+    const d = daysBetween(lastWeekly.createdAt.slice(0, 10), ymd)
     if (d >= 7) {
       return {
         mode: 'weekly-reflection',

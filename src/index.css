@@ -1,19 +1,63 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: 'Outfit', system-ui, sans-serif;
-  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
 }
 
 /* Theme tokens — toggled via `html.dark` (see ThemeProvider + index.html script). */
 :root {
-  --pe-app-bg: #faf7f3;
-  --pe-app-fg: #3d3835;
-  --pe-shell-1: #faf7f3;
-  --pe-shell-2: #f5ebe3;
-  --pe-shell-3: #f8f0ea;
+  --pe-app-bg: #c5d9f5;
+  --pe-app-fg: #2c2825;
+  --pe-shell-1: #c5d9f5;
+  --pe-shell-2: #f0e6f5;
+  --pe-shell-3: #ffe8d6;
+  --pe-heading: #2c2825;
+  --pe-text: #2c2825;
+  --pe-text-secondary: #7a6e66;
+  --pe-text-muted: #9a8b7e;
+  --pe-accent: #4f705c;
+  --pe-accent-text: #344c3e;
+  --pe-card-bg: rgba(255, 255, 255, 0.42);
+  --pe-card-bg-solid: rgba(255, 255, 255, 0.92);
+  --pe-card-border: rgba(255, 255, 255, 0.45);
+  --pe-card-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  --pe-panel-bg: #faf9f7;
+  --pe-border: #e8dfd4;
+  --pe-hover-bg: rgba(255, 255, 255, 0.45);
+  --pe-nav-bg: rgba(255, 255, 255, 0.45);
+  --pe-nav-border: rgba(255, 255, 255, 0.3);
+  --pe-nav-pill-bg: rgba(255, 255, 255, 0.5);
+  --pe-nav-pill-border: rgba(255, 255, 255, 0.5);
+  --pe-nav-text: #2c2825;
+  --pe-nav-active-bg: rgba(255, 255, 255, 0.9);
+  --pe-nav-active-text: #1a1816;
+  --pe-brand: #1a1816;
+  --pe-modal-bg: #faf7f3;
+  --pe-modal-overlay: rgba(26, 24, 22, 0.7);
+  --pe-dropdown-bg: #ffffff;
+  --pe-chart-grid: #e8dfd4;
+  --pe-chart-label: #9a8b7e;
+  --pe-chart-value: #2c2825;
+  --pe-chart-line: #5f7f6a;
+  --pe-chart-area: rgba(95, 127, 106, 0.14);
+  --pe-chart-target: #2f5d4e;
+  --pe-tooltip-bg: #ffffff;
+  --pe-tooltip-fg: #2c2825;
+  --pe-tooltip-border: #e8dfd4;
+  --pe-success-bg: #dcfce7;
+  --pe-success-fg: #166534;
+  --pe-warning-bg: #fff7ed;
+  --pe-warning-fg: #b45309;
+  --pe-error-bg: #fff0ee;
+  --pe-error-fg: #9d4e36;
+  --pe-chip-bg: #f4faf6;
+  --pe-chip-border: #cfe5d6;
+  --pe-chip-fg: #1a3d2e;
+  --pe-chip-selected-bg: #4f705c;
+  --pe-chip-selected-fg: #ffffff;
   --pe-input-border: #e8dfd4;
   --pe-input-bg: rgba(255, 255, 255, 0.92);
   --pe-input-fg: #3d3835;
@@ -21,39 +65,122 @@
   --pe-range-track: #e8dfd4;
   --pe-range-thumb-ring: #ffffff;
   --pe-onboarding-btn-default: #1a1816;
-  --pe-header-solid: #faf7f3;
-  --pe-header-border: #e8dfd4;
-  --pe-focus-ring-offset: #faf7f3;
+  --pe-header-solid: #ffffff;
+  --pe-header-border: rgba(255, 255, 255, 0.3);
+  --pe-focus-ring: rgba(79, 112, 92, 0.8);
+  --pe-focus-ring-offset: #f0e6f5;
   --pe-input-focus-border: #c4a882;
   --pe-input-focus-ring: rgba(196, 168, 130, 0.25);
+  --pe-btn-primary: #4f705c;
+  --pe-btn-primary-hover: #405d4c;
+  --pe-btn-primary-active: #344c3e;
+  --pe-btn-primary-fg: #ffffff;
+  --pe-btn-primary-disabled-bg: #d1ddd5;
+  --pe-btn-primary-disabled-fg: #46594d;
+  --pe-btn-secondary-bg: #ffffff;
+  --pe-btn-secondary-fg: #2c2825;
+  --pe-btn-secondary-border: #d4c9be;
+  --pe-btn-secondary-hover: #faf7f3;
+  --pe-btn-secondary-active: #f0ebe4;
+  --pe-btn-secondary-disabled-bg: #f0ebe4;
+  --pe-btn-secondary-disabled-fg: #5c534c;
+  --pe-btn-destructive: #b91c1c;
+  --pe-btn-destructive-hover: #991b1b;
+  --pe-btn-destructive-active: #7f1d1d;
+  --pe-btn-destructive-fg: #ffffff;
+  --pe-btn-login: #3d5afe;
+  --pe-btn-login-hover: #2f4aef;
+  --pe-btn-login-active: #243dcc;
 }
 
 html.dark {
-  --pe-app-bg: #1a1918;
-  --pe-app-fg: #e8e6e1;
-  --pe-shell-1: #1c1b19;
-  --pe-shell-2: #232220;
-  --pe-shell-3: #1a1917;
-  --pe-input-border: #40403c;
-  --pe-input-bg: rgba(38, 37, 35, 0.92);
-  --pe-input-fg: #e8e6e1;
-  --pe-placeholder: #8a8580;
-  --pe-range-track: #3a3936;
-  --pe-range-thumb-ring: #2a2927;
-  /* Dark text so light-surface pills (white/sage) stay readable; scope light labels below. */
-  --pe-onboarding-btn-default: #2c2825;
-  --pe-header-solid: #1f1f1d;
-  --pe-header-border: #3a3836;
-  --pe-focus-ring-offset: #1f1f1d;
-  --pe-input-focus-border: #7a9b82;
-  --pe-input-focus-ring: rgba(122, 155, 130, 0.28);
+  --pe-app-bg: #171a1c;
+  --pe-app-fg: #f3f4f6;
+  --pe-shell-1: #171a1c;
+  --pe-shell-2: #1c2226;
+  --pe-shell-3: #202528;
+  --pe-heading: #f3f4f6;
+  --pe-text: #f3f4f6;
+  --pe-text-secondary: #b8c0c8;
+  --pe-text-muted: #9aa6b0;
+  --pe-accent: #83b59a;
+  --pe-accent-text: #a8d0b8;
+  --pe-card-bg: #24292d;
+  --pe-card-bg-solid: #24292d;
+  --pe-card-border: #414950;
+  --pe-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --pe-panel-bg: #202528;
+  --pe-border: #414950;
+  --pe-hover-bg: rgba(131, 181, 154, 0.12);
+  --pe-nav-bg: #202528;
+  --pe-nav-border: #414950;
+  --pe-nav-pill-bg: #24292d;
+  --pe-nav-pill-border: #414950;
+  --pe-nav-text: #d5dde3;
+  --pe-nav-active-bg: #83b59a;
+  --pe-nav-active-text: #14251b;
+  --pe-brand: #f3f4f6;
+  --pe-modal-bg: #24292d;
+  --pe-modal-overlay: rgba(8, 10, 12, 0.78);
+  --pe-dropdown-bg: #30363b;
+  --pe-chart-grid: #414950;
+  --pe-chart-label: #b8c0c8;
+  --pe-chart-value: #f3f4f6;
+  --pe-chart-line: #83b59a;
+  --pe-chart-area: rgba(131, 181, 154, 0.18);
+  --pe-chart-target: #a8d0b8;
+  --pe-tooltip-bg: #30363b;
+  --pe-tooltip-fg: #f3f4f6;
+  --pe-tooltip-border: #414950;
+  --pe-success-bg: #1d3a2c;
+  --pe-success-fg: #b7e0c6;
+  --pe-warning-bg: #3a2e1c;
+  --pe-warning-fg: #f0c27a;
+  --pe-error-bg: #3a2424;
+  --pe-error-fg: #f0b4a8;
+  --pe-chip-bg: #24352c;
+  --pe-chip-border: #3d5244;
+  --pe-chip-fg: #d8ece0;
+  --pe-chip-selected-bg: #83b59a;
+  --pe-chip-selected-fg: #14251b;
+  --pe-input-border: #414950;
+  --pe-input-bg: #30363b;
+  --pe-input-fg: #f3f4f6;
+  --pe-placeholder: #8e99a3;
+  --pe-range-track: #414950;
+  --pe-range-thumb-ring: #24292d;
+  --pe-onboarding-btn-default: #f3f4f6;
+  --pe-header-solid: #202528;
+  --pe-header-border: #414950;
+  --pe-focus-ring: rgba(131, 181, 154, 0.9);
+  --pe-focus-ring-offset: #171a1c;
+  --pe-input-focus-border: #83b59a;
+  --pe-input-focus-ring: rgba(131, 181, 154, 0.28);
+  --pe-btn-primary: #83b59a;
+  --pe-btn-primary-hover: #94c4a9;
+  --pe-btn-primary-active: #6fa387;
+  --pe-btn-primary-fg: #14251b;
+  --pe-btn-primary-disabled-bg: #3a4540;
+  --pe-btn-primary-disabled-fg: #b7c9be;
+  --pe-btn-secondary-bg: #30363b;
+  --pe-btn-secondary-fg: #f3f4f6;
+  --pe-btn-secondary-border: #414950;
+  --pe-btn-secondary-hover: #3a4248;
+  --pe-btn-secondary-active: #454e55;
+  --pe-btn-secondary-disabled-bg: #2a3034;
+  --pe-btn-secondary-disabled-fg: #8e99a3;
 }
 
 /* Questionnaire-only app: light shell matching onboarding */
+html {
+  background-color: var(--pe-app-bg);
+  color: var(--pe-app-fg);
+}
+
 .proedge-app-body {
   margin: 0;
   min-height: 100dvh;
-  font-family: 'Nunito', 'DM Sans', system-ui, sans-serif;
+  font-family: "Nunito", "DM Sans", system-ui, sans-serif;
   background-color: var(--pe-app-bg);
   color: var(--pe-app-fg);
 }
@@ -71,9 +198,291 @@ html.dark {
   cursor: not-allowed;
 }
 
+#root button:focus-visible,
+#root a:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--pe-focus-ring),
+    0 0 0 4px var(--pe-focus-ring-offset);
+}
+
+#root .pe-btn,
+.pe-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+#root .pe-btn-primary,
+.pe-btn-primary {
+  background-color: var(--pe-btn-primary);
+  color: var(--pe-btn-primary-fg);
+  border: 1px solid transparent;
+}
+
+#root .pe-btn-primary:hover:not(:disabled),
+.pe-btn-primary:hover:not(:disabled) {
+  background-color: var(--pe-btn-primary-hover);
+}
+
+#root .pe-btn-primary:active:not(:disabled),
+.pe-btn-primary:active:not(:disabled) {
+  background-color: var(--pe-btn-primary-active);
+}
+
+#root .pe-btn-primary:disabled,
+.pe-btn-primary:disabled {
+  background-color: var(--pe-btn-primary-disabled-bg);
+  color: var(--pe-btn-primary-disabled-fg);
+  opacity: 1;
+}
+
+#root .pe-btn-secondary,
+.pe-btn-secondary {
+  background-color: var(--pe-btn-secondary-bg);
+  color: var(--pe-btn-secondary-fg);
+  border: 1px solid var(--pe-btn-secondary-border);
+}
+
+#root .pe-btn-secondary:hover:not(:disabled),
+.pe-btn-secondary:hover:not(:disabled) {
+  background-color: var(--pe-btn-secondary-hover);
+}
+
+#root .pe-btn-secondary:active:not(:disabled),
+.pe-btn-secondary:active:not(:disabled) {
+  background-color: var(--pe-btn-secondary-active);
+}
+
+#root .pe-btn-secondary:disabled,
+.pe-btn-secondary:disabled {
+  background-color: var(--pe-btn-secondary-disabled-bg);
+  color: var(--pe-btn-secondary-disabled-fg);
+  border-color: var(--pe-btn-secondary-border);
+  opacity: 1;
+}
+
+#root .pe-btn-destructive,
+.pe-btn-destructive {
+  background-color: var(--pe-btn-destructive);
+  color: var(--pe-btn-destructive-fg);
+  border: 1px solid transparent;
+}
+
+#root .pe-btn-destructive:hover:not(:disabled),
+.pe-btn-destructive:hover:not(:disabled) {
+  background-color: var(--pe-btn-destructive-hover);
+}
+
+#root .pe-btn-destructive:active:not(:disabled),
+.pe-btn-destructive:active:not(:disabled) {
+  background-color: var(--pe-btn-destructive-active);
+}
+
+#root .pe-btn-destructive:disabled,
+.pe-btn-destructive:disabled {
+  background-color: #e8c4c4;
+  color: #6b2a2a;
+  opacity: 1;
+}
+
+#root .pe-btn-login,
+.pe-btn-login {
+  background-color: var(--pe-btn-login);
+  color: #ffffff;
+  border: 1px solid transparent;
+}
+
+#root .pe-btn-login:hover:not(:disabled),
+.pe-btn-login:hover:not(:disabled) {
+  background-color: var(--pe-btn-login-hover);
+}
+
+#root .pe-btn-login:active:not(:disabled),
+.pe-btn-login:active:not(:disabled) {
+  background-color: var(--pe-btn-login-active);
+}
+
+#root .pe-btn-login:disabled,
+.pe-btn-login:disabled {
+  background-color: #c5cefb;
+  color: #1a237e;
+  opacity: 1;
+}
+
+#root .pe-btn-login-ghost,
+.pe-btn-login-ghost {
+  background-color: rgba(16, 32, 80, 0.78);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+}
+
+#root .pe-btn-login-ghost:hover:not(:disabled),
+.pe-btn-login-ghost:hover:not(:disabled) {
+  background-color: rgba(16, 32, 80, 0.88);
+}
+
+#root .pe-btn-login-ghost:active:not(:disabled),
+.pe-btn-login-ghost:active:not(:disabled) {
+  background-color: rgba(10, 22, 58, 0.94);
+}
+
+#root .pe-btn-login-ghost:disabled,
+.pe-btn-login-ghost:disabled {
+  background-color: rgba(16, 32, 80, 0.42);
+  color: #e8eefc;
+  opacity: 1;
+}
+
+.pe-login-text-btn {
+  color: #0b1738;
+}
+
+.pe-login-text-btn:hover {
+  color: #071022;
+}
+
+.pe-heading {
+  color: var(--pe-heading);
+}
+
+.pe-text {
+  color: var(--pe-text);
+}
+
+.pe-muted {
+  color: var(--pe-text-secondary);
+}
+
+.pe-subtle {
+  color: var(--pe-text-muted);
+}
+
+.pe-accent {
+  color: var(--pe-accent);
+}
+
+.pe-accent-text {
+  color: var(--pe-accent-text);
+}
+
+.pe-page {
+  color: var(--pe-text);
+}
+
+.pe-card {
+  border: 1px solid var(--pe-card-border);
+  background: var(--pe-card-bg);
+  box-shadow: var(--pe-card-shadow);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+.pe-card-solid {
+  border: 1px solid var(--pe-border);
+  background: var(--pe-card-bg-solid);
+  box-shadow: var(--pe-card-shadow);
+}
+
+.pe-panel {
+  border: 1px solid var(--pe-border);
+  background: var(--pe-panel-bg);
+  color: var(--pe-text);
+}
+
+.pe-border {
+  border-color: var(--pe-border);
+}
+
+.pe-hover:hover {
+  background: var(--pe-hover-bg);
+}
+
+.pe-modal {
+  border: 1px solid var(--pe-border);
+  background: var(--pe-modal-bg);
+  color: var(--pe-text);
+}
+
+.pe-status-success {
+  background: var(--pe-success-bg);
+  color: var(--pe-success-fg);
+}
+
+.pe-status-warning {
+  background: var(--pe-warning-bg);
+  color: var(--pe-warning-fg);
+}
+
+.pe-status-error {
+  background: var(--pe-error-bg);
+  color: var(--pe-error-fg);
+}
+
+.pe-chip {
+  border: 1px solid var(--pe-border);
+  background: var(--pe-panel-bg);
+  color: var(--pe-text-secondary);
+}
+
+.pe-chip-selected {
+  border-color: transparent;
+  background: var(--pe-chip-selected-bg);
+  color: var(--pe-chip-selected-fg);
+}
+
+.pe-theme-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--pe-border);
+  background: var(--pe-card-bg-solid);
+  box-shadow: var(--pe-card-shadow);
+  backdrop-filter: blur(16px);
+}
+
+.pe-theme-selector button {
+  border: 0;
+  background: transparent;
+  color: var(--pe-text-secondary);
+  border-radius: 999px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pe-theme-selector button[aria-checked="true"] {
+  background: var(--pe-btn-primary);
+  color: var(--pe-btn-primary-fg);
+}
+
+.pe-theme-selector button:hover:not([aria-checked="true"]) {
+  background: var(--pe-hover-bg);
+  color: var(--pe-text);
+}
+
+.pe-theme-selector-header {
+  box-shadow: none;
+}
+
+body:has(.app-shell) .pe-theme-selector-floating {
+  display: none;
+}
+
 /* Onboarding — warm questionnaire aesthetic */
 .onboarding-shell {
-  font-family: 'Nunito', 'DM Sans', system-ui, sans-serif;
+  font-family: "Nunito", "DM Sans", system-ui, sans-serif;
   color: var(--pe-app-fg);
   background: linear-gradient(
     165deg,
@@ -84,7 +493,7 @@ html.dark {
 }
 
 .onboarding-serif {
-  font-family: 'Fraunces', 'Georgia', serif;
+  font-family: "Fraunces", "Georgia", serif;
   font-optical-sizing: auto;
 }
 
@@ -125,6 +534,12 @@ html.dark .onboarding-input:focus {
   color: var(--pe-placeholder);
 }
 
+.onboarding-input option,
+select option {
+  background: var(--pe-dropdown-bg);
+  color: var(--pe-input-fg);
+}
+
 .onboarding-range {
   -webkit-appearance: none;
   appearance: none;
@@ -140,9 +555,9 @@ html.dark .onboarding-input:focus {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  background: #5f7f6a;
+  background: var(--pe-accent);
   border: 3px solid var(--pe-range-thumb-ring);
-  box-shadow: 0 2px 8px rgba(95, 127, 106, 0.45);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--pe-accent) 45%, transparent);
   cursor: pointer;
 }
 
@@ -150,199 +565,174 @@ html.dark .onboarding-input:focus {
   width: 1.5rem;
   height: 1.5rem;
   border-radius: 50%;
-  background: #5f7f6a;
+  background: var(--pe-accent);
   border: 3px solid var(--pe-range-thumb-ring);
-  box-shadow: 0 2px 8px rgba(95, 127, 106, 0.45);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--pe-accent) 45%, transparent);
   cursor: pointer;
 }
 
-.onboarding-shell button[type='button'] {
-  color: var(--pe-onboarding-btn-default) !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-.onboarding-shell button.calendar-primary-btn {
-  background-color: #5f7f6a;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff;
-}
-
-.onboarding-shell button.calendar-primary-btn:hover:not(:disabled) {
-  background-color: #536b5d;
-}
-
-/* Shell rule above forces dark text on all buttons; these need light labels */
+.onboarding-shell button.calendar-primary-btn,
+.onboarding-shell button.onboarding-nav-next,
+.onboarding-shell button.onboarding-diagnostics-modal-primary,
 .onboarding-shell button.journal-btn-on-dark {
-  color: #ffffff !important;
-  -webkit-text-fill-color: currentColor;
+  background-color: var(--pe-btn-primary);
+  color: var(--pe-btn-primary-fg);
+}
+
+.onboarding-shell button.calendar-primary-btn:hover:not(:disabled),
+.onboarding-shell button.onboarding-nav-next:hover:not(:disabled),
+.onboarding-shell
+  button.onboarding-diagnostics-modal-primary:hover:not(:disabled),
+.onboarding-shell button.journal-btn-on-dark:hover:not(:disabled) {
+  background-color: var(--pe-btn-primary-hover);
+}
+
+.onboarding-shell button.calendar-primary-btn:active:not(:disabled),
+.onboarding-shell button.onboarding-nav-next:active:not(:disabled),
+.onboarding-shell
+  button.onboarding-diagnostics-modal-primary:active:not(:disabled),
+.onboarding-shell button.journal-btn-on-dark:active:not(:disabled) {
+  background-color: var(--pe-btn-primary-active);
+}
+
+.onboarding-shell button.calendar-primary-btn:disabled,
+.onboarding-shell button.onboarding-nav-next:disabled {
+  background-color: var(--pe-btn-primary-disabled-bg);
+  color: var(--pe-btn-primary-disabled-fg);
 }
 
 .onboarding-shell button.onboarding-segment-muted {
-  color: #6b5e54 !important;
-}
-
-.onboarding-shell button.onboarding-footer-cta,
-.onboarding-shell button.onboarding-day-selected {
-  color: #ffffff !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-.onboarding-shell button.onboarding-nav-next,
-.onboarding-shell button.onboarding-diagnostics-modal-primary {
-  color: #faf7f3 !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-text-secondary);
 }
 
 .onboarding-shell button.onboarding-diagnostics-modal-muted {
-  color: #7a6e66 !important;
-  -webkit-text-fill-color: currentColor;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-.onboarding-shell button.onboarding-nav-next:disabled {
-  opacity: 0.4;
+  color: var(--pe-text-secondary);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .onboarding-shell button.onboarding-nav-back {
-  color: #2c2825 !important;
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-text);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .onboarding-shell button.onboarding-nav-back:hover {
   opacity: 0.72;
 }
 
-/* Back control on dark footer bar only — calendar/header nav backs stay dark-on-light via default token. */
-html.dark .onboarding-shell .onboard-enter-bar button.onboarding-nav-back {
-  color: #eae8e4 !important;
-}
-
 html.dark .onboarding-shell button.onboarding-score-step {
-  color: #f0ebe4 !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-text);
+  background-color: var(--pe-input-bg);
 }
 
-/* Month calendar toolbar on dark card — light control labels */
-html.dark .onboarding-shell .onboarding-cal-toolbar button[type='button'] {
-  color: #f0ebe4 !important;
-  -webkit-text-fill-color: currentColor;
+html.dark .onboarding-shell .onboarding-cal-toolbar button[type="button"] {
+  color: var(--pe-text);
 }
 
-html.dark .onboarding-shell [data-onboarding-cal-dialog] button.onboarding-nav-back {
-  color: #eae8e4 !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-/* Mini / full diagnostic MCQ — light answer copy on charcoal & sage rows */
-html.dark .onboarding-shell button.diagnostic-mcq-option:not(.diagnostic-mcq-option--selected) {
-  color: #eae8e4 !important;
-  -webkit-text-fill-color: currentColor;
+html.dark
+  .onboarding-shell
+  button.diagnostic-mcq-option:not(.diagnostic-mcq-option--selected) {
+  color: var(--pe-text);
 }
 
 html.dark .onboarding-shell button.diagnostic-mcq-option--selected {
-  color: #e8f4ec !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-heading);
 }
 
-/* Study status cards — near-black row + subtle lift when selected (dark only; light uses Tailwind above). */
 html.dark .onboarding-shell button.onboarding-study-status-option {
-  color: #d8d4ce !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-text);
+  background-color: var(--pe-card-bg-solid);
 }
 
 html.dark .onboarding-shell button.onboarding-study-status-option--selected {
-  color: #f5f2ed !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-heading);
+  background-color: var(--pe-chip-bg);
 }
 
-html.dark .onboarding-shell button.onboarding-segment-muted {
-  color: #4a423c !important;
-}
-
-/* Study load shape — readable unselected copy; selected pill is charcoal (not white). */
-html.dark .onboarding-shell .onboarding-load-shape button.onboarding-segment-muted {
-  color: #c9c4bd !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-html.dark .onboarding-shell .onboarding-load-shape button:not(.onboarding-segment-muted) {
-  color: #f5f2ed !important;
-  -webkit-text-fill-color: currentColor;
-}
-
-html.dark .onboarding-shell button.onboarding-diagnostics-modal-muted {
-  color: #5c534c !important;
+html.dark
+  .onboarding-shell
+  .onboarding-load-shape
+  button:not(.onboarding-segment-muted) {
+  color: var(--pe-text);
+  background-color: var(--pe-input-bg);
 }
 
 .onboarding-shell button.onboarding-cal-add {
-  color: #ffffff !important;
-  background-color: #007aff !important;
-  -webkit-text-fill-color: currentColor;
+  color: #ffffff;
+  background-color: #0057c2;
 }
 
 .onboarding-shell button.onboarding-cal-add:hover:not(:disabled) {
-  background-color: #0066d6 !important;
+  background-color: #0047a3;
+}
+
+.onboarding-shell button.onboarding-cal-add:active:not(:disabled) {
+  background-color: #003a86;
 }
 
 .onboarding-shell button.onboarding-cal-add:disabled {
-  background-color: #94a3b8 !important;
+  background-color: #d1ddd5;
+  color: #46594d;
 }
 
 .onboarding-shell button.onboarding-chip-sage-on {
-  color: #0c1a10 !important;
-  background-color: #cfe5d6 !important;
-  border-color: #3d5c46 !important;
-  -webkit-text-fill-color: currentColor;
+  color: #0c1a10;
+  background-color: #cfe5d6;
+  border-color: #3d5c46;
 }
 
 .onboarding-shell button.onboarding-chip-terra-on {
-  color: #2c1408 !important;
-  background-color: #fcd8c8 !important;
-  border-color: #9d5a36 !important;
-  -webkit-text-fill-color: currentColor;
+  color: #2c1408;
+  background-color: #fcd8c8;
+  border-color: #9d5a36;
 }
 
-/* Step 2 setup chips — dark: charcoal pills/cards; selected = subtle lift + accent border */
-html.dark .onboarding-shell .onboarding-setup-pills button:not(.onboarding-chip-sage-on) {
-  background-color: #2c2b29 !important;
-  border-color: #3e3d3b !important;
-  color: #c9c4bd !important;
-  -webkit-text-fill-color: currentColor;
+html.dark
+  .onboarding-shell
+  .onboarding-setup-pills
+  button:not(.onboarding-chip-sage-on) {
+  background-color: var(--pe-input-bg);
+  border-color: var(--pe-border);
+  color: var(--pe-text-secondary);
 }
 
-html.dark .onboarding-shell .onboarding-setup-pills button:not(.onboarding-chip-sage-on):hover {
-  border-color: #4e4c48 !important;
+html.dark
+  .onboarding-shell
+  .onboarding-setup-pills
+  button:not(.onboarding-chip-sage-on):hover {
+  border-color: var(--pe-accent);
 }
 
 html.dark .onboarding-shell button.onboarding-chip-sage-on {
-  color: #f5f2ed !important;
-  background-color: #383633 !important;
-  border-color: #5f7f6a !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-chip-fg);
+  background-color: var(--pe-chip-bg);
+  border-color: var(--pe-accent);
 }
 
-html.dark .onboarding-shell .onboarding-setup-weak-grid button:not(.onboarding-chip-terra-on) {
-  background-color: #2c2b29 !important;
-  border-color: #3e3d3b !important;
-  color: #c9c4bd !important;
-  box-shadow: none !important;
-  -webkit-text-fill-color: currentColor;
+html.dark
+  .onboarding-shell
+  .onboarding-setup-weak-grid
+  button:not(.onboarding-chip-terra-on) {
+  background-color: var(--pe-input-bg);
+  border-color: var(--pe-border);
+  color: var(--pe-text-secondary);
+  box-shadow: none;
 }
 
-html.dark .onboarding-shell .onboarding-setup-weak-grid button:not(.onboarding-chip-terra-on):hover {
-  border-color: #4e4c48 !important;
+html.dark
+  .onboarding-shell
+  .onboarding-setup-weak-grid
+  button:not(.onboarding-chip-terra-on):hover {
+  border-color: var(--pe-accent);
 }
 
 html.dark .onboarding-shell button.onboarding-chip-terra-on {
-  color: #f5f2ed !important;
-  background-color: #3a3532 !important;
-  border-color: #8b6048 !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-heading);
+  background-color: #3a2a24;
+  border-color: #c48462;
 }
 
 /* ─── Landing hero (/ + /signin) — ambient motion, respects reduced motion ─── */
@@ -420,7 +810,7 @@ html.dark .onboarding-shell button.onboarding-chip-terra-on {
 }
 
 .landing-hero-shell::before {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -469,22 +859,26 @@ html.dark .onboarding-shell button.onboarding-chip-terra-on {
 
   .landing-hero-title {
     opacity: 0;
-    animation: landing-fade-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+    animation: landing-fade-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.05s
+      forwards;
   }
 
   .landing-hero-sub {
     opacity: 0;
-    animation: landing-fade-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+    animation: landing-fade-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s
+      forwards;
   }
 
   .landing-hero-body {
     opacity: 0;
-    animation: landing-fade-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.38s forwards;
+    animation: landing-fade-rise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.38s
+      forwards;
   }
 
   .landing-hero-cta {
     opacity: 0;
-    animation: landing-fade-rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+    animation: landing-fade-rise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.52s
+      forwards;
   }
 
   .landing-logo-word {
@@ -568,43 +962,51 @@ html.dark .onboarding-shell button.onboarding-chip-terra-on {
 @media (prefers-reduced-motion: no-preference) {
   .onboard-enter-orbs {
     opacity: 0;
-    animation: landing-fade-rise 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0s forwards;
+    animation: landing-fade-rise 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0s
+      forwards;
   }
 
   .onboard-enter-hdr {
     opacity: 0;
-    animation: landing-fade-rise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+    animation: landing-fade-rise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 0.05s
+      forwards;
   }
 
   .onboard-enter-aside {
     opacity: 0;
-    animation: landing-fade-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
+    animation: landing-fade-rise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.12s
+      forwards;
   }
 
   .onboard-enter-main {
     opacity: 0;
-    animation: landing-fade-rise 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+    animation: landing-fade-rise 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.18s
+      forwards;
   }
 
   .onboard-enter-bar {
     opacity: 0;
-    animation: landing-fade-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+    animation: landing-fade-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.3s
+      forwards;
   }
 
   /* Re-runs each time `step` changes (keyed wrapper remounts) — mirrors landing stagger */
   .onboard-step-in-1 {
     opacity: 0;
-    animation: landing-fade-rise 0.76s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+    animation: landing-fade-rise 0.76s cubic-bezier(0.22, 1, 0.36, 1) 0.04s
+      forwards;
   }
 
   .onboard-step-in-2 {
     opacity: 0;
-    animation: landing-fade-rise 0.74s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+    animation: landing-fade-rise 0.74s cubic-bezier(0.22, 1, 0.36, 1) 0.14s
+      forwards;
   }
 
   .onboard-step-in-3 {
     opacity: 0;
-    animation: landing-fade-rise 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+    animation: landing-fade-rise 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.24s
+      forwards;
   }
 }
 
@@ -632,7 +1034,8 @@ html.dark .onboarding-shell button.onboarding-chip-terra-on {
   position: sticky;
   top: 0;
   z-index: 20;
-  border-bottom: 1px solid color-mix(in srgb, var(--pe-header-border) 80%, transparent);
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--pe-header-border) 80%, transparent);
   background: color-mix(in srgb, var(--pe-header-solid) 92%, transparent);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -651,7 +1054,7 @@ a.app-shell-brand {
   line-height: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #1a1816;
+  color: var(--pe-brand);
   text-decoration: none;
   border-radius: 0.125rem;
 }
@@ -671,10 +1074,6 @@ a.app-shell-brand:focus-visible {
     0 0 0 4px var(--pe-focus-ring-offset);
 }
 
-html.dark a.app-shell-brand {
-  color: #f5f2ed;
-}
-
 .onboarding-shell button.shell-nav-btn {
   margin: 0;
   appearance: none;
@@ -688,8 +1087,7 @@ html.dark a.app-shell-brand {
   background: transparent;
   cursor: pointer;
   box-shadow: none;
-  color: #5f7f6a !important;
-  -webkit-text-fill-color: currentColor;
+  color: var(--pe-accent-text);
   transition:
     transform 200ms cubic-bezier(0.25, 0.1, 0.25, 1),
     box-shadow 200ms cubic-bezier(0.25, 0.1, 0.25, 1),
@@ -701,13 +1099,9 @@ html.dark a.app-shell-brand {
 @media (prefers-reduced-motion: no-preference) {
   .onboarding-shell button.shell-nav-btn:hover {
     transform: translateY(-1px);
-    color: #2c2825 !important;
-    border-color: #e8e4dd;
-    background-color: rgba(255, 255, 255, 0.85);
-    box-shadow:
-      0 0 0 0.5px rgba(60, 42, 30, 0.06),
-      0 1px 2px rgba(0, 0, 0, 0.03),
-      0 5px 18px -5px rgba(62, 47, 35, 0.08);
+    color: var(--pe-nav-text);
+    border-color: var(--pe-nav-pill-border);
+    background-color: var(--pe-hover-bg);
   }
 }
 
@@ -720,36 +1114,7 @@ html.dark a.app-shell-brand {
 .onboarding-shell button.shell-nav-btn:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 2px rgba(95, 127, 106, 0.4),
-    0 0 0 4px var(--pe-focus-ring-offset);
-}
-
-html.dark .onboarding-shell button.shell-nav-btn {
-  color: #9bc4a8 !important;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html.dark .onboarding-shell button.shell-nav-btn:hover {
-    transform: translateY(-1px);
-    color: #f5f2ed !important;
-    border-color: #454440;
-    background-color: rgba(255, 255, 255, 0.08);
-    box-shadow:
-      0 0 0 0.5px rgba(255, 255, 255, 0.06),
-      0 1px 2px rgba(0, 0, 0, 0.2),
-      0 5px 18px -5px rgba(0, 0, 0, 0.35);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.dark .onboarding-shell button.shell-nav-btn:hover {
-    transform: none;
-  }
-}
-
-html.dark .onboarding-shell button.shell-nav-btn:focus-visible {
-  box-shadow:
-    0 0 0 2px rgba(155, 196, 168, 0.55),
+    0 0 0 2px var(--pe-focus-ring),
     0 0 0 4px var(--pe-focus-ring-offset);
 }
 
@@ -760,12 +1125,7 @@ html.dark .onboarding-shell button.shell-nav-btn:focus-visible {
   padding: 0.375rem 0.625rem;
   font-weight: 600;
   line-height: 1.25;
-  color: #2c2825;
-  background: rgba(0, 0, 0, 0.04);
+  color: var(--pe-nav-active-text);
+  background: var(--pe-nav-active-bg);
   cursor: default;
-}
-
-html.dark .shell-nav-btn-active {
-  color: #f5f2ed !important;
-  background: rgba(255, 255, 255, 0.08);
 }

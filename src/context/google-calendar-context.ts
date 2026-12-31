@@ -14,7 +14,10 @@ export type GoogleCalendarContextValue = {
   connect: () => Promise<void>
   disconnect: () => Promise<void>
   refresh: (timeMin: string, timeMax: string) => Promise<GoogleCalendarEvent[]>
-  availabilityForDates: (dates: string[], hoursPerDay: number) => ScheduleAvailability | null
+  availabilityForDates: (
+    dates: string[],
+    hoursPerDay: number,
+  ) => ScheduleAvailability | null
   clearError: () => void
 }
 

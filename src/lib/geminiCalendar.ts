@@ -37,7 +37,8 @@ export function eligibleStudyDates(
   studyDays: number[],
   numDays: number,
 ): string[] {
-  const days = studyDays.length > 0 ? new Set(studyDays) : new Set([1, 2, 3, 4, 5])
+  const days =
+    studyDays.length > 0 ? new Set(studyDays) : new Set([1, 2, 3, 4, 5])
   const out: string[] = []
   const start = new Date()
   start.setHours(0, 0, 0, 0)
@@ -55,7 +56,8 @@ export function studyDayDatesInMonth(
   year: number,
   month: number,
 ): string[] {
-  const days = studyDays.length > 0 ? new Set(studyDays) : new Set([1, 2, 3, 4, 5])
+  const days =
+    studyDays.length > 0 ? new Set(studyDays) : new Set([1, 2, 3, 4, 5])
   const out: string[] = []
   const last = new Date(year, month + 1, 0).getDate()
   for (let d = 1; d <= last; d++) {
@@ -78,7 +80,9 @@ export function allowedGenerationDates(
   return [...set].sort()
 }
 
-function diagnosticDetailForPrompt(p: UserProfile): Record<string, unknown> | null {
+function diagnosticDetailForPrompt(
+  p: UserProfile,
+): Record<string, unknown> | null {
   const s = p.diagnosticSummary
   if (!s) return null
   const keys: DiagnosticSectionKey[] = [
@@ -87,8 +91,10 @@ function diagnosticDetailForPrompt(p: UserProfile): Record<string, unknown> | nu
     'bioBiochem',
     'psychSoc',
   ]
-  const sections: Record<string, { correct: number; total: number; pct: number; missed: boolean }> =
-    {}
+  const sections: Record<
+    string,
+    { correct: number; total: number; pct: number; missed: boolean }
+  > = {}
   for (const k of keys) {
     const c = s.sections[k].correct
     const t = s.sections[k].total
@@ -138,9 +144,8 @@ export type GeminiTodoRow = {
 
 function parseTodosJson(raw: string): GeminiTodoRow[] {
   const trimmed = raw.trim()
-  const jsonSlice =
-    trimmed.startsWith('```') ?
-      trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
+  const jsonSlice = trimmed.startsWith('```')
+    ? trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
     : trimmed
   const data = JSON.parse(jsonSlice) as { todos?: unknown }
   if (!data.todos || !Array.isArray(data.todos)) {
@@ -153,9 +158,9 @@ function parseTodosJson(raw: string): GeminiTodoRow[] {
     const title = (item as { title?: string }).title
     const kindRaw = (item as { kind?: string }).kind
     const kind: CalendarRecommendationKind =
-      typeof kindRaw === 'string' && isCalendarRecommendationKind(kindRaw) ?
-        kindRaw
-      : 'general'
+      typeof kindRaw === 'string' && isCalendarRecommendationKind(kindRaw)
+        ? kindRaw
+        : 'general'
     if (
       typeof date === 'string' &&
       /^\d{4}-\d{2}-\d{2}$/.test(date) &&

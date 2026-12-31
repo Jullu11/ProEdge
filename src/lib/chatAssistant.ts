@@ -51,7 +51,9 @@ async function requestGeminiClientReply(messages: ChatTurn[]): Promise<string> {
   const systemInstruction =
     `You are a concise, supportive MCAT study coach. Give practical, evidence-aligned advice (pacing, CARS, sciences, review, test day). ` +
     `Keep answers focused (roughly 2–6 short paragraphs unless the student asks for detail). ` +
-    (welcome ? `You opened with this greeting (stay consistent in tone): ${welcome}` : '')
+    (welcome
+      ? `You opened with this greeting (stay consistent in tone): ${welcome}`
+      : '')
 
   const genAI = new GoogleGenerativeAI(apiKey)
   const model = genAI.getGenerativeModel({

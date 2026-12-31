@@ -45,12 +45,27 @@ type ChartSeries =
   | 'bioBiochemScore'
   | 'psychSocScore'
 
-const CHART_OPTIONS: Array<{ value: ChartSeries; label: string; min: number; max: number }> = [
+const CHART_OPTIONS: Array<{
+  value: ChartSeries
+  label: string
+  min: number
+  max: number
+}> = [
   { value: 'totalScore', label: 'Total score', min: 472, max: 528 },
   { value: 'chemPhysScore', label: 'Chemistry & Physics', min: 118, max: 132 },
   { value: 'carsScore', label: 'CARS', min: 118, max: 132 },
-  { value: 'bioBiochemScore', label: 'Biology & Biochemistry', min: 118, max: 132 },
-  { value: 'psychSocScore', label: 'Psychology & Sociology', min: 118, max: 132 },
+  {
+    value: 'bioBiochemScore',
+    label: 'Biology & Biochemistry',
+    min: 118,
+    max: 132,
+  },
+  {
+    value: 'psychSocScore',
+    label: 'Psychology & Sociology',
+    min: 118,
+    max: 132,
+  },
 ]
 
 function PdfIcon({ className }: { className?: string }) {
@@ -160,10 +175,14 @@ export function AiAnalyticsPage() {
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [cleanedText, setCleanedText] = useState('')
   const [sourceFileName, setSourceFileName] = useState('')
-  const [extractionMethod, setExtractionMethod] = useState<'pdfjs' | 'ocr'>('pdfjs')
+  const [extractionMethod, setExtractionMethod] = useState<'pdfjs' | 'ocr'>(
+    'pdfjs',
+  )
   const [fileHash, setFileHash] = useState('')
   const [preview, setPreview] = useState<AnalyticsPreview | null>(null)
-  const [editingReport, setEditingReport] = useState<AnalyticsReport | null>(null)
+  const [editingReport, setEditingReport] = useState<AnalyticsReport | null>(
+    null,
+  )
   const [draft, setDraft] = useState<ExtractedScores>(emptyDraft())
   const [allowDuplicate, setAllowDuplicate] = useState(false)
 
@@ -196,7 +215,9 @@ export function AiAnalyticsPage() {
         setInsightsError(generated.insights.error)
       } catch (err) {
         setInsightsError(
-          err instanceof Error ? err.message : 'Gemini insights failed. Metrics below are still real.',
+          err instanceof Error
+            ? err.message
+            : 'Gemini insights failed. Metrics below are still real.',
         )
       }
     } else {
@@ -225,7 +246,8 @@ export function AiAnalyticsPage() {
   }, [reports])
 
   useEffect(() => {
-    if (reports.length < 2 || !compareLeft || compareLeft !== compareRight) return
+    if (reports.length < 2 || !compareLeft || compareLeft !== compareRight)
+      return
     const newestId = reports[0].reportId
     const oldestId = reports[reports.length - 1]?.reportId ?? newestId
     if (oldestId === newestId) return
@@ -339,14 +361,18 @@ export function AiAnalyticsPage() {
       setTab('overview')
     } catch (err) {
       const duplicate =
-        err instanceof Error && 'duplicate' in err && Boolean((err as { duplicate?: boolean }).duplicate)
+        err instanceof Error &&
+        'duplicate' in err &&
+        Boolean((err as { duplicate?: boolean }).duplicate)
       if (duplicate) {
         setAllowDuplicate(true)
         setError(
           'This looks like a duplicate report. Review the scores and confirm again if you still want to save it.',
         )
       } else {
-        setError(err instanceof Error ? err.message : 'Could not save this report.')
+        setError(
+          err instanceof Error ? err.message : 'Could not save this report.',
+        )
       }
     } finally {
       setLoading(false)
@@ -365,7 +391,11 @@ export function AiAnalyticsPage() {
 
   const removeReport = async (report: AnalyticsReport) => {
     const label = report.sourceFileName ?? 'this report'
-    if (!window.confirm(`Delete ${label}? This removes it from your analytics history.`)) {
+    if (
+      !window.confirm(
+        `Delete ${label}? This removes it from your analytics history.`,
+      )
+    ) {
       return
     }
     setLoading(true)
@@ -385,7 +415,9 @@ export function AiAnalyticsPage() {
       )
       await loadDashboard()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete this report.')
+      setError(
+        err instanceof Error ? err.message : 'Could not delete this report.',
+      )
     } finally {
       setLoading(false)
     }
@@ -413,7 +445,8 @@ export function AiAnalyticsPage() {
 
   const metrics = dashboard?.metrics
   const weakestPath = dashboard?.practicePath ?? '/diagnostics/test'
-  const chartOption = CHART_OPTIONS.find((item) => item.value === chartSeries) ?? CHART_OPTIONS[0]
+  const chartOption =
+    CHART_OPTIONS.find((item) => item.value === chartSeries) ?? CHART_OPTIONS[0]
   const visibleTrend = useMemo(
     () =>
       filterScoreTrend(
@@ -448,13 +481,20 @@ export function AiAnalyticsPage() {
   }, [chartSeries, visibleTrend])
 
   const latestDate =
-    [...(metrics?.scoreTrend ?? [])].reverse().find((point) => point.totalScore != null)?.testDate ??
+    [...(metrics?.scoreTrend ?? [])]
+      .reverse()
+      .find((point) => point.totalScore != null)?.testDate ??
     reports[0]?.testDate ??
     null
-  const targetCard = targetStatus(metrics?.currentScore ?? null, metrics?.targetScore ?? null)
+  const targetCard = targetStatus(
+    metrics?.currentScore ?? null,
+    metrics?.targetScore ?? null,
+  )
 
-  const leftReport = reports.find((report) => report.reportId === compareLeft) ?? null
-  const rightReport = reports.find((report) => report.reportId === compareRight) ?? null
+  const leftReport =
+    reports.find((report) => report.reportId === compareLeft) ?? null
+  const rightReport =
+    reports.find((report) => report.reportId === compareRight) ?? null
 
   const runStudyPlan = async () => {
     setActionBusy('plan')
@@ -462,7 +502,9 @@ export function AiAnalyticsPage() {
       await generatePlan()
       navigate('/study-plan')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not generate a study plan.')
+      setError(
+        err instanceof Error ? err.message : 'Could not generate a study plan.',
+      )
     } finally {
       setActionBusy(null)
     }
@@ -488,7 +530,9 @@ export function AiAnalyticsPage() {
       setInsightsError(generated.insights.error)
     } catch (err) {
       setInsightsError(
-        err instanceof Error ? err.message : 'Gemini insights failed. Metrics below are still real.',
+        err instanceof Error
+          ? err.message
+          : 'Gemini insights failed. Metrics below are still real.',
       )
     } finally {
       setActionBusy(null)
@@ -508,10 +552,10 @@ export function AiAnalyticsPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
+            <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
               AI analytics
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed pe-muted sm:text-base">
               See what changed and where to focus next.
             </p>
           </div>
@@ -519,9 +563,9 @@ export function AiAnalyticsPage() {
             type="button"
             disabled={loading}
             onClick={() => fileRef.current?.click()}
-            className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="pe-btn pe-btn-primary rounded-full px-5 py-2.5 text-sm"
           >
-            {loading ? progress ?? 'Working…' : '+ Upload report'}
+            {loading ? (progress ?? 'Working…') : '+ Upload report'}
           </button>
         </div>
 
@@ -535,7 +579,7 @@ export function AiAnalyticsPage() {
         />
 
         {error ? (
-          <p className="mt-4 text-sm text-[#b91c1c]" role="alert">
+          <p className="mt-4 text-sm text-[var(--pe-error-fg)]" role="alert">
             {error}
           </p>
         ) : null}
@@ -551,13 +595,15 @@ export function AiAnalyticsPage() {
             />
             <form
               onSubmit={confirmDraft}
-              className="rounded-2xl border border-white/40 bg-white/30 p-5 backdrop-blur-xl"
+              className="rounded-2xl pe-card p-5 backdrop-blur-xl"
             >
-              <h2 className="onboarding-serif text-2xl text-[#2c2825]">Confirm scores</h2>
-              <p className="mt-2 text-sm text-[#7a6e66]">
+              <h2 className="onboarding-serif text-2xl pe-heading">
+                Confirm scores
+              </h2>
+              <p className="mt-2 text-sm pe-muted">
                 Check each value against the report. Missing values stay blank.
               </p>
-              <p className="mt-1 text-xs text-[#9a8b7e]">
+              <p className="mt-1 text-xs pe-subtle">
                 {sourceFileName}
                 {preview
                   ? ` · ${extractionMethod === 'ocr' ? 'OCR fallback' : 'PDF.js text'}`
@@ -574,29 +620,32 @@ export function AiAnalyticsPage() {
                     ['percentile', 'Percentile'],
                   ] as const
                 ).map(([key, label]) => (
-                  <label key={key} className="text-xs font-semibold text-[#5c534c]">
+                  <label key={key} className="text-xs font-semibold pe-muted">
                     {label}
                     <input
-                      className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                      className="mt-1 w-full rounded-lg border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                       inputMode="numeric"
                       value={draft[key] ?? ''}
                       aria-invalid={Boolean(fieldError(key))}
                       onChange={(ev) =>
-                        setDraft((prev) => ({ ...prev, [key]: parseField(ev.target.value) }))
+                        setDraft((prev) => ({
+                          ...prev,
+                          [key]: parseField(ev.target.value),
+                        }))
                       }
                     />
                     {fieldError(key) ? (
-                      <span className="mt-1 block text-xs font-medium text-[#b91c1c]">
+                      <span className="mt-1 block text-xs font-medium text-[var(--pe-error-fg)]">
                         {fieldError(key)}
                       </span>
                     ) : null}
                   </label>
                 ))}
-                <label className="text-xs font-semibold text-[#5c534c]">
+                <label className="text-xs font-semibold pe-muted">
                   Exam date
                   <input
                     type="date"
-                    className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-lg border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                     value={draft.testDate ?? ''}
                     onChange={(ev) =>
                       setDraft((prev) => ({
@@ -608,16 +657,20 @@ export function AiAnalyticsPage() {
                 </label>
               </div>
               {formWarnings.length ? (
-                <ul className="mt-4 space-y-1 text-xs text-[#9a3412]">
+                <ul className="mt-4 space-y-1 text-xs text-[var(--pe-warning-fg)]">
                   {formWarnings.map((w) => (
-                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
+                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>
+                      {w.message}
+                    </li>
                   ))}
                 </ul>
               ) : null}
               {formErrors.length ? (
-                <ul className="mt-2 space-y-1 text-xs text-[#b91c1c]">
+                <ul className="mt-2 space-y-1 text-xs text-[var(--pe-error-fg)]">
                   {formErrors.map((w) => (
-                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
+                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>
+                      {w.message}
+                    </li>
                   ))}
                 </ul>
               ) : null}
@@ -625,14 +678,16 @@ export function AiAnalyticsPage() {
                 <button
                   type="submit"
                   disabled={confirmDisabled}
-                  className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="pe-btn pe-btn-primary rounded-full px-5 py-2.5 text-sm"
                 >
-                  {allowDuplicate ? 'Save duplicate anyway' : 'Confirm and save'}
+                  {allowDuplicate
+                    ? 'Save duplicate anyway'
+                    : 'Confirm and save'}
                 </button>
                 <button
                   type="button"
                   onClick={resetConfirm}
-                  className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+                  className="pe-btn pe-btn-secondary rounded-full px-5 py-2.5 text-sm"
                 >
                   Cancel
                 </button>
@@ -655,8 +710,8 @@ export function AiAnalyticsPage() {
                   onClick={() => setTab(key)}
                   className={`rounded-full px-4 py-2 text-sm font-semibold ${
                     tab === key
-                      ? 'bg-white text-[#1a1816] shadow-sm'
-                      : 'text-[#3d3835] hover:bg-white/40'
+                      ? 'bg-[var(--pe-card-bg-solid)] pe-heading shadow-sm'
+                      : 'pe-text hover:bg-[var(--pe-hover-bg)]'
                   }`}
                 >
                   {label}
@@ -667,48 +722,54 @@ export function AiAnalyticsPage() {
             {tab === 'overview' ? (
               <div className="mt-6 space-y-6">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
-                    <p className="text-sm text-[#7a6e66]">Current score</p>
-                    <p className="onboarding-serif mt-2 text-4xl text-[#2c2825]">
+                  <article className="rounded-2xl pe-card p-5">
+                    <p className="text-sm pe-muted">Current score</p>
+                    <p className="onboarding-serif mt-2 text-4xl pe-heading">
                       {scoreValue(metrics?.currentScore)}
                     </p>
-                    <p className="mt-1 text-xs text-[#9a8b7e]">{formatDate(latestDate)}</p>
+                    <p className="mt-1 text-xs pe-subtle">
+                      {formatDate(latestDate)}
+                    </p>
                   </article>
-                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
-                    <p className="text-sm text-[#7a6e66]">Target</p>
-                    <p className="onboarding-serif mt-2 text-4xl text-[#2c2825]">
+                  <article className="rounded-2xl pe-card p-5">
+                    <p className="text-sm pe-muted">Target</p>
+                    <p className="onboarding-serif mt-2 text-4xl pe-heading">
                       {scoreValue(metrics?.targetScore)}
                     </p>
-                    <p className="mt-1 text-xs text-[#9a8b7e]">MCAT score goal</p>
+                    <p className="mt-1 text-xs pe-subtle">MCAT score goal</p>
                   </article>
-                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
-                    <p className="text-sm text-[#7a6e66]">{targetCard.label}</p>
-                    <p className="onboarding-serif mt-2 text-4xl text-[#2c7a57]">
+                  <article className="rounded-2xl pe-card p-5">
+                    <p className="text-sm pe-muted">{targetCard.label}</p>
+                    <p className="onboarding-serif mt-2 text-4xl pe-accent">
                       {scoreValue(targetCard.value)}
                     </p>
-                    <p className="mt-1 text-xs text-[#9a8b7e]">{targetCard.hint}</p>
+                    <p className="mt-1 text-xs pe-subtle">{targetCard.hint}</p>
                   </article>
-                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
-                    <p className="text-sm text-[#7a6e66]">Score change</p>
-                    <p className="onboarding-serif mt-2 text-4xl text-[#2c7a57]">
+                  <article className="rounded-2xl pe-card p-5">
+                    <p className="text-sm pe-muted">Score change</p>
+                    <p className="onboarding-serif mt-2 text-4xl pe-accent">
                       {metrics?.scoreImprovement == null
                         ? '—'
                         : `${metrics.scoreImprovement > 0 ? '+' : ''}${metrics.scoreImprovement}`}
                     </p>
-                    <p className="mt-1 text-xs text-[#9a8b7e]">Since first exam</p>
+                    <p className="mt-1 text-xs pe-subtle">Since first exam</p>
                   </article>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
-                  <section className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                  <section className="rounded-2xl pe-card p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <h2 className="onboarding-serif text-2xl text-[#2c2825]">Score history</h2>
+                      <h2 className="onboarding-serif text-2xl pe-heading">
+                        Score history
+                      </h2>
                       <div className="flex flex-wrap gap-2">
                         <select
                           aria-label="Chart score"
-                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          className="rounded-full border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-sm"
                           value={chartSeries}
-                          onChange={(e) => setChartSeries(e.target.value as ChartSeries)}
+                          onChange={(e) =>
+                            setChartSeries(e.target.value as ChartSeries)
+                          }
                         >
                           {CHART_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
@@ -718,34 +779,38 @@ export function AiAnalyticsPage() {
                         </select>
                         <select
                           aria-label="Score source"
-                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          className="rounded-full border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-sm"
                           value={sourceFilter}
-                          onChange={(e) => setSourceFilter(e.target.value as ScoreSourceFilter)}
+                          onChange={(e) =>
+                            setSourceFilter(e.target.value as ScoreSourceFilter)
+                          }
                         >
                           <option value="all">All comparable exams</option>
-                          <option value="analytics_pdf">Uploaded PDF reports</option>
+                          <option value="analytics_pdf">
+                            Uploaded PDF reports
+                          </option>
                           <option value="manual">Manual scores</option>
                           <option value="pdf_import">Diagnostics</option>
                         </select>
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <label className="text-xs font-semibold text-[#5c534c]">
+                      <label className="text-xs font-semibold pe-muted">
                         From
                         <input
                           type="date"
                           aria-label="Chart start date"
-                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          className="ml-2 rounded-full border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-sm"
                           value={chartFrom}
                           onChange={(e) => setChartFrom(e.target.value)}
                         />
                       </label>
-                      <label className="text-xs font-semibold text-[#5c534c]">
+                      <label className="text-xs font-semibold pe-muted">
                         To
                         <input
                           type="date"
                           aria-label="Chart end date"
-                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          className="ml-2 rounded-full border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-sm"
                           value={chartTo}
                           onChange={(e) => setChartTo(e.target.value)}
                         />
@@ -755,19 +820,25 @@ export function AiAnalyticsPage() {
                       points={chartPoints}
                       min={chartOption.min}
                       max={chartOption.max}
-                      target={chartSeries === 'totalScore' ? metrics?.targetScore : null}
+                      target={
+                        chartSeries === 'totalScore'
+                          ? metrics?.targetScore
+                          : null
+                      }
                       emptyLabel={
                         (metrics?.scoreTrend?.length ?? 0) > 0
                           ? 'No scores match this source or date range.'
                           : 'Score history appears after at least one confirmed score.'
                       }
                       onPointClick={(point) => {
-                        const report = reports.find((item) => item.reportId === point.reportId)
+                        const report = reports.find(
+                          (item) => item.reportId === point.reportId,
+                        )
                         if (report) openSavedReport(report)
                       }}
                     />
                     {chartPoints.length ? (
-                      <p className="mt-2 text-sm text-[#7a6e66]">
+                      <p className="mt-2 text-sm pe-muted">
                         {chartPoints[chartPoints.length - 1].dateLabel} ·{' '}
                         {chartPoints[chartPoints.length - 1].value} ·{' '}
                         {chartPoints[chartPoints.length - 1].name}
@@ -780,7 +851,8 @@ export function AiAnalyticsPage() {
                       AI coach
                     </p>
                     <h2 className="onboarding-serif mt-3 text-3xl">
-                      {dashboard?.insights?.[0]?.title ?? 'Insights from your real scores'}
+                      {dashboard?.insights?.[0]?.title ??
+                        'Insights from your real scores'}
                     </h2>
                     <p className="mt-3 text-sm leading-relaxed text-white/90">
                       {dashboard?.insights?.[0]?.body ??
@@ -794,43 +866,51 @@ export function AiAnalyticsPage() {
                     <button
                       type="button"
                       onClick={() => setTab('compare')}
-                      className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#1f4d40]"
+                      className="pe-btn pe-btn-secondary mt-6 rounded-full px-5 py-2.5 text-sm"
                     >
                       Compare exams →
                     </button>
                   </section>
                 </div>
 
-                <section className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                <section className="rounded-2xl pe-card p-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="onboarding-serif text-2xl text-[#2c2825]">Latest section scores</h2>
+                    <h2 className="onboarding-serif text-2xl pe-heading">
+                      Latest section scores
+                    </h2>
                     {reports[0] ? (
                       <button
                         type="button"
                         onClick={() => openSavedReport(reports[0])}
-                        className="rounded-full border border-[#e8dfd4] bg-white/80 px-4 py-1.5 text-sm font-semibold text-[#5c534c]"
+                        className="pe-btn pe-btn-secondary rounded-full px-4 py-1.5 text-sm"
                       >
                         View report
                       </button>
                     ) : null}
                   </div>
-                  {metrics?.sections.some((s) => s.latestScore != null || s.practiceAttempts > 0) ? (
+                  {metrics?.sections.some(
+                    (s) => s.latestScore != null || s.practiceAttempts > 0,
+                  ) ? (
                     <ul className="mt-5 grid gap-4 sm:grid-cols-2">
                       {metrics.sections.map((row) => (
                         <li key={row.key}>
                           <div className="flex items-center justify-between gap-2 text-sm">
-                            <span className="font-semibold text-[#2c2825]">{row.label}</span>
-                            <span className="onboarding-serif text-lg text-[#5f7f6a]">
+                            <span className="font-semibold pe-heading">
+                              {row.label}
+                            </span>
+                            <span className="onboarding-serif text-lg pe-accent">
                               {scoreValue(row.latestScore)}
                             </span>
                           </div>
-                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe7de]">
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--pe-border)]">
                             <div
                               className="h-full rounded-full bg-[#5f7f6a]"
-                              style={{ width: `${sectionBarWidth(row.latestScore)}%` }}
+                              style={{
+                                width: `${sectionBarWidth(row.latestScore)}%`,
+                              }}
                             />
                           </div>
-                          <p className="mt-1 text-xs text-[#7a6e66]">
+                          <p className="mt-1 text-xs pe-muted">
                             {row.practiceAttempts
                               ? `Practice accuracy ${row.practiceAccuracy ?? '—'}% across ${row.practiceAttempts} items`
                               : 'No ProEdge practice items for this section yet.'}
@@ -839,8 +919,9 @@ export function AiAnalyticsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-3 text-sm text-[#7a6e66]">
-                      Section scores appear after a confirmed report with section values, or after practice items are stored.
+                    <p className="mt-3 text-sm pe-muted">
+                      Section scores appear after a confirmed report with
+                      section values, or after practice items are stored.
                     </p>
                   )}
                 </section>
@@ -852,22 +933,22 @@ export function AiAnalyticsPage() {
                     onClick={() => fileRef.current?.click()}
                     className={`flex w-full flex-col items-center rounded-2xl border-2 border-dashed px-6 py-12 transition ${
                       dragOver
-                        ? 'border-[#5f7f6a] bg-white/50'
-                        : 'border-white/50 bg-white/25 hover:border-white/70'
+                        ? 'border-[#5f7f6a] bg-[var(--pe-card-bg)]'
+                        : 'border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] hover:border-white/70'
                     }`}
                   >
-                    <PdfIcon className="text-[#5f7f6a]" />
-                    <span className="mt-4 text-sm font-semibold text-[#2c2825]">
+                    <PdfIcon className="pe-accent" />
+                    <span className="mt-4 text-sm font-semibold pe-heading">
                       Drop a report PDF here or click to browse
                     </span>
-                    <span className="mt-2 text-center text-xs text-[#7a6e66]">
+                    <span className="mt-2 text-center text-xs pe-muted">
                       The uploaded PDF stays visible while you confirm scores.
                     </span>
                   </button>
                 ) : null}
 
                 <section>
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                     Topic breakdown
                   </h2>
                   {metrics?.topics.length ? (
@@ -875,28 +956,33 @@ export function AiAnalyticsPage() {
                       {metrics.topics.slice(0, 12).map((topic) => (
                         <li
                           key={topic.topic}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] px-3 py-2 text-sm"
                         >
                           <span>
                             {topic.topic}{' '}
-                            <span className="text-xs uppercase text-[#9a8b7e]">{topic.priority}</span>
+                            <span className="text-xs uppercase pe-subtle">
+                              {topic.priority}
+                            </span>
                           </span>
                           <span>
-                            {topic.accuracy != null ? `${topic.accuracy}%` : '—'} · {topic.correct}/
-                            {topic.attempts}
+                            {topic.accuracy != null
+                              ? `${topic.accuracy}%`
+                              : '—'}{' '}
+                            · {topic.correct}/{topic.attempts}
                           </span>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-3 text-sm text-[#7a6e66]">
-                      Topic accuracy comes from ProEdge diagnostic, CARS, mini-exam, and review items.
+                    <p className="mt-3 text-sm pe-muted">
+                      Topic accuracy comes from ProEdge diagnostic, CARS,
+                      mini-exam, and review items.
                     </p>
                   )}
                 </section>
 
                 <section>
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                     Mistake analysis
                   </h2>
                   {metrics?.repeatedMistakes.length ? (
@@ -904,7 +990,7 @@ export function AiAnalyticsPage() {
                       {metrics.repeatedMistakes.map((m) => (
                         <li
                           key={`${m.category}-${m.topic}`}
-                          className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                          className="rounded-lg border border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] px-3 py-2 text-sm"
                         >
                           {m.category}
                           {m.topic ? ` · ${m.topic}` : ''} · {m.count} times
@@ -912,12 +998,13 @@ export function AiAnalyticsPage() {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-3 text-sm text-[#7a6e66]">
-                      Repeated mistakes appear after Smart Review logs the same error category more than once.
+                    <p className="mt-3 text-sm pe-muted">
+                      Repeated mistakes appear after Smart Review logs the same
+                      error category more than once.
                     </p>
                   )}
                   {metrics ? (
-                    <p className="mt-3 text-xs text-[#7a6e66]">
+                    <p className="mt-3 text-xs pe-muted">
                       Practice accuracy:{' '}
                       {metrics.accuracy.percent != null
                         ? `${metrics.accuracy.percent}% (${metrics.accuracy.correct}/${metrics.accuracy.total})`
@@ -936,29 +1023,38 @@ export function AiAnalyticsPage() {
 
                 <section>
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                       More insights
                     </h2>
                     <button
                       type="button"
                       onClick={() => void updateInsights()}
                       disabled={actionBusy === 'insights'}
-                      className="rounded-full border border-[#e8dfd4] px-4 py-1.5 text-xs font-semibold text-[#5c534c]"
+                      className="pe-btn pe-btn-secondary rounded-full px-4 py-1.5 text-xs"
                     >
-                      {actionBusy === 'insights' ? 'Updating…' : 'Update insights'}
+                      {actionBusy === 'insights'
+                        ? 'Updating…'
+                        : 'Update insights'}
                     </button>
                   </div>
                   {insightsError ? (
-                    <p className="mt-3 text-sm text-[#9a3412]" role="status">
+                    <p className="mt-3 text-sm text-[var(--pe-warning-fg)]" role="status">
                       {insightsError} Calculated metrics above are still shown.
                     </p>
                   ) : null}
                   {dashboard?.insights && dashboard.insights.length > 2 ? (
                     <ul className="mt-4 space-y-4">
                       {dashboard.insights.slice(2).map((insight) => (
-                        <li key={insight.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
-                          <p className="font-semibold text-[#2c2825]">{insight.title}</p>
-                          <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">{insight.body}</p>
+                        <li
+                          key={insight.title}
+                          className="rounded-xl pe-card p-4"
+                        >
+                          <p className="font-semibold pe-heading">
+                            {insight.title}
+                          </p>
+                          <p className="mt-1 text-sm leading-relaxed pe-text">
+                            {insight.body}
+                          </p>
                         </li>
                       ))}
                     </ul>
@@ -966,21 +1062,29 @@ export function AiAnalyticsPage() {
                 </section>
 
                 <section>
-                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                  <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                     Recommended actions
                   </h2>
                   {dashboard?.actions?.length ? (
                     <ul className="mt-4 space-y-3">
                       {dashboard.actions.map((action) => (
-                        <li key={action.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
-                          <p className="font-semibold text-[#2c2825]">{action.title}</p>
-                          <p className="mt-1 text-sm text-[#3d3835]">{action.detail}</p>
+                        <li
+                          key={action.title}
+                          className="rounded-xl pe-card p-4"
+                        >
+                          <p className="font-semibold pe-heading">
+                            {action.title}
+                          </p>
+                          <p className="mt-1 text-sm pe-text">
+                            {action.detail}
+                          </p>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-3 text-sm text-[#7a6e66]">
-                      Recommended actions are generated from your current metrics.
+                    <p className="mt-3 text-sm pe-muted">
+                      Recommended actions are generated from your current
+                      metrics.
                     </p>
                   )}
                   <div className="mt-5 flex flex-wrap gap-3">
@@ -988,21 +1092,23 @@ export function AiAnalyticsPage() {
                       type="button"
                       onClick={() => void runStudyPlan()}
                       disabled={actionBusy === 'plan'}
-                      className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
+                      className="pe-btn pe-btn-primary rounded-full px-5 py-2.5 text-sm"
                     >
-                      {actionBusy === 'plan' ? 'Generating…' : 'Generate updated study plan'}
+                      {actionBusy === 'plan'
+                        ? 'Generating…'
+                        : 'Generate updated study plan'}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(weakestPath)}
-                      className="rounded-full border border-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-[#5f7f6a]"
+                      className="pe-btn pe-btn-secondary rounded-full px-5 py-2.5 text-sm"
                     >
                       Practice weak topics
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate('/review')}
-                      className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+                      className="pe-btn pe-btn-secondary rounded-full px-5 py-2.5 text-sm"
                     >
                       Review previous mistakes
                     </button>
@@ -1011,10 +1117,10 @@ export function AiAnalyticsPage() {
 
                 {metrics?.missing.length ? (
                   <section>
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                       Missing data
                     </h2>
-                    <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#7a6e66]">
+                    <ul className="mt-3 list-disc space-y-1 pl-5 text-sm pe-muted">
                       {metrics.missing.map((item) => (
                         <li key={item}>{item}</li>
                       ))}
@@ -1025,39 +1131,43 @@ export function AiAnalyticsPage() {
             ) : null}
 
             {tab === 'reports' ? (
-              <section className="mt-6 rounded-2xl border border-white/40 bg-white/30 p-5">
-                <h2 className="onboarding-serif text-2xl text-[#2c2825]">My reports</h2>
-                <p className="mt-2 text-sm text-[#7a6e66]">
+              <section className="mt-6 rounded-2xl pe-card p-5">
+                <h2 className="onboarding-serif text-2xl pe-heading">
+                  My reports
+                </h2>
+                <p className="mt-2 text-sm pe-muted">
                   Choose a report to check or edit its scores.
                 </p>
                 {reports.length ? (
-                  <ul className="mt-4 divide-y divide-[#efe7de]">
+                  <ul className="mt-4 divide-y divide-[var(--pe-border)]">
                     {reports.map((report) => (
                       <li
                         key={report.reportId}
                         className="flex flex-wrap items-center justify-between gap-3 py-4"
                       >
                         <div>
-                          <p className="font-semibold text-[#5f7f6a]">
+                          <p className="font-semibold pe-accent">
                             {report.sourceFileName ?? 'Confirmed report'}
                           </p>
-                          <p className="text-sm text-[#7a6e66]">{formatDate(report.testDate)}</p>
+                          <p className="text-sm pe-muted">
+                            {formatDate(report.testDate)}
+                          </p>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="onboarding-serif text-xl text-[#2c2825]">
+                          <span className="onboarding-serif text-xl pe-heading">
                             {scoreValue(report.totalScore)}
                           </span>
                           <button
                             type="button"
                             onClick={() => openSavedReport(report)}
-                            className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm font-semibold text-[#5c534c]"
+                            className="pe-btn pe-btn-secondary rounded-full px-3 py-1.5 text-sm"
                           >
                             View & edit
                           </button>
                           <button
                             type="button"
                             onClick={() => void removeReport(report)}
-                            className="rounded-full border border-[#e8dfd4] px-3 py-1.5 text-sm font-semibold text-[#5c534c]"
+                            className="pe-btn pe-btn-destructive rounded-full px-3 py-1.5 text-sm"
                           >
                             Delete
                           </button>
@@ -1066,22 +1176,25 @@ export function AiAnalyticsPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-4 text-sm text-[#7a6e66]">
-                    Confirmed score reports will appear here after you upload and save them.
+                  <p className="mt-4 text-sm pe-muted">
+                    Confirmed score reports will appear here after you upload
+                    and save them.
                   </p>
                 )}
               </section>
             ) : null}
 
             {tab === 'compare' ? (
-              <section className="mt-6 rounded-2xl border border-white/40 bg-white/30 p-5">
-                <h2 className="onboarding-serif text-2xl text-[#2c2825]">Compare exams</h2>
+              <section className="mt-6 rounded-2xl pe-card p-5">
+                <h2 className="onboarding-serif text-2xl pe-heading">
+                  Compare exams
+                </h2>
                 {reports.length >= 2 ? (
                   <>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <select
                         aria-label="First exam"
-                        className="rounded-xl border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                        className="rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                         value={compareLeft}
                         onChange={(e) => setCompareLeft(e.target.value)}
                       >
@@ -1093,19 +1206,22 @@ export function AiAnalyticsPage() {
                       </select>
                       <select
                         aria-label="Second exam"
-                        className="rounded-xl border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                        className="rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                         value={compareRight}
                         onChange={(e) => setCompareRight(e.target.value)}
                       >
                         {reports.map((report) => (
-                          <option key={`right-${report.reportId}`} value={report.reportId}>
+                          <option
+                            key={`right-${report.reportId}`}
+                            value={report.reportId}
+                          >
                             {reportLabel(report)}
                           </option>
                         ))}
                       </select>
                     </div>
                     {leftReport && rightReport ? (
-                      <ul className="mt-5 divide-y divide-[#efe7de]">
+                      <ul className="mt-5 divide-y divide-[var(--pe-border)]">
                         {(
                           [
                             ['Total score', 'totalScore'],
@@ -1117,17 +1233,22 @@ export function AiAnalyticsPage() {
                         ).map(([label, key]) => {
                           const from = leftReport[key]
                           const to = rightReport[key]
-                          const delta = from != null && to != null ? to - from : null
+                          const delta =
+                            from != null && to != null ? to - from : null
                           return (
                             <li
                               key={key}
                               className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
                             >
-                              <span className="text-[#3d3835]">{label}</span>
-                              <span className="font-semibold text-[#2c2825]">
+                              <span className="pe-text">{label}</span>
+                              <span className="font-semibold pe-heading">
                                 {scoreValue(from)} → {scoreValue(to)}{' '}
-                                <span className="text-[#2c7a57]">
-                                  {delta == null ? '' : delta > 0 ? `+${delta}` : String(delta)}
+                                <span className="pe-accent">
+                                  {delta == null
+                                    ? ''
+                                    : delta > 0
+                                      ? `+${delta}`
+                                      : String(delta)}
                                 </span>
                               </span>
                             </li>
@@ -1137,8 +1258,9 @@ export function AiAnalyticsPage() {
                     ) : null}
                   </>
                 ) : (
-                  <p className="mt-3 text-sm text-[#7a6e66]">
-                    Compare exams appears after at least two confirmed score reports.
+                  <p className="mt-3 text-sm pe-muted">
+                    Compare exams appears after at least two confirmed score
+                    reports.
                   </p>
                 )}
               </section>

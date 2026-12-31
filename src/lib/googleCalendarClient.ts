@@ -44,7 +44,10 @@ declare global {
             client_id: string
             scope: string
             callback: (response: TokenResponse) => void
-            error_callback?: (error: { type?: string; message?: string }) => void
+            error_callback?: (error: {
+              type?: string
+              message?: string
+            }) => void
           }) => TokenClient
           revoke: (token: string, done?: () => void) => void
         }
@@ -283,7 +286,9 @@ export async function connectBrowserGoogleCalendar(): Promise<void> {
         resolve()
       },
       error_callback: (error) => {
-        reject(new Error(error.message || 'Google Calendar connect was cancelled'))
+        reject(
+          new Error(error.message || 'Google Calendar connect was cancelled'),
+        )
       },
     })
     client.requestAccessToken({ prompt: 'consent' })
@@ -366,10 +371,13 @@ export async function insertGoogleStudyBlocks(
   if (blocks.length === 0) return 0
   const status = await fetchGoogleCalendarStatus()
   if (status.source === 'backend' && status.connected) {
-    const data = await apiJson<{ created: number }>('/calendar/google/study-blocks', {
-      method: 'POST',
-      body: JSON.stringify({ blocks }),
-    })
+    const data = await apiJson<{ created: number }>(
+      '/calendar/google/study-blocks',
+      {
+        method: 'POST',
+        body: JSON.stringify({ blocks }),
+      },
+    )
     return data.created
   }
 
@@ -388,7 +396,8 @@ export async function insertGoogleStudyBlocks(
         },
         body: JSON.stringify({
           summary: `ProEdge: ${block.title}`.slice(0, 180),
-          description: 'Study block scheduled by ProEdge around your existing events.',
+          description:
+            'Study block scheduled by ProEdge around your existing events.',
           start: { dateTime: block.startIso, timeZone },
           end: { dateTime: block.endIso, timeZone },
         }),

@@ -25,7 +25,10 @@ function startOfGrid(viewYear: number, viewMonth: number): Date {
   return start
 }
 
-function buildGrid(viewYear: number, viewMonth: number): { date: Date; inMonth: boolean }[] {
+function buildGrid(
+  viewYear: number,
+  viewMonth: number,
+): { date: Date; inMonth: boolean }[] {
   const start = startOfGrid(viewYear, viewMonth)
   const cells: { date: Date; inMonth: boolean }[] = []
   for (let i = 0; i < 42; i++) {
@@ -44,7 +47,10 @@ function monthTitle(y: number, m: number): string {
 }
 
 function newId(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `e-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `e-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+  )
 }
 
 type Props = {
@@ -135,16 +141,16 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
   }
 
   return (
-    <div className="onboarding-month-calendar overflow-hidden rounded-2xl border border-[#e5ddd4] bg-white shadow-sm dark:border-[#454440] dark:bg-[#262523] dark:shadow-[0_8px_32px_-12px_rgba(0,0,0,0.4)]">
-      <div className="onboarding-cal-toolbar flex items-center justify-between border-b border-[#ebe5dc] px-4 py-3 dark:border-[#3d3c38] sm:px-5">
-        <h3 className="text-base font-bold text-[#1a1a1a] dark:text-[#f5f2ed] sm:text-lg">
+    <div className="onboarding-month-calendar overflow-hidden rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] shadow-sm ">
+      <div className="onboarding-cal-toolbar flex items-center justify-between border-b border-[var(--pe-border)] px-4 py-3 sm:px-5">
+        <h3 className="text-base font-bold pe-heading sm:text-lg">
           {monthTitle(viewYear, viewMonth)}
         </h3>
         <div className="flex items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={goPrev}
-            className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium text-[#3d3835] hover:bg-black/[0.04] dark:text-[#e8e6e1] dark:hover:bg-white/[0.06]"
+            className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium pe-text hover:bg-[var(--pe-hover-bg)] hover:bg-[var(--pe-hover-bg)]"
             aria-label="Previous month"
           >
             ‹
@@ -152,14 +158,14 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
           <button
             type="button"
             onClick={goToday}
-            className="rounded-lg border border-[#d8d0c6] bg-white px-3 py-1.5 text-xs font-semibold text-[#3d3835] shadow-sm hover:bg-[#faf8f5] dark:border-[#5c5a56] dark:bg-[#353432] dark:text-[#f0ebe4] dark:hover:bg-[#454440] sm:text-sm"
+            className="rounded-lg border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-xs font-semibold pe-text shadow-sm hover:bg-[var(--pe-hover-bg)] sm:text-sm"
           >
             Today
           </button>
           <button
             type="button"
             onClick={goNext}
-            className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium text-[#3d3835] hover:bg-black/[0.04] dark:text-[#e8e6e1] dark:hover:bg-white/[0.06]"
+            className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium pe-text hover:bg-[var(--pe-hover-bg)] hover:bg-[var(--pe-hover-bg)]"
             aria-label="Next month"
           >
             ›
@@ -167,18 +173,18 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-7 border-b border-[#ebe5dc] bg-[#faf9f7] dark:border-[#3d3c38] dark:bg-[#1f1e1c]">
+      <div className="grid grid-cols-7 border-b border-[var(--pe-border)] bg-[var(--pe-panel-bg)]">
         {WEEK.map((d) => (
           <div
             key={d}
-            className="py-2 text-center text-[11px] font-medium text-[#8a8580] dark:text-[#a89e94] sm:text-xs"
+            className="py-2 text-center text-[11px] font-medium pe-subtle sm:text-xs"
           >
             {d}
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-7 bg-white dark:bg-[#262523]">
+      <div className="grid grid-cols-7 bg-[var(--pe-card-bg-solid)]">
         {grid.map(({ date, inMonth }) => {
           const iso = toISODate(date)
           const dayEvents = byDate.get(iso) ?? []
@@ -189,17 +195,17 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
               key={iso}
               type="button"
               onClick={() => openDialog(iso)}
-              className={`flex min-h-[4.5rem] flex-col border-b border-r border-[#ebe5dc] p-1 text-left transition hover:bg-[#f7f5f2] dark:border-[#3d3c38] dark:hover:bg-[#353432]/80 sm:min-h-[5.25rem] ${
-                !inMonth ? 'bg-[#fafaf9] dark:bg-[#1c1b1a]' : ''
+              className={`flex min-h-[4.5rem] flex-col border-b border-r border-[var(--pe-border)] p-1 text-left transition hover:bg-[var(--pe-hover-bg)] sm:min-h-[5.25rem] ${
+                !inMonth ? 'bg-[var(--pe-panel-bg)]' : ''
               }`}
             >
               <span
                 className={`mb-0.5 flex h-6 w-6 shrink-0 items-center justify-center self-end text-[11px] font-medium sm:h-7 sm:w-7 sm:text-xs ${
                   isToday
-                    ? 'rounded-full bg-[#e53935] text-white'
+                    ? 'rounded-full bg-[#c62828] text-white'
                     : inMonth
-                      ? 'text-[#1a1a1a] dark:text-[#f0ebe4]'
-                      : 'text-[#b5aea5] dark:text-[#7a756d]'
+                      ? 'pe-heading'
+                      : 'pe-subtle'
                 }`}
               >
                 {date.getDate()}
@@ -208,14 +214,14 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
                 {dayEvents.slice(0, 3).map((ev) => (
                   <span
                     key={ev.id}
-                    className="truncate rounded-md bg-[#ede9fe] px-1 py-0.5 pl-1 text-[9px] font-medium leading-tight text-[#5b21b6] dark:bg-[#3d2f5c] dark:text-[#ddd6fe] sm:text-[10px]"
+                    className="truncate rounded-md bg-[var(--pe-panel-bg)] px-1 py-0.5 pl-1 text-[9px] font-medium leading-tight pe-text sm:text-[10px]"
                     title={ev.title}
                   >
                     {ev.title}
                   </span>
                 ))}
                 {dayEvents.length > 3 ? (
-                  <span className="text-[9px] text-[#8a8580] dark:text-[#9a928a]">
+                  <span className="text-[9px] pe-subtle">
                     +{dayEvents.length - 3} more
                   </span>
                 ) : null}
@@ -227,7 +233,7 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
 
       {dialogDate ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 p-4 backdrop-blur-[2px] dark:bg-black/50 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 p-4 backdrop-blur-[2px]  sm:items-center"
           role="presentation"
           onClick={closeDialog}
         >
@@ -236,19 +242,22 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
             aria-modal="true"
             aria-labelledby="cal-dialog-title"
             data-onboarding-cal-dialog
-            className="w-full max-w-md rounded-2xl border border-white/60 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-[#454440] dark:bg-[#2a2927]/98"
+            className="w-full max-w-md rounded-2xl border border-[var(--pe-card-border)] bg-[var(--pe-card-bg-solid)] p-5 shadow-2xl backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h4
               id="cal-dialog-title"
-              className="mb-4 text-sm font-semibold text-[#3d3835] dark:text-[#f0ebe4]"
+              className="mb-4 text-sm font-semibold pe-text"
             >
-              {new Date(`${dialogDate}T12:00:00`).toLocaleDateString(undefined, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
+              {new Date(`${dialogDate}T12:00:00`).toLocaleDateString(
+                undefined,
+                {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                  year: 'numeric',
+                },
+              )}
             </h4>
 
             {dialogEvents.length > 0 ? (
@@ -256,13 +265,13 @@ export function OnboardingMonthCalendar({ events, onChange }: Props) {
                 {dialogEvents.map((ev) => (
                   <li
                     key={ev.id}
-                    className="flex items-center justify-between gap-2 rounded-xl bg-[#f5f3f0] px-3 py-2 text-sm text-[#2c2825] dark:bg-[#353432] dark:text-[#eae8e4]"
+                    className="flex items-center justify-between gap-2 rounded-xl bg-[var(--pe-panel-bg)] px-3 py-2 text-sm pe-heading"
                   >
                     <span className="min-w-0 truncate">{ev.title}</span>
                     <button
                       type="button"
                       onClick={() => removeTodo(ev.id)}
-                      className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[#b45309] hover:bg-[#fff7ed]"
+                      className="pe-btn pe-btn-destructive shrink-0 rounded-lg px-2 py-1 text-xs"
                     >
                       Remove
                     </button>

@@ -2,8 +2,8 @@
  * ProEdge API client — when enabled, calls proxy through Vite to http://localhost:3001
  *
  * Type conversions handled here:
- *   Frontend StudyStatus  (kebab)  →  Backend studyStatus  (snake_case)
- *   Frontend fullTimeStudying bool →  Backend studyLoad string
+ * Frontend StudyStatus (kebab) → Backend studyStatus (snake_case)
+ * Frontend fullTimeStudying bool → Backend studyLoad string
  */
 
 import type { UserProfile, DiagnosticSummary } from '../types/profile'
@@ -17,7 +17,9 @@ export function isBackendApiEnabled(): boolean {
 
 class BackendDisabledError extends Error {
   constructor() {
-    super('Backend API disabled (set VITE_USE_BACKEND_API=true when the server is running)')
+    super(
+      'Backend API disabled (set VITE_USE_BACKEND_API=true when the server is running)',
+    )
     this.name = 'BackendDisabledError'
   }
 }
@@ -54,9 +56,7 @@ async function req<T>(path: string, options?: RequestInit): Promise<T> {
 // ─── Type adapters ─────────────────────────────────────────────────────────────
 
 /** Convert frontend StudyStatus to the backend snake_case variant. */
-function toBackendStudyStatus(
-  s: UserProfile['studyStatus'],
-): string {
+function toBackendStudyStatus(s: UserProfile['studyStatus']): string {
   return s.replaceAll('-', '_')
 }
 
@@ -137,7 +137,9 @@ export interface PlanDay {
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' ? (value as Record<string, unknown>) : null
+  return value && typeof value === 'object'
+    ? (value as Record<string, unknown>)
+    : null
 }
 
 function taskToText(task: unknown): string {
@@ -158,7 +160,9 @@ function normalizePlanDay(raw: unknown, fallbackDay: string): PlanDay {
   if (!rec) {
     return { day: fallbackDay, tasks: [String(raw ?? '')].filter(Boolean) }
   }
-  const tasks = Array.isArray(rec.tasks) ? rec.tasks.map(taskToText).filter(Boolean) : []
+  const tasks = Array.isArray(rec.tasks)
+    ? rec.tasks.map(taskToText).filter(Boolean)
+    : []
   return {
     day: String(rec.day ?? fallbackDay),
     tasks,
@@ -190,7 +194,8 @@ export function normalizeGeneratedPlan(raw: unknown): GeneratedPlan {
       name: String(p.name ?? p.phase ?? 'Phase'),
       weeks: String(p.weeks ?? ''),
       focus: String(p.focus ?? p.goal ?? ''),
-      description: typeof p.description === 'string' ? p.description : undefined,
+      description:
+        typeof p.description === 'string' ? p.description : undefined,
     }
   })
 
@@ -198,13 +203,17 @@ export function normalizeGeneratedPlan(raw: unknown): GeneratedPlan {
     const w = asRecord(item) ?? {}
     let days: PlanDay[] | undefined
     if (Array.isArray(w.days)) {
-      days = w.days.map((day, dayIdx) => normalizePlanDay(day, `Day ${dayIdx + 1}`))
+      days = w.days.map((day, dayIdx) =>
+        normalizePlanDay(day, `Day ${dayIdx + 1}`),
+      )
     } else {
       const schedule = asRecord(w.dailySchedule)
       if (schedule) {
         days = Object.entries(schedule).map(([day, tasks]) => ({
           day: day.charAt(0).toUpperCase() + day.slice(1),
-          tasks: Array.isArray(tasks) ? tasks.map(taskToText).filter(Boolean) : [],
+          tasks: Array.isArray(tasks)
+            ? tasks.map(taskToText).filter(Boolean)
+            : [],
         }))
       }
     }
@@ -218,7 +227,9 @@ export function normalizeGeneratedPlan(raw: unknown): GeneratedPlan {
 
   const tips = tipSource.map(String).filter(Boolean)
   const totalWeeksRaw = Number(o.totalWeeks)
-  const totalWeeks = Number.isFinite(totalWeeksRaw) ? totalWeeksRaw : weeklySchedule.length || undefined
+  const totalWeeks = Number.isFinite(totalWeeksRaw)
+    ? totalWeeksRaw
+    : weeklySchedule.length || undefined
   const overview =
     typeof o.overview === 'string' && o.overview.trim()
       ? o.overview
@@ -285,8 +296,18 @@ export interface AnalyticsSummary {
 }
 
 export interface SectionBreakdown {
-  averages: { cars: number | null; bioBiochem: number | null; chemPhys: number | null; psychSoc: number | null }
-  bests: { cars: number | null; bioBiochem: number | null; chemPhys: number | null; psychSoc: number | null }
+  averages: {
+    cars: number | null
+    bioBiochem: number | null
+    chemPhys: number | null
+    psychSoc: number | null
+  }
+  bests: {
+    cars: number | null
+    bioBiochem: number | null
+    chemPhys: number | null
+    psychSoc: number | null
+  }
 }
 
 // ─── Profile endpoints ─────────────────────────────────────────────────────────
@@ -307,7 +328,10 @@ export async function fetchProfile(): Promise<BackendProfile | null> {
     const data = await req<{ profile: BackendProfile }>('/profile')
     return data.profile
   } catch (err) {
-    if (err instanceof Error && err.message.toLowerCase().includes('not found')) {
+    if (
+      err instanceof Error &&
+      err.message.toLowerCase().includes('not found')
+    ) {
       return null
     }
     throw err
@@ -322,7 +346,9 @@ export async function generatePlan(
 ): Promise<GeneratedPlan> {
   const data = await req<{ plan: GeneratedPlan }>('/plan/generate', {
     method: 'POST',
-    body: JSON.stringify({ calendarAvailability: calendarAvailability ?? null }),
+    body: JSON.stringify({
+      calendarAvailability: calendarAvailability ?? null,
+    }),
   })
   return normalizeGeneratedPlan(data.plan)
 }
@@ -334,7 +360,10 @@ export async function fetchActivePlan(): Promise<BackendStudyPlan | null> {
     const saved = await req<BackendStudyPlan>('/plan')
     return { ...saved, plan: normalizeGeneratedPlan(saved.plan) }
   } catch (err) {
-    if (err instanceof Error && /not found|no active study plan/i.test(err.message)) {
+    if (
+      err instanceof Error &&
+      /not found|no active study plan/i.test(err.message)
+    ) {
       return null
     }
     throw err
@@ -363,23 +392,37 @@ export async function saveDiagnosticScores(
   const payload = {
     totalScore: baselineScore ?? null,
     carsScore: sectionToScore(sections.cars.correct, sections.cars.total),
-    bioBiochemScore: sectionToScore(sections.bioBiochem.correct, sections.bioBiochem.total),
-    chemPhysScore: sectionToScore(sections.chemPhys.correct, sections.chemPhys.total),
-    psychSocScore: sectionToScore(sections.psychSoc.correct, sections.psychSoc.total),
+    bioBiochemScore: sectionToScore(
+      sections.bioBiochem.correct,
+      sections.bioBiochem.total,
+    ),
+    chemPhysScore: sectionToScore(
+      sections.chemPhys.correct,
+      sections.chemPhys.total,
+    ),
+    psychSocScore: sectionToScore(
+      sections.psychSoc.correct,
+      sections.psychSoc.total,
+    ),
     testDate: summary.completedAt.split('T')[0],
     source: 'mini_diagnostic',
     notes: `${totalCorrect}/${totalPossible} correct on 10-question preview`,
   }
 
-  const data = await req<{ scores: DiagnosticScoreEntry }>('/diagnostics/scores', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  const data = await req<{ scores: DiagnosticScoreEntry }>(
+    '/diagnostics/scores',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  )
   return data.scores
 }
 
 /** Upload a PDF score report and have the server parse it. */
-export async function uploadDiagnosticPdf(file: File): Promise<DiagnosticScoreEntry> {
+export async function uploadDiagnosticPdf(
+  file: File,
+): Promise<DiagnosticScoreEntry> {
   if (!isBackendApiEnabled()) {
     throw new BackendDisabledError()
   }
@@ -397,11 +440,13 @@ export async function uploadDiagnosticPdf(file: File): Promise<DiagnosticScoreEn
     try {
       const body = await res.json()
       message = body.error ?? message
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     throw new Error(message)
   }
 
-  const data = await res.json() as { scores: DiagnosticScoreEntry }
+  const data = (await res.json()) as { scores: DiagnosticScoreEntry }
   return data.scores
 }
 
@@ -411,28 +456,39 @@ export async function saveManualScore(
   testDate?: string,
 ): Promise<DiagnosticScoreEntry | null> {
   if (!isBackendApiEnabled()) return null
-  const data = await req<{ scores: DiagnosticScoreEntry }>('/diagnostics/scores', {
-    method: 'POST',
-    body: JSON.stringify({
-      totalScore,
-      testDate: testDate ?? new Date().toISOString().split('T')[0],
-      source: 'manual',
-    }),
-  })
+  const data = await req<{ scores: DiagnosticScoreEntry }>(
+    '/diagnostics/scores',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        totalScore,
+        testDate: testDate ?? new Date().toISOString().split('T')[0],
+        source: 'manual',
+      }),
+    },
+  )
   return data.scores
 }
 
 /** Fetch diagnostic score history. */
-export async function fetchDiagnosticScores(limit = 20): Promise<DiagnosticScoreEntry[]> {
+export async function fetchDiagnosticScores(
+  limit = 20,
+): Promise<DiagnosticScoreEntry[]> {
   if (!isBackendApiEnabled()) return []
-  const data = await req<{ scores: DiagnosticScoreEntry[] }>(`/diagnostics/scores?limit=${limit}`)
+  const data = await req<{ scores: DiagnosticScoreEntry[] }>(
+    `/diagnostics/scores?limit=${limit}`,
+  )
   return data.scores
 }
 
 // ─── Analytics endpoints ───────────────────────────────────────────────────────
 
 /** Fetch score trend data for sparklines and trend charts. */
-export async function fetchScoreTrend(): Promise<{ trend: ScoreTrend[]; improvement: number | null; dataPoints: number }> {
+export async function fetchScoreTrend(): Promise<{
+  trend: ScoreTrend[]
+  improvement: number | null
+  dataPoints: number
+}> {
   return req('/analytics/scores')
 }
 
@@ -505,7 +561,12 @@ export async function saveReviewItemRemote(
 
 export async function saveReviewErrorRemote(
   entryId: string,
-  payload: { category: string; notes?: string; topic?: string; sectionKey?: string },
+  payload: {
+    category: string
+    notes?: string
+    topic?: string
+    sectionKey?: string
+  },
 ): Promise<void> {
   if (!isBackendApiEnabled()) return
   await req(`/review/items/${entryId}/error`, {

@@ -86,8 +86,12 @@ function longDateLabel(iso: string): string {
 
 export function CalendarPage() {
   const { profile, setProfile } = useProfile()
-  const { connected, loading: calendarLoading, refresh, availabilityForDates } =
-    useGoogleCalendar()
+  const {
+    connected,
+    loading: calendarLoading,
+    refresh,
+    availabilityForDates,
+  } = useGoogleCalendar()
   const todos = profile.studyDayTodos
   const [searchParams, setSearchParams] = useSearchParams()
 
@@ -145,7 +149,9 @@ export function CalendarPage() {
     const flag = searchParams.get('google')
     if (!flag) return
     if (flag === 'connected') {
-      setScheduleNote('Google Calendar connected. Study tasks will follow your free time.')
+      setScheduleNote(
+        'Google Calendar connected. Study tasks will follow your free time.',
+      )
     } else if (flag === 'unconfigured') {
       setScheduleNote('Google Calendar is not configured on the API yet.')
     } else if (flag === 'error') {
@@ -229,9 +235,7 @@ export function CalendarPage() {
 
   const toggleTodo = (id: string) => {
     setTodos(
-      todos.map((t) =>
-        t.id === id ? { ...t, completed: !t.completed } : t,
-      ),
+      todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)),
     )
   }
 
@@ -303,7 +307,9 @@ export function CalendarPage() {
       )
     } catch (err) {
       setScheduleNote(
-        err instanceof Error ? err.message : 'Could not generate the study schedule.',
+        err instanceof Error
+          ? err.message
+          : 'Could not generate the study schedule.',
       )
     } finally {
       setScheduleBusy(false)
@@ -358,10 +364,10 @@ export function CalendarPage() {
   return (
     <AppShell active="calendar">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
           Study calendar
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed pe-muted sm:text-base">
           Connect Google Calendar so ProEdge can see classes, work, and other
           commitments, then place study tasks in the open windows. Check items
           off as you go.
@@ -371,7 +377,7 @@ export function CalendarPage() {
           <GoogleCalendarConnectCard hoursPerDay={profile.hoursPerDay} />
         </div>
         {scheduleNote ? (
-          <p className="mt-4 rounded-xl bg-[#f0f6f2] px-4 py-3 text-sm text-[#2d4a32]">
+          <p className="mt-4 rounded-xl bg-[var(--pe-success-bg)] px-4 py-3 text-sm pe-heading">
             {scheduleNote}
           </p>
         ) : null}
@@ -380,23 +386,25 @@ export function CalendarPage() {
             type="button"
             onClick={() => void generateMonthSchedule()}
             disabled={scheduleBusy}
-            className="calendar-primary-btn rounded-full px-5 py-2.5 text-sm font-semibold shadow-sm transition disabled:opacity-50"
+            className="pe-btn pe-btn-primary calendar-primary-btn rounded-full px-5 py-2.5 text-sm shadow-sm"
           >
-            {scheduleBusy ? 'Updating schedule…' : 'Build schedule for this month'}
+            {scheduleBusy
+              ? 'Updating schedule…'
+              : 'Build schedule for this month'}
           </button>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_minmax(280px,380px)] lg:items-start">
-          <div className="overflow-hidden rounded-2xl border border-white/40 bg-white/25 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
-            <div className="flex items-center justify-between border-b border-white/40 px-4 py-3 sm:px-5">
-              <h2 className="text-base font-bold text-[#1a1a1a] sm:text-lg">
+          <div className="overflow-hidden rounded-2xl pe-card">
+            <div className="flex items-center justify-between border-b border-[var(--pe-card-border)] px-4 py-3 sm:px-5">
+              <h2 className="text-base font-bold pe-heading sm:text-lg">
                 {monthTitle(viewYear, viewMonth)}
               </h2>
               <div className="flex items-center gap-1 sm:gap-2">
                 <button
                   type="button"
                   onClick={goPrev}
-                  className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium text-[#3d3835] hover:bg-white/40"
+                  className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium pe-text hover:bg-[var(--pe-hover-bg)]"
                   aria-label="Previous month"
                 >
                   ‹
@@ -404,14 +412,14 @@ export function CalendarPage() {
                 <button
                   type="button"
                   onClick={goToday}
-                  className="rounded-lg border border-white/50 bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#3d3835] shadow-sm hover:bg-white sm:text-sm"
+                  className="rounded-lg border border-[var(--pe-card-border)] bg-[var(--pe-card-bg-solid)] px-3 py-1.5 text-xs font-semibold pe-text shadow-sm hover:bg-[var(--pe-hover-bg)] sm:text-sm"
                 >
                   Today
                 </button>
                 <button
                   type="button"
                   onClick={goNext}
-                  className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium text-[#3d3835] hover:bg-white/40"
+                  className="onboarding-nav-back rounded-lg px-2 py-1.5 text-sm font-medium pe-text hover:bg-[var(--pe-hover-bg)]"
                   aria-label="Next month"
                 >
                   ›
@@ -419,18 +427,18 @@ export function CalendarPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 border-b border-white/40 bg-white/20">
+            <div className="grid grid-cols-7 border-b border-[var(--pe-card-border)] bg-[var(--pe-card-bg)]">
               {WEEK.map((d) => (
                 <div
                   key={d}
-                  className="py-2 text-center text-[11px] font-medium text-[#8a8580] sm:text-xs"
+                  className="py-2 text-center text-[11px] font-medium pe-subtle sm:text-xs"
                 >
                   {d}
                 </div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 bg-white/10">
+            <div className="grid grid-cols-7 bg-[var(--pe-card-bg)]">
               {grid.map(({ date, inMonth }) => {
                 const iso = toISODate(date)
                 const dayTodos = byDate.get(iso) ?? []
@@ -445,19 +453,19 @@ export function CalendarPage() {
                     key={iso}
                     type="button"
                     onClick={() => setSelectedIso(iso)}
-                    className={`flex min-h-[4.5rem] flex-col border-b border-r border-white/30 p-1.5 text-left transition sm:min-h-[5.25rem] ${
+                    className={`flex min-h-[4.5rem] flex-col border-b border-r border-[var(--pe-card-border)] p-1.5 text-left transition sm:min-h-[5.25rem] ${
                       selected
-                        ? 'bg-white/55 ring-1 ring-inset ring-[#5f7f6a]/35'
-                        : 'hover:bg-white/35'
-                    } ${!inMonth ? 'bg-white/5' : ''}`}
+                        ? 'bg-[var(--pe-card-bg)] ring-1 ring-inset ring-[#5f7f6a]/35'
+                        : 'hover:bg-[var(--pe-card-bg)]'
+                    } ${!inMonth ? 'bg-[var(--pe-panel-bg)]' : ''}`}
                   >
                     <span
                       className={`mb-1 flex h-6 w-6 shrink-0 items-center justify-center self-end text-[11px] font-medium sm:h-7 sm:w-7 sm:text-xs ${
                         isToday
-                          ? 'rounded-full bg-[#e53935] text-white'
+                          ? 'rounded-full bg-[#c62828] text-white'
                           : inMonth
-                            ? 'text-[#1a1a1a]'
-                            : 'text-[#b5aea5]'
+                            ? 'pe-heading'
+                            : 'pe-subtle'
                       }`}
                     >
                       {date.getDate()}
@@ -465,7 +473,7 @@ export function CalendarPage() {
                     {dayBusy.length > 0 ? (
                       <span
                         title={dayBusy.map((b) => b.title).join(', ')}
-                        className="mb-0.5 truncate rounded-md bg-[#fde8d8] px-1 py-0.5 text-[8px] font-medium text-[#9a3412] sm:text-[9px]"
+                        className="mb-0.5 truncate rounded-md bg-[var(--pe-warning-bg)] px-1 py-0.5 text-[8px] font-medium text-[var(--pe-warning-fg)] sm:text-[9px]"
                       >
                         {dayBusy[0]?.title}
                         {dayBusy.length > 1 ? ` +${dayBusy.length - 1}` : ''}
@@ -480,23 +488,23 @@ export function CalendarPage() {
                               title={t.title}
                               className={`truncate rounded-md px-1 py-0.5 pl-1 text-[8px] font-medium leading-tight sm:text-[9px] ${
                                 t.completed
-                                  ? 'bg-[#cfe5d6] text-[#1e3d2a] line-through decoration-[#5f7f6a]/60'
-                                  : 'bg-[#ede9fe] text-[#5b21b6]'
+                                  ? 'bg-[var(--pe-chip-bg)] pe-heading line-through decoration-[var(--pe-accent)]/60'
+                                  : 'bg-[var(--pe-panel-bg)] pe-text'
                               }`}
                             >
                               {t.title}
                             </span>
                           ))}
                           {total > 2 ? (
-                            <span className="text-[8px] text-[#8a8580] sm:text-[9px]">
+                            <span className="text-[8px] pe-subtle sm:text-[9px]">
                               +{total - 2} more
                             </span>
                           ) : null}
                         </div>
-                        <span className="text-[10px] font-medium text-[#5f7f6a] sm:text-[11px]">
+                        <span className="text-[10px] font-medium pe-accent sm:text-[11px]">
                           {done}/{total} done
                         </span>
-                        <div className="h-1 overflow-hidden rounded-full bg-[#e8dfd4]">
+                        <div className="h-1 overflow-hidden rounded-full bg-[var(--pe-border)]">
                           <div
                             className="h-full rounded-full bg-[#5f7f6a] transition-[width]"
                             style={{
@@ -506,7 +514,7 @@ export function CalendarPage() {
                         </div>
                       </div>
                     ) : (
-                      <span className="mt-auto text-[9px] text-[#c4bbb2] sm:text-[10px]">
+                      <span className="mt-auto text-[9px] pe-subtle sm:text-[10px]">
                         Tap to plan
                       </span>
                     )}
@@ -516,25 +524,25 @@ export function CalendarPage() {
             </div>
           </div>
 
-          <aside className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#9a8b7e]">
+          <aside className="rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] pe-subtle">
               Day detail
             </p>
-            <h3 className="onboarding-serif mt-2 text-xl font-semibold text-[#2c2825]">
+            <h3 className="onboarding-serif mt-2 text-xl font-semibold pe-heading">
               {longDateLabel(selectedIso)}
             </h3>
             {connected && availabilityByDate.get(selectedIso) ? (
               <div className="mt-3 space-y-2">
-                <p className="text-sm text-[#5f7f6a]">
-                  {availabilityByDate.get(selectedIso)?.usableHours ?? 0}h usable
-                  study time
+                <p className="text-sm pe-accent">
+                  {availabilityByDate.get(selectedIso)?.usableHours ?? 0}h
+                  usable study time
                 </p>
                 {(availabilityByDate.get(selectedIso)?.busy.length ?? 0) > 0 ? (
                   <ul className="space-y-1">
                     {availabilityByDate.get(selectedIso)?.busy.map((block) => (
                       <li
                         key={`${block.title}-${block.startLabel}`}
-                        className="rounded-lg bg-[#fff4ec] px-3 py-2 text-xs text-[#9a3412]"
+                        className="rounded-lg bg-[var(--pe-warning-bg)] px-3 py-2 text-xs text-[var(--pe-warning-fg)]"
                       >
                         {block.startLabel === 'all day'
                           ? `${block.title} · all day`
@@ -543,7 +551,7 @@ export function CalendarPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-[#9a8b7e]">
+                  <p className="text-xs pe-subtle">
                     No Google Calendar conflicts in the 8am–10pm study window.
                   </p>
                 )}
@@ -551,28 +559,26 @@ export function CalendarPage() {
             ) : null}
 
             {totalSelected > 0 ? (
-              <p className="mt-1 text-sm text-[#5f7f6a]">
+              <p className="mt-1 text-sm pe-accent">
                 {completedCount} of {totalSelected} complete
               </p>
             ) : (
-              <div className="mt-1 space-y-1 text-sm text-[#7a6e66]">
-                <p>
-                  No tasks yet — add six suggested tasks or type your own.
-                </p>
+              <div className="mt-1 space-y-1 text-sm pe-muted">
+                <p>No tasks yet — add six suggested tasks or type your own.</p>
                 {fromDiagnostic ? (
-                  <p className="text-xs text-[#9a8b7e]">
+                  <p className="text-xs pe-subtle">
                     Suggestions use your latest mini-diagnostic (client-side
                     dummy plan until the server is live).
                   </p>
                 ) : fromQuestionnaire ? (
-                  <p className="text-xs text-[#9a8b7e]">
+                  <p className="text-xs pe-subtle">
                     Suggestions reference sections you marked shaky in the
                     questionnaire (placeholder wording).
                   </p>
                 ) : (
-                  <p className="text-xs text-[#9a8b7e]">
-                    Generic study-day template — take the diagnostic or finish the
-                    questionnaire for tailored suggestions.
+                  <p className="text-xs pe-subtle">
+                    Generic study-day template — take the diagnostic or finish
+                    the questionnaire for tailored suggestions.
                   </p>
                 )}
               </div>
@@ -584,8 +590,8 @@ export function CalendarPage() {
                   key={t.id}
                   className={`flex items-start gap-3 rounded-xl border px-3 py-2.5 transition ${
                     t.completed
-                      ? 'border-[#cfe5d6] bg-[#f4faf6]'
-                      : 'border-[#ebe5dc] bg-[#faf9f7]'
+                      ? 'border-[#cfe5d6] bg-[var(--pe-chip-bg)]'
+                      : 'border-[var(--pe-border)] bg-[var(--pe-panel-bg)]'
                   }`}
                 >
                   <button
@@ -595,8 +601,8 @@ export function CalendarPage() {
                     onClick={() => toggleTodo(t.id)}
                     className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
                       t.completed
-                        ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                        : 'border-[#c9bfb4] bg-white hover:border-[#5f7f6a]/50'
+                        ? 'border-[#4f705c] bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                        : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] hover:border-[#5f7f6a]/50'
                     }`}
                   >
                     {t.completed ? (
@@ -615,9 +621,7 @@ export function CalendarPage() {
                   </button>
                   <span
                     className={`min-w-0 flex-1 text-sm leading-snug ${
-                      t.completed
-                        ? 'text-[#6b7f6f] line-through'
-                        : 'text-[#2c2825]'
+                      t.completed ? 'pe-muted line-through' : 'pe-heading'
                     }`}
                   >
                     {t.title}
@@ -625,7 +629,7 @@ export function CalendarPage() {
                   <button
                     type="button"
                     onClick={() => removeTodo(t.id)}
-                    className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[#9a8b7e] hover:bg-[#f5f0eb] hover:text-[#b45309]"
+                    className="pe-btn pe-btn-destructive shrink-0 rounded-lg px-2 py-1 text-xs"
                   >
                     Remove
                   </button>
@@ -642,10 +646,11 @@ export function CalendarPage() {
                   (availabilityByDate.get(selectedIso)?.canStudy ?? false) ===
                     false
                 }
-                className="mt-5 w-full rounded-xl border border-[#5f7f6a]/40 bg-[#f0f6f2] py-3 text-sm font-semibold text-[#2d4a32] transition hover:bg-[#e4efe6] disabled:cursor-not-allowed disabled:opacity-40"
+                className="pe-btn pe-btn-secondary mt-5 w-full rounded-xl py-3 text-sm"
               >
                 {connected &&
-                (availabilityByDate.get(selectedIso)?.canStudy ?? false) === false
+                (availabilityByDate.get(selectedIso)?.canStudy ?? false) ===
+                  false
                   ? 'This day is packed — no study block'
                   : fromDiagnostic
                     ? 'Add suggested tasks from diagnostic'
@@ -660,13 +665,13 @@ export function CalendarPage() {
                 type="button"
                 onClick={() => void addSelectedDayToGoogle()}
                 disabled={scheduleBusy}
-                className="mt-3 w-full rounded-xl border border-[#c5d9f5] bg-[#eef4fc] py-3 text-sm font-semibold text-[#1e3a5f] transition hover:bg-[#e2ebf9] disabled:opacity-50"
+                className="pe-btn pe-btn-secondary mt-3 w-full rounded-xl py-3 text-sm"
               >
                 Add today’s study blocks to Google Calendar
               </button>
             ) : null}
 
-            <div className="mt-5 border-t border-[#ebe5dc] pt-5">
+            <div className="mt-5 border-t border-[var(--pe-border)] pt-5">
               <label htmlFor="cal-new-todo" className="sr-only">
                 New task
               </label>
@@ -691,7 +696,7 @@ export function CalendarPage() {
                   !draftTitle.trim() ||
                   selectedTodos.length >= MAX_TODOS_PER_DAY
                 }
-                className="onboarding-nav-next w-full rounded-full bg-[#5f7f6a] py-2.5 text-sm font-semibold shadow-sm transition hover:bg-[#536b5d] disabled:cursor-not-allowed disabled:opacity-40"
+                className="pe-btn pe-btn-primary onboarding-nav-next w-full rounded-full py-2.5 text-sm shadow-sm"
               >
                 Add task ({selectedTodos.length}/{MAX_TODOS_PER_DAY})
               </button>

@@ -55,20 +55,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement
     root.classList.toggle('dark', resolved === 'dark')
     root.style.colorScheme = resolved
+    root.style.backgroundColor = resolved === 'dark' ? '#171a1c' : '#c5d9f5'
   }, [resolved])
 
   const setPreference = useCallback((t: ThemePreference) => {
     setPreferenceState(t)
-    if (t === 'system') localStorage.removeItem(STORAGE_KEY)
-    else localStorage.setItem(STORAGE_KEY, t)
+    localStorage.setItem(STORAGE_KEY, t)
   }, [])
 
   const cycle = useCallback(() => {
     setPreferenceState((prev) => {
       const next: ThemePreference =
         prev === 'light' ? 'dark' : prev === 'dark' ? 'system' : 'light'
-      if (next === 'system') localStorage.removeItem(STORAGE_KEY)
-      else localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(STORAGE_KEY, next)
       return next
     })
   }, [])
@@ -78,9 +77,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [preference, resolved, setPreference, cycle],
   )
 
-  return (
-    <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

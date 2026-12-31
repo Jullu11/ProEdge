@@ -16,11 +16,13 @@ import {
 
 describe('cleanPdfText', () => {
   it('collapses whitespace and strips control characters', () => {
-    expect(cleanPdfText('Total\u0000  Score:\n\n\n515')).toBe('Total Score:\n\n515')
+    expect(cleanPdfText('Total\u0000 Score:\n\n\n515')).toBe(
+      'Total Score:\n\n515',
+    )
   })
 
   it('rejects thin text', () => {
-    expect(isUsablePdfText('   ')).toBe(false)
+    expect(isUsablePdfText(' ')).toBe(false)
     expect(isUsablePdfText('abc')).toBe(false)
     expect(
       isUsablePdfText(
@@ -33,15 +35,15 @@ describe('cleanPdfText', () => {
 describe('extractScoresFromText', () => {
   it('reads labeled total and section scores', () => {
     const text = `
-      MCAT Score Report
-      Test Date: 2026-03-12
-      Total Score: 515
-      Chemical and Physical Foundations of Biological Systems 128
-      Critical Analysis and Reasoning Skills 129
-      Biological and Biochemical Foundations of Living Systems 130
-      Psychological, Social, and Biological Foundations of Behavior 128
-      Percentile: 90
-    `
+ MCAT Score Report
+ Test Date: 2026-03-12
+ Total Score: 515
+ Chemical and Physical Foundations of Biological Systems 128
+ Critical Analysis and Reasoning Skills 129
+ Biological and Biochemical Foundations of Living Systems 130
+ Psychological, Social, and Biological Foundations of Behavior 128
+ Percentile: 90
+ `
     const scores = extractScoresFromText(text)
     expect(scores.totalScore).toBe(515)
     expect(scores.chemPhysScore).toBe(128)
@@ -53,7 +55,9 @@ describe('extractScoresFromText', () => {
   })
 
   it('leaves missing scores null', () => {
-    const scores = extractScoresFromText('Practice exam notes with no scaled scores.')
+    const scores = extractScoresFromText(
+      'Practice exam notes with no scaled scores.',
+    )
     expect(scores.totalScore).toBeNull()
     expect(scores.carsScore).toBeNull()
   })
@@ -120,47 +124,47 @@ describe('extractScoresFromText', () => {
 
   it('treats N/A, blank, and unavailable section values as null', () => {
     const na = extractScoresFromText(`
-      Total Score: 515
-      Chemical and Physical Foundations of Biological Systems 128
-      Critical Analysis and Reasoning Skills N/A
-      Biological and Biochemical Foundations of Living Systems 130
-      Psychological, Social, and Biological Foundations of Behavior 128
-    `)
+ Total Score: 515
+ Chemical and Physical Foundations of Biological Systems 128
+ Critical Analysis and Reasoning Skills N/A
+ Biological and Biochemical Foundations of Living Systems 130
+ Psychological, Social, and Biological Foundations of Behavior 128
+ `)
     expect(na.carsScore).toBeNull()
     expect(na.bioBiochemScore).toBe(130)
 
     const unavailable = extractScoresFromText(`
-      Total Score: 515
-      Chemical and Physical Foundations of Biological Systems 128
-      Critical Analysis and Reasoning Skills unavailable
-      Biological and Biochemical Foundations of Living Systems 130
-      Psychological, Social, and Biological Foundations of Behavior 128
-    `)
+ Total Score: 515
+ Chemical and Physical Foundations of Biological Systems 128
+ Critical Analysis and Reasoning Skills unavailable
+ Biological and Biochemical Foundations of Living Systems 130
+ Psychological, Social, and Biological Foundations of Behavior 128
+ `)
     expect(unavailable.carsScore).toBeNull()
 
     const blank = extractScoresFromText(`
-      Total Score: 515
-      Chemical and Physical Foundations of Biological Systems 128
-      Critical Analysis and Reasoning Skills
-      Biological and Biochemical Foundations of Living Systems 130
-      Psychological, Social, and Biological Foundations of Behavior 128
-    `)
+ Total Score: 515
+ Chemical and Physical Foundations of Biological Systems 128
+ Critical Analysis and Reasoning Skills
+ Biological and Biochemical Foundations of Living Systems 130
+ Psychological, Social, and Biological Foundations of Behavior 128
+ `)
     expect(blank.carsScore).toBeNull()
     expect(blank.bioBiochemScore).toBe(130)
   })
 
   it('extracts 06-missing.pdf values without filling CARS from Biology', () => {
     const scores = extractScoresFromText(`
-      PROEDGE / SYNTHETIC TEST DOCUMENT
-      MCAT practice score report
-      Test Date: 2026-12-06
-      Total Score: 515
-      Chemical and Physical Foundations of Biological Systems 128
-      Critical Analysis and Reasoning Skills Missing
-      Biological and Biochemical Foundations of Living Systems 130
-      Psychological, Social, and Biological Foundations of Behavior 128
-      For software testing only. No real student data.
-    `)
+ PROEDGE / SYNTHETIC TEST DOCUMENT
+ MCAT practice score report
+ Test Date: 2026-12-06
+ Total Score: 515
+ Chemical and Physical Foundations of Biological Systems 128
+ Critical Analysis and Reasoning Skills Missing
+ Biological and Biochemical Foundations of Living Systems 130
+ Psychological, Social, and Biological Foundations of Behavior 128
+ For software testing only. No real student data.
+ `)
     expect(scores).toMatchObject({
       totalScore: 515,
       chemPhysScore: 128,

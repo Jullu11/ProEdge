@@ -40,7 +40,7 @@ export function LandingPage() {
           <button
             type="button"
             onClick={() => navigate(postAuthPath(profile))}
-            className="inline-flex rounded-full bg-[#3D5AFE] px-8 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(61,90,254,0.55)] transition hover:bg-[#2f4aef]"
+            className="pe-btn pe-btn-login inline-flex rounded-full px-8 py-2.5 text-sm shadow-[0_10px_28px_-8px_rgba(61,90,254,0.55)]"
           >
             Start
           </button>
@@ -49,14 +49,14 @@ export function LandingPage() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="inline-flex rounded-full bg-[#3D5AFE] px-8 py-2.5 text-sm font-semibold text-white shadow-[0_10px_28px_-8px_rgba(61,90,254,0.55)] transition hover:bg-[#2f4aef]"
+              className="pe-btn pe-btn-login inline-flex rounded-full px-8 py-2.5 text-sm shadow-[0_10px_28px_-8px_rgba(61,90,254,0.55)]"
             >
               Log in
             </button>
             <button
               type="button"
               onClick={() => navigate('/login', { state: { tab: 'signup' } })}
-              className="inline-flex rounded-full border border-white/40 bg-white/10 px-8 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
+              className="pe-btn pe-btn-login-ghost inline-flex rounded-full px-8 py-2.5 text-sm font-semibold backdrop-blur-sm transition"
             >
               Sign up
             </button>

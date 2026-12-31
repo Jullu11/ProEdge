@@ -43,9 +43,7 @@ export async function analyzeDiagnosticPdfText(
   }
 
   const text =
-    rawText.length > MAX_TEXT_CHARS ?
-      rawText.slice(0, MAX_TEXT_CHARS)
-    : rawText
+    rawText.length > MAX_TEXT_CHARS ? rawText.slice(0, MAX_TEXT_CHARS) : rawText
 
   if (!text.trim()) {
     throw new Error(
@@ -66,29 +64,29 @@ export async function analyzeDiagnosticPdfText(
 
 Extract everything you can and output ONLY valid JSON (no markdown) with this exact shape:
 {
-  "reportTitle": "short title, e.g. Blueprint MCAT Diagnostic Score Report",
-  "totalScore": number or null (472-528 scaled total if clearly stated, else null),
-  "totalPercentile": "e.g. 17th percentile" or null,
-  "sections": [
-    {
-      "key": "chem_phys",
-      "label": "Human-readable section name",
-      "scaledScore": 118-132 or null,
-      "percentile": "e.g. 3rd percentile" or null,
-      "correct": number optional,
-      "total": number optional
-    }
-  ],
-  "subjectBreakdown": [
-    { "name": "Biochemistry", "questionCount": 16, "percentCorrect": 31.3 }
-  ],
-  "passageHighlights": [
-    { "section": "CARS", "label": "Passage 1", "correct": 4, "total": 5 }
-  ],
-  "coachSummary": "2-4 short paragraphs: overall performance, timing vs accuracy if mentioned, and tone supportive.",
-  "strengths": ["bullet strings"],
-  "growthAreas": ["bullet strings"],
-  "studyPriorities": ["ordered concrete next steps for MCAT prep"]
+ "reportTitle": "short title, e.g. Blueprint MCAT Diagnostic Score Report",
+ "totalScore": number or null (472-528 scaled total if clearly stated, else null),
+ "totalPercentile": "e.g. 17th percentile" or null,
+ "sections": [
+ {
+ "key": "chem_phys",
+ "label": "Human-readable section name",
+ "scaledScore": 118-132 or null,
+ "percentile": "e.g. 3rd percentile" or null,
+ "correct": number optional,
+ "total": number optional
+ }
+ ],
+ "subjectBreakdown": [
+ { "name": "Biochemistry", "questionCount": 16, "percentCorrect": 31.3 }
+ ],
+ "passageHighlights": [
+ { "section": "CARS", "label": "Passage 1", "correct": 4, "total": 5 }
+ ],
+ "coachSummary": "2-4 short paragraphs: overall performance, timing vs accuracy if mentioned, and tone supportive.",
+ "strengths": ["bullet strings"],
+ "growthAreas": ["bullet strings"],
+ "studyPriorities": ["ordered concrete next steps for MCAT prep"]
 }
 
 Rules:
@@ -110,10 +108,15 @@ ${text}
 
   let data: unknown
   try {
-    const slice = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '')
+    const slice = raw
+      .trim()
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
     data = JSON.parse(slice)
   } catch {
-    throw new Error('Could not parse AI response. Try again or use another PDF export.')
+    throw new Error(
+      'Could not parse AI response. Try again or use another PDF export.',
+    )
   }
 
   if (!data || typeof data !== 'object') {
@@ -179,9 +182,9 @@ ${text}
 
   const totalScore = asNum(o.totalScore)
   const totalOk =
-    totalScore !== null && totalScore >= 472 && totalScore <= 528 ?
-      totalScore
-    : null
+    totalScore !== null && totalScore >= 472 && totalScore <= 528
+      ? totalScore
+      : null
 
   const report: ImportedDiagnosticReport = {
     analyzedAt: new Date().toISOString(),

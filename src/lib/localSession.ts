@@ -41,9 +41,7 @@ export function reviewStorageKey(email: string): string {
   return scopedStorageKey(REVIEW_KEY, email)
 }
 
-export function apiAuthHeaders(
-  extra?: HeadersInit,
-): Record<string, string> {
+export function apiAuthHeaders(extra?: HeadersInit): Record<string, string> {
   const headers: Record<string, string> = {}
   if (extra) {
     const incoming = new Headers(extra)
