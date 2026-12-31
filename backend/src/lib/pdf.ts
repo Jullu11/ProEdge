@@ -1,5 +1,6 @@
 import pdfParse from 'pdf-parse'
 import { DiagnosticScores } from '../types'
+import { validateScores } from './scoreValidation'
 
 function extractNumber(text: string, patterns: RegExp[]): number | null {
   for (const pattern of patterns) {
@@ -76,8 +77,7 @@ export async function parseDiagnosticPdf(buffer: Buffer): Promise<DiagnosticScor
   ])
 
   const testDate = extractDate(text)
-
-  return {
+  const checked = validateScores({
     totalScore,
     carsScore,
     bioBiochemScore,
@@ -85,6 +85,32 @@ export async function parseDiagnosticPdf(buffer: Buffer): Promise<DiagnosticScor
     psychSocScore,
     percentile,
     testDate,
+  })
+
+  return {
+    totalScore: checked.errors.some((e) => e.code === 'total_range') ? null : checked.scores.totalScore,
+    carsScore: checked.errors.some((e) => e.code === 'section_range' && e.message.startsWith('CARS'))
+      ? null
+      : checked.scores.carsScore,
+    bioBiochemScore: checked.errors.some(
+      (e) => e.code === 'section_range' && e.message.startsWith('Bio/Biochem'),
+    )
+      ? null
+      : checked.scores.bioBiochemScore,
+    chemPhysScore: checked.errors.some(
+      (e) => e.code === 'section_range' && e.message.startsWith('Chem/Phys'),
+    )
+      ? null
+      : checked.scores.chemPhysScore,
+    psychSocScore: checked.errors.some(
+      (e) => e.code === 'section_range' && e.message.startsWith('Psych/Soc'),
+    )
+      ? null
+      : checked.scores.psychSocScore,
+    percentile: checked.errors.some((e) => e.code === 'percentile_range')
+      ? null
+      : checked.scores.percentile,
+    testDate: checked.scores.testDate,
     source: 'pdf_import',
     rawPdfText: text.substring(0, 5000),
   }

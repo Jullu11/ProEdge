@@ -116,7 +116,7 @@ MCAT SECTIONS (for reference):
 3. Biological and Biochemical Foundations (Bio/Biochem) — 118-132 points
 4. Psychological, Social, and Biological Foundations (Psych/Soc) — 118-132 points
 
-Generate a comprehensive ${weeksUntilExam}-week study plan. Respond ONLY with valid JSON matching this exact structure:
+Generate a compact ${weeksUntilExam}-week study plan. Respond ONLY with valid JSON matching this exact structure:
 {
   "totalWeeks": ${weeksUntilExam},
   "phaseBreakdown": [
@@ -153,15 +153,31 @@ Generate a comprehensive ${weeksUntilExam}-week study plan. Respond ONLY with va
 }
 
 Rules:
+- Include every week from 1 to ${weeksUntilExam} in "weeks"
 - Only include study days: ${studyDayNames}
 - Allocate max ${profile.hoursPerDay} hours/day
+- Use at most 2 tasks per study day and keep every topic, goal, and tip under 70 characters
+- Keep weeklyGoals to 2 short items
+- Do not put quotation marks inside string values
 - If Google Calendar availability is present, schedule around busy blocks and cap each date by its usable hours
-- Prefer task text that names a free window when calendar data is present, e.g. "6:30–8:00pm CARS passages"
+- Prefer task text that names a free window when calendar data is present, e.g. "6:30-8:00pm CARS passages"
 - Prioritize weak sections: ${profile.weakSections.join(', ')}
 - Use only the student's available resources: ${profile.resources.join(', ')}
 - CARS cannot be crammed — spread it throughout all weeks
 - Include full-length practice tests every 2-3 weeks in the schedule
 - Respond with ONLY the JSON object, no markdown, no explanation`
+}
+
+function parseStudyPlanJson(raw: string): StudyPlan {
+  const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
+  const start = cleaned.indexOf('{')
+  const end = cleaned.lastIndexOf('}')
+  const slice = start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned
+  const parsed = JSON.parse(slice) as StudyPlan
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.weeks)) {
+    throw new Error('Gemini returned an incomplete study plan')
+  }
+  return parsed
 }
 
 export async function generateStudyPlan(
@@ -172,17 +188,27 @@ export async function generateStudyPlan(
     model: GEMINI_MODEL,
     generationConfig: {
       responseMimeType: 'application/json',
-      temperature: 0.7,
-      maxOutputTokens: 8192,
+      temperature: 0.4,
+      maxOutputTokens: 16_384,
     },
   })
 
   const prompt = buildStudyPlanPrompt(profile, availability)
-  const result = await withGeminiRetry(() => model.generateContent(prompt))
-  const text = result.response.text()
-
-  const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim()
-  return JSON.parse(cleaned) as StudyPlan
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await withGeminiRetry(() => model.generateContent(prompt))
+      const text = result.response.text()
+      if (!text?.trim()) throw new Error('Empty reply from Gemini')
+      return parseStudyPlanJson(text)
+    } catch (err) {
+      lastError = err
+      if (!(err instanceof SyntaxError) && !(err instanceof Error && /incomplete study plan|Empty reply/i.test(err.message))) {
+        throw err
+      }
+    }
+  }
+  throw lastError
 }
 
 export async function generateStudyTip(
@@ -300,4 +326,86 @@ export async function generateChatReply(messages: ChatTurn[]): Promise<string> {
   const text = result.response.text()
   if (!text?.trim()) throw new Error('Empty reply from Gemini')
   return text.trim()
+}
+
+export type AnalyticsInsight = {
+  title: string
+  body: string
+}
+
+export type AnalyticsAction = {
+  title: string
+  detail: string
+  action: 'study_plan' | 'practice' | 'review'
+}
+
+export type AnalyticsInsightResult = {
+  insights: AnalyticsInsight[]
+  recommendedActions: AnalyticsAction[]
+}
+
+function parseInsightJson(raw: string): AnalyticsInsightResult {
+  const trimmed = raw.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim()
+  const parsed = JSON.parse(trimmed) as {
+    insights?: unknown
+    recommendedActions?: unknown
+  }
+  const insights = Array.isArray(parsed.insights)
+    ? parsed.insights
+        .map((row) => {
+          if (!row || typeof row !== 'object') return null
+          const rec = row as Record<string, unknown>
+          const title = typeof rec.title === 'string' ? rec.title.trim() : ''
+          const body = typeof rec.body === 'string' ? rec.body.trim() : ''
+          if (!title || !body) return null
+          return { title: title.slice(0, 160), body: body.slice(0, 800) }
+        })
+        .filter((row): row is AnalyticsInsight => row != null)
+        .slice(0, 6)
+    : []
+  const recommendedActions = Array.isArray(parsed.recommendedActions)
+    ? parsed.recommendedActions
+        .map((row) => {
+          if (!row || typeof row !== 'object') return null
+          const rec = row as Record<string, unknown>
+          const title = typeof rec.title === 'string' ? rec.title.trim() : ''
+          const detail = typeof rec.detail === 'string' ? rec.detail.trim() : ''
+          const action =
+            rec.action === 'study_plan' || rec.action === 'practice' || rec.action === 'review'
+              ? rec.action
+              : 'practice'
+          if (!title || !detail) return null
+          return { title: title.slice(0, 160), detail: detail.slice(0, 600), action }
+        })
+        .filter((row): row is AnalyticsAction => row != null)
+        .slice(0, 5)
+    : []
+  if (!insights.length) throw new Error('Gemini returned no usable insights')
+  return { insights, recommendedActions }
+}
+
+export async function generateAnalyticsInsights(
+  metrics: unknown,
+): Promise<AnalyticsInsightResult> {
+  const systemInstruction = [
+    'You are ProEdge analytics. Explain only the calculated metrics and confirmed student history in the JSON.',
+    'Never invent MCAT scores, accuracy, topics, or mistakes that are not present.',
+    'If a metric is null or a missing list item says data is absent, say the data is missing.',
+    'Do not fill blank section scores. Do not use demo or placeholder performance.',
+    'Return JSON only with keys insights (title, body) and recommendedActions (title, detail, action).',
+    'action must be one of study_plan, practice, review.',
+  ].join(' ')
+
+  const model = genAI.getGenerativeModel({
+    model: GEMINI_MODEL,
+    systemInstruction,
+  })
+  const result = await withGeminiRetry(() =>
+    model.generateContent(
+      `Calculated metrics and confirmed history:\n${JSON.stringify(metrics).slice(0, 24000)}`,
+    ),
+  )
+  const text = result.response.text()
+  if (!text?.trim()) throw new Error('Empty reply from Gemini')
+  return parseInsightJson(text)
 }

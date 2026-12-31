@@ -4,6 +4,7 @@ import { requireAuth, getUserId } from '../middleware/auth'
 import { query, execute } from '../lib/db'
 import { parseDiagnosticPdf } from '../lib/pdf'
 import { DiagnosticScores } from '../types'
+import { validateScores } from '../lib/scoreValidation'
 
 const router = Router()
 const upload = multer({
@@ -37,8 +38,16 @@ router.post(
 
       const userId = getUserId(req)
       const scores = await parseDiagnosticPdf(req.file.buffer)
+      const validation = validateScores(scores)
+      if (validation.errors.length) {
+        return res.status(400).json({
+          error: validation.errors[0].message,
+          errors: validation.errors,
+          scores: validation.scores,
+        })
+      }
 
-      await saveScores(userId, scores)
+      await saveScores(userId, { ...scores, ...validation.scores })
 
       return res.status(201).json({ scores })
     } catch (err) {
@@ -54,7 +63,7 @@ router.post('/scores', requireAuth, async (req: Request, res: Response) => {
     const userId = getUserId(req)
     const body = req.body as Partial<DiagnosticScores>
 
-    const scores: DiagnosticScores = {
+    const validation = validateScores({
       totalScore: body.totalScore ?? null,
       carsScore: body.carsScore ?? null,
       bioBiochemScore: body.bioBiochemScore ?? null,
@@ -62,6 +71,23 @@ router.post('/scores', requireAuth, async (req: Request, res: Response) => {
       psychSocScore: body.psychSocScore ?? null,
       percentile: body.percentile ?? null,
       testDate: body.testDate ?? new Date().toISOString().split('T')[0],
+    })
+    const rangeErrors = validation.errors.filter((e) => e.code !== 'section_sum')
+    if (rangeErrors.length) {
+      return res.status(400).json({
+        error: rangeErrors[0].message,
+        errors: rangeErrors,
+      })
+    }
+
+    const scores: DiagnosticScores = {
+      totalScore: validation.scores.totalScore,
+      carsScore: validation.scores.carsScore,
+      bioBiochemScore: validation.scores.bioBiochemScore,
+      chemPhysScore: validation.scores.chemPhysScore,
+      psychSocScore: validation.scores.psychSocScore,
+      percentile: validation.scores.percentile,
+      testDate: validation.scores.testDate,
       source: 'manual',
     }
 
