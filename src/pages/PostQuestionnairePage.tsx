@@ -42,7 +42,7 @@ function SoftPanel({
 }) {
   return (
     <section
-      className={`rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl md:p-7 ${className}`}
+      className={`rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl md:p-7 ${className}`}
     >
       {children}
     </section>
@@ -99,7 +99,7 @@ export function PostQuestionnairePage() {
       }
     } catch {
       setParseError(
-        "Could not read that PDF. It may be encrypted or image-only; try a text-based export from AAMC.",
+        'Could not read that PDF. It may be encrypted or image-only; try a text-based export from AAMC.',
       )
     } finally {
       setLoading(false)
@@ -144,20 +144,20 @@ export function PostQuestionnairePage() {
   return (
     <AppShell active="diagnostic">
       <div className="mx-auto flex max-w-2xl flex-col px-5 pb-28 pt-8 md:px-8 md:pb-16 md:pt-10">
-        <h1 className="onboarding-serif mb-3 text-[1.65rem] font-semibold leading-[1.2] text-[#2c2825] md:text-3xl">
+        <h1 className="onboarding-serif mb-3 text-[1.65rem] font-semibold leading-[1.2] pe-heading md:text-3xl">
           Score from your report
         </h1>
-        <p className="mb-8 max-w-xl text-[0.95rem] leading-relaxed text-[#6b5f56]">
+        <p className="mb-8 max-w-xl text-[0.95rem] leading-relaxed pe-muted">
           Import an official score report PDF and we&apos;ll pull your total
           score when possible. If import doesn&apos;t work, continue with a
           diagnostic or your questionnaire-based study plan.
         </p>
 
         <SoftPanel className="mb-6">
-          <p className="mb-1 text-sm font-semibold text-[#5a4f47]">
+          <p className="mb-1 text-sm font-semibold pe-text">
             Import PDF report
           </p>
-          <p className="mb-4 text-sm text-[#8a7b70]">
+          <p className="mb-4 text-sm pe-muted">
             AAMC PDFs with selectable text work best. Encrypted or scanned-only
             files may not parse.
           </p>
@@ -186,18 +186,18 @@ export function PostQuestionnairePage() {
             onDrop={onDropPdf}
             className={`flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition-colors ${
               dragOver
-                ? 'border-[#5f7f6a] bg-[#f0f5f1]/90'
-                : 'border-[#d4c8bc] bg-[#faf7f3]/50'
+                ? 'border-[#5f7f6a] bg-[var(--pe-chip-bg)]/90'
+                : 'border-[var(--pe-border)] bg-[var(--pe-panel-bg)]/50'
             }`}
           >
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#ebe3d9]/80 text-[#5f7f6a]">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--pe-panel-bg)] pe-accent">
               <ImportPdfIcon className="h-6 w-6" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-[#4a423c]">
+              <p className="text-sm font-semibold pe-text">
                 Import your score report
               </p>
-              <p className="mt-1 text-sm text-[#8a7b70]">
+              <p className="mt-1 text-sm pe-muted">
                 PDF from AAMC or your testing platform
               </p>
             </div>
@@ -209,20 +209,20 @@ export function PostQuestionnairePage() {
               }}
               disabled={loading}
               aria-label="Import PDF score report"
-              className="inline-flex items-center gap-2 rounded-full bg-[#2c2825] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1f1c1a] disabled:cursor-not-allowed disabled:opacity-60"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-3 text-sm shadow-sm"
             >
               <ImportPdfIcon className="h-[18px] w-[18px]" />
               {loading ? 'Reading PDF…' : 'Import PDF'}
             </button>
-            <p className="text-xs text-[#9a8b7e]">or drop a file here</p>
+            <p className="text-xs pe-subtle">or drop a file here</p>
             {pdfName ? (
-              <span className="max-w-full truncate text-sm font-medium text-[#5f7f6a]">
+              <span className="max-w-full truncate text-sm font-medium pe-accent">
                 {pdfName}
               </span>
             ) : null}
           </div>
           {extractedScore != null ? (
-            <p className="mt-4 rounded-2xl bg-[#f0f5f1] px-4 py-3 text-sm font-semibold text-[#2d3f32]">
+            <p className="mt-4 rounded-2xl bg-[var(--pe-chip-bg)] px-4 py-3 text-sm font-semibold pe-heading">
               Detected total score:{' '}
               <span className="onboarding-serif text-xl tabular-nums">
                 {extractedScore}
@@ -230,18 +230,19 @@ export function PostQuestionnairePage() {
             </p>
           ) : null}
           {parseError ? (
-            <p className="mt-4 text-sm leading-relaxed text-[#8a4a3a]">
+            <p className="mt-4 text-sm leading-relaxed text-[var(--pe-error-fg)]">
               {parseError}
             </p>
           ) : null}
         </SoftPanel>
 
         <SoftPanel className="mb-8">
-          <p className="mb-1 text-sm font-semibold text-[#5a4f47]">
+          <p className="mb-1 text-sm font-semibold pe-text">
             Baseline total (manual)
           </p>
-          <p className="mb-4 text-sm text-[#8a7b70]">
-            Use this if the PDF didn&apos;t parse or you already know your score.
+          <p className="mb-4 text-sm pe-muted">
+            Use this if the PDF didn&apos;t parse or you already know your
+            score.
           </p>
           <div className="flex flex-wrap items-end gap-4">
             <div>
@@ -257,38 +258,38 @@ export function PostQuestionnairePage() {
                 value={manualScore}
                 onChange={(e) => setManualScore(e.target.value)}
               />
-              <p className="mt-1 text-xs text-[#9a8b7e]">472–528</p>
+              <p className="mt-1 text-xs pe-subtle">472–528</p>
             </div>
             <button
               type="button"
               disabled={!manualValid}
               onClick={applyExtractedOrManual}
-              className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(95,127,106,0.45)] transition hover:bg-[#536b5d] disabled:cursor-not-allowed disabled:opacity-50"
+              className="pe-btn pe-btn-primary rounded-full px-5 py-2.5 text-sm"
             >
               Save &amp; open study plan
             </button>
           </div>
         </SoftPanel>
 
-        <div className="mb-3 text-sm font-semibold text-[#5a4f47]">
+        <div className="mb-3 text-sm font-semibold pe-text">
           Or continue without locking in a score yet
         </div>
-        <p className="mb-5 text-sm text-[#8a7b70]">
-          Take a diagnostic for a fresh baseline, or jump straight to the plan we
-          generate from your hours, exam date, and weak sections.
+        <p className="mb-5 text-sm pe-muted">
+          Take a diagnostic for a fresh baseline, or jump straight to the plan
+          we generate from your hours, exam date, and weak sections.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <button
             type="button"
             onClick={() => navigate('/diagnostic')}
-            className="rounded-full border-2 border-[#e8dfd4] bg-white/90 px-6 py-3 text-sm font-semibold text-[#4a423c] shadow-sm transition hover:border-[#d4c8bc]"
+            className="pe-btn pe-btn-secondary rounded-full px-6 py-3 text-sm shadow-sm"
           >
             Continue to diagnostic exam
           </button>
           <button
             type="button"
             onClick={() => navigate('/study-plan')}
-            className="rounded-full border-2 border-[#5f7f6a]/40 bg-[#f0f5f1] px-6 py-3 text-sm font-semibold text-[#2d3f32] shadow-sm transition hover:bg-[#e5ede7]"
+            className="pe-btn pe-btn-secondary rounded-full px-6 py-3 text-sm shadow-sm"
           >
             Open study plan (questionnaire)
           </button>
@@ -297,7 +298,7 @@ export function PostQuestionnairePage() {
         <button
           type="button"
           onClick={() => navigate('/dashboard')}
-          className="mt-10 self-start text-sm font-semibold text-[#9a8b7e] hover:text-[#6b5f56]"
+          className="mt-10 self-start text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
         >
           ← Dashboard
         </button>

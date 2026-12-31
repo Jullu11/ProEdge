@@ -85,11 +85,11 @@ export function DiagnosticTestPage() {
     <AppShell active="diagnostic">
       <div className="mx-auto max-w-3xl px-4 py-3 sm:px-8">
         <div className="flex items-center justify-end gap-4">
-          <span className="text-sm font-medium text-[#7a6e66]">
+          <span className="text-sm font-medium pe-muted">
             Question {index + 1} of {DIAGNOSTIC_TOTAL}
           </span>
         </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/40">
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--pe-card-bg)]">
           <div
             className="h-full rounded-full bg-[#5f7f6a] transition-[width] duration-300 ease-out"
             style={{ width: `${progressPct}%` }}
@@ -98,19 +98,19 @@ export function DiagnosticTestPage() {
       </div>
 
       <main className="mx-auto max-w-3xl px-4 py-6 pb-40 sm:px-8 sm:py-8 sm:pb-32">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] pe-subtle">
           Section {q.sectionNumber} of 4 · {q.sectionShort}
         </p>
-        <h1 className="onboarding-serif mt-2 text-2xl font-semibold leading-tight tracking-tight text-[#1a1816] sm:text-[1.65rem]">
+        <h1 className="onboarding-serif mt-2 text-2xl font-semibold leading-tight tracking-tight pe-heading sm:text-[1.65rem]">
           {q.sectionTitle}
         </h1>
-        <p className="mt-2 text-sm text-[#7a6e66]">
+        <p className="mt-2 text-sm pe-muted">
           Question {q.questionInSection} of {q.sectionQuestionCount} in this
           section
         </p>
 
-        <div className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-8">
-          <p className="text-[0.95rem] leading-relaxed text-[#3d3835] sm:text-base">
+        <div className="mt-8 rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-8">
+          <p className="text-[0.95rem] leading-relaxed pe-text sm:text-base">
             {q.prompt}
           </p>
           <div className="mt-6 flex flex-col gap-3">
@@ -122,26 +122,26 @@ export function DiagnosticTestPage() {
                   key={i}
                   className={`flex w-full items-start gap-2 rounded-xl border px-3 py-2 transition sm:gap-3 ${
                     isOn
-                      ? 'border-[#5f7f6a] bg-white/70 ring-1 ring-[#5f7f6a]/35'
-                      : 'border-white/40 bg-white/30 hover:bg-white/45'
+                      ? 'border-[#5f7f6a] bg-[var(--pe-card-bg-solid)] ring-1 ring-[#5f7f6a]/35'
+                      : 'border-[var(--pe-card-border)] bg-[var(--pe-card-bg)] hover:bg-[var(--pe-nav-bg)]'
                   } ${eliminated ? 'opacity-55' : ''}`}
                 >
                   <button
                     type="button"
                     onClick={() => setChoice(i)}
-                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug sm:gap-4"
+                    className="flex min-w-0 flex-1 items-start gap-3 px-1 py-1.5 text-left text-sm leading-snug pe-heading sm:gap-4"
                   >
                     <span
                       className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
                         isOn
-                          ? 'border-[#5f7f6a] bg-[#5f7f6a] text-white'
-                          : 'border-[#c9bfb4] bg-white/80 text-[#5c534c]'
+                          ? 'border-[#4f705c] bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                          : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
                       }`}
                     >
                       {(['A', 'B', 'C', 'D'] as const)[i]}
                     </span>
                     <span
-                      className={`pt-1 text-[#2c2825] ${eliminated ? 'line-through' : ''}`}
+                      className={`pt-1 pe-heading ${eliminated ? 'line-through' : ''}`}
                     >
                       {label}
                     </span>
@@ -163,12 +163,12 @@ export function DiagnosticTestPage() {
         </div>
       </main>
 
-      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl sm:bottom-0 sm:px-8">
+      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[var(--pe-card-border)] bg-[var(--pe-nav-bg)] px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] backdrop-blur-2xl sm:bottom-0 sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
           <button
             type="button"
             onClick={goBack}
-            className="py-2 text-sm font-semibold text-[#5c534c] hover:text-[#2c2825]"
+            className="py-2 text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
           >
             Back
           </button>
@@ -176,7 +176,7 @@ export function DiagnosticTestPage() {
             type="button"
             disabled={!canNext}
             onClick={goNext}
-            className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#536b5d] disabled:cursor-not-allowed disabled:opacity-45"
+            className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm shadow-sm"
           >
             {isLast ? 'View dashboard' : 'Next'}
           </button>

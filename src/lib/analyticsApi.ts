@@ -92,8 +92,16 @@ export type AnalyticsDashboard = {
     }>
     topics: TopicRow[]
     averageResponseTimeMs: number | null
-    repeatedMistakes: Array<{ category: string; topic: string | null; count: number }>
-    studyConsistency: { planned: number; completed: number; percent: number | null }
+    repeatedMistakes: Array<{
+      category: string
+      topic: string | null
+      count: number
+    }>
+    studyConsistency: {
+      planned: number
+      completed: number
+      percent: number | null
+    }
     confidenceAccuracy: {
       confidentCorrect: number
       confidentTotal: number
@@ -199,7 +207,9 @@ export async function generateAnalyticsInsights(): Promise<{
   return req('/analytics/insights', { method: 'POST', body: '{}' })
 }
 
-export async function refreshAnalyticsCycle(generateInsights = false): Promise<void> {
+export async function refreshAnalyticsCycle(
+  generateInsights = false,
+): Promise<void> {
   if (!isBackendApiEnabled()) return
   try {
     await req('/analytics/refresh', {

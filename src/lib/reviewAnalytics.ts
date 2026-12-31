@@ -1,8 +1,4 @@
-import type {
-  AttemptItem,
-  ReviewStore,
-  TopicMastery,
-} from '../types/review'
+import type { AttemptItem, ReviewStore, TopicMastery } from '../types/review'
 import { MASTERY_MIN_CONFIDENT_CORRECT } from '../types/review'
 import { latestItemsByQuestion } from './reviewAttempts'
 

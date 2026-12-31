@@ -52,7 +52,9 @@ export async function renderPdfPageImage(
 ): Promise<string> {
   const data = await file.arrayBuffer()
   const pdf = await loadPdf(data)
-  const page = await pdf.getPage(Math.min(Math.max(1, pageNumber), pdf.numPages))
+  const page = await pdf.getPage(
+    Math.min(Math.max(1, pageNumber), pdf.numPages),
+  )
   const viewport = page.getViewport({ scale })
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.floor(viewport.width))
@@ -223,9 +225,7 @@ export function parseMcatTotalScoreFromText(text: string): number | null {
     }
   }
 
-  const candidates = normalized.match(
-    /\b(47[2-9]|4[89]\d|5[01]\d|52[0-8])\b/g,
-  )
+  const candidates = normalized.match(/\b(47[2-9]|4[89]\d|5[01]\d|52[0-8])\b/g)
   if (candidates?.length) {
     const scores = candidates
       .map((s) => Number.parseInt(s, 10))

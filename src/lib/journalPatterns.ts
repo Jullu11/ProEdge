@@ -45,7 +45,10 @@ export function skippedStudyDatesFromCalendar(
   return [...out].sort()
 }
 
-function roughEntryDates(entries: AiJournalEntry[], withinDays: number): string[] {
+function roughEntryDates(
+  entries: AiJournalEntry[],
+  withinDays: number,
+): string[] {
   const recent = recentDates(withinDays)
   const set = new Set<string>()
   for (const e of entries) {
@@ -104,7 +107,9 @@ export function buildJournalPatternInsights(
         signalHits.set(id, (signalHits.get(id) ?? 0) + n)
       }
     }
-    const top = [...signalHits.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
+    const top = [...signalHits.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
     if (top.length > 0 && roughDays.length >= 2) {
       const names = top.map(([id]) => labelForSignalId(id)).join(' · ')
       insights.push(
@@ -162,6 +167,7 @@ export function buildJournalPatternInsights(
 }
 
 function daysApart(a: string, b: string) {
-  const t = new Date(`${a}T12:00:00`).getTime() - new Date(`${b}T12:00:00`).getTime()
+  const t =
+    new Date(`${a}T12:00:00`).getTime() - new Date(`${b}T12:00:00`).getTime()
   return Math.round(Math.abs(t) / 86_400_000)
 }

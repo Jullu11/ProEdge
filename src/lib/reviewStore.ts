@@ -149,9 +149,7 @@ export function setSessionMode(
     ...session,
     mode,
     items: session.items.map((item) =>
-      item.submittedAt
-        ? item
-        : { ...item, revealed: mode === 'standard' },
+      item.submittedAt ? item : { ...item, revealed: mode === 'standard' },
     ),
   }))
 }

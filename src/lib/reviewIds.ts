@@ -10,6 +10,9 @@ export function addDaysIso(fromIso: string, days: number): string {
   return d.toISOString()
 }
 
-export function isDue(dueAt: string, nowIso = new Date().toISOString()): boolean {
+export function isDue(
+  dueAt: string,
+  nowIso = new Date().toISOString(),
+): boolean {
   return dueAt <= nowIso
 }

@@ -51,6 +51,9 @@ export function averageResponseTimeMs(times: number[]): number | null {
   return Math.round(usable.reduce((a, b) => a + b, 0) / usable.length)
 }
 
-export function topicAccuracyPercent(correct: number, attempts: number): number | null {
+export function topicAccuracyPercent(
+  correct: number,
+  attempts: number,
+): number | null {
   return accuracyPercent(correct, attempts)
 }

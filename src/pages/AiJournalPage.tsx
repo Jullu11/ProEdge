@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { AppShell } from '../components/AppShell'
 import {
   BURNOUT_CATEGORY_LABELS,
   BURNOUT_SIGNALS,
@@ -46,7 +46,6 @@ function newId() {
 }
 
 export function AiJournalPage() {
-  const navigate = useNavigate()
   const { profile, setProfile } = useProfile()
   const {
     trackedBurnoutSignalIds,
@@ -99,69 +98,18 @@ export function AiJournalPage() {
 
   const addSignalFromSelect = (signalId: string) => {
     if (!signalId || trackedSet.has(signalId)) return
-    setProfile({ trackedBurnoutSignalIds: [...trackedBurnoutSignalIds, signalId] })
+    setProfile({
+      trackedBurnoutSignalIds: [...trackedBurnoutSignalIds, signalId],
+    })
   }
 
   return (
-    <div className="onboarding-shell min-h-dvh pb-24">
-      <header className="app-shell-header">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <Link to="/" className="app-shell-brand" aria-label="ProEdge home">
-            ProEdge
-          </Link>
-          <nav className="flex flex-wrap items-center justify-end gap-3 text-sm font-semibold text-[#5f7f6a]">
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="shell-nav-btn"
-            >
-              Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/calendar')}
-              className="shell-nav-btn"
-            >
-              Calendar
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/analytics')}
-              className="shell-nav-btn"
-            >
-              AI analytics
-            </button>
-            <span className="shell-nav-btn-active">AI journal</span>
-            <button
-              type="button"
-              onClick={() => navigate('/practice/cars')}
-              className="shell-nav-btn"
-            >
-              CARS practice
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/study-plan')}
-              className="shell-nav-btn"
-            >
-              Study plan
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/diagnostics/test')}
-              className="shell-nav-btn"
-            >
-              Retake diagnostic
-            </button>
-          </nav>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] dark:text-[#f5f2ed] sm:text-4xl">
-          AI journal
+    <AppShell active="journal">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
+          Journal
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] dark:text-[#c4bdb4] sm:text-base">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed pe-muted sm:text-base">
           Track burnout the way it actually shows up for you — physical, mental,
           behavioral, emotional. We never reduce this to a score. Check-ins ask
           about the signals you chose, not generic mood questions. Entries save
@@ -170,11 +118,11 @@ export function AiJournalPage() {
         </p>
 
         {(needsSetup || manageSignals) && (
-          <section className="mt-10 rounded-2xl border border-[#e8dfd4] bg-white/90 p-5 dark:border-[#454440] dark:bg-[#2c2b29]/96 sm:p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e] dark:text-[#c4bdb4]">
+          <section className="mt-10 rounded-2xl pe-card p-5 sm:p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
               {needsSetup ? 'Choose signals to track' : 'Manage signals'}
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#7a6e66] dark:text-[#b8b0a6]">
+            <p className="mt-2 text-sm leading-relaxed pe-muted">
               Pick what you recognize in yourself. Your journal will check in on
               these from day one. Use the dropdowns per category to add; remove
               with the × on each chip.
@@ -187,7 +135,7 @@ export function AiJournalPage() {
                 )
                 return (
                   <div key={cat}>
-                    <label className="text-xs font-bold uppercase tracking-wide text-[#7a6e66] dark:text-[#b8b0a6]">
+                    <label className="text-xs font-bold uppercase tracking-wide pe-muted">
                       {BURNOUT_CATEGORY_LABELS[cat]}
                     </label>
                     <select
@@ -219,16 +167,16 @@ export function AiJournalPage() {
                   key={s.id}
                   type="button"
                   onClick={() => toggleSignal(s.id)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#cfe5d6] bg-[#f4faf6] px-3 py-1.5 text-xs font-semibold text-[#1a3d2e] hover:bg-[#e8f2ec] dark:border-[#3d5244] dark:bg-[#243529]/50 dark:!text-[#d8ece0] dark:hover:bg-[#2d4a38]/55"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pe-chip-border)] bg-[var(--pe-chip-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--pe-chip-fg)] hover:bg-[var(--pe-hover-bg)]"
                 >
                   {s.label}
-                  <span className="text-[#5f7f6a] dark:!text-[#9bc4a8]" aria-hidden>
+                  <span className="pe-accent" aria-hidden>
                     ×
                   </span>
                 </button>
               ))}
               {trackedDefs.length === 0 ? (
-                <p className="text-sm text-[#9a8b7e] dark:text-[#a89e94]">
+                <p className="text-sm pe-subtle">
                   No signals yet — add at least one to start journaling.
                 </p>
               ) : null}
@@ -237,7 +185,7 @@ export function AiJournalPage() {
             {!needsSetup ? (
               <button
                 type="button"
-                className="mt-6 text-sm font-semibold text-[#5f7f6a] hover:text-[#2c2825] dark:!text-[#9bc4a8] dark:hover:!text-[#c8e6d0]"
+                className="mt-6 text-sm font-semibold pe-accent-text hover:text-[var(--pe-heading)]"
                 onClick={() => setManageSignals(false)}
               >
                 Done editing signals
@@ -248,30 +196,30 @@ export function AiJournalPage() {
 
         {!needsSetup && !flowMode ? (
           <>
-            <section className="mt-10 rounded-2xl border border-[#d4c4e8] bg-gradient-to-br from-[#f5f0ff] to-[#faf7f3] p-5 dark:border-[#4c3d6b]/50 dark:from-[#2a2438] dark:to-[#2c2b29] sm:p-6">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#6b5a8c] dark:text-[#c4b5e0]">
+            <section className="mt-10 rounded-2xl pe-card p-5 sm:p-6">
+              <p className="text-xs font-bold uppercase tracking-wide pe-accent">
                 Suggested for right now
               </p>
-              <p className="mt-2 text-base font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+              <p className="mt-2 text-base font-semibold pe-heading">
                 {MODE_LABELS[suggestion.mode].title}
               </p>
-              <p className="mt-1 text-sm leading-relaxed text-[#5c534c] dark:text-[#c4bdb4]">
+              <p className="mt-1 text-sm leading-relaxed pe-muted">
                 {suggestion.reason}
               </p>
               <button
                 type="button"
                 onClick={() => setFlowMode(suggestion.mode)}
-                className="journal-btn-on-dark mt-4 rounded-xl bg-[#5f7f6a] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(95,127,106,0.5)] hover:bg-[#536b5d]"
+                className="pe-btn pe-btn-primary journal-btn-on-dark mt-4 rounded-xl px-4 py-2.5 text-sm"
               >
                 Start with this mode
               </button>
             </section>
 
             <section className="mt-8">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e] dark:text-[#c4bdb4]">
+              <h2 className="text-sm font-semibold uppercase tracking-wide pe-subtle">
                 All modes
               </h2>
-              <p className="mt-1 text-xs text-[#7a6e66] dark:text-[#b8b0a6]">
+              <p className="mt-1 text-xs pe-muted">
                 Use what fits — you don’t need all three every week.
               </p>
               <ul className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -286,15 +234,15 @@ export function AiJournalPage() {
                     <button
                       type="button"
                       onClick={() => setFlowMode(m)}
-                      className="group flex h-full w-full cursor-pointer flex-col rounded-2xl border border-[#ebe5dc] bg-white/95 p-4 text-left transition hover:border-[#5f7f6a]/50 hover:shadow-md dark:border-[#454440] dark:bg-[#2c2b29]/96 dark:hover:border-[#5f7f6a]/45 dark:hover:shadow-[0_8px_28px_-12px_rgba(0,0,0,0.45)]"
+                      className="group flex h-full w-full cursor-pointer flex-col rounded-2xl pe-card p-4 text-left transition hover:border-[var(--pe-accent)]"
                     >
-                      <span className="font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+                      <span className="font-semibold pe-heading">
                         {MODE_LABELS[m].title}
                       </span>
-                      <span className="mt-2 flex-1 text-xs leading-relaxed text-[#7a6e66] dark:text-[#b8b0a6]">
+                      <span className="mt-2 flex-1 text-xs leading-relaxed pe-muted">
                         {MODE_LABELS[m].blurb}
                       </span>
-                      <span className="mt-3 text-xs font-bold text-[#5f7f6a] group-hover:text-[#2c2825] dark:text-[#9bc4a8] dark:group-hover:text-[#c8e6d0]">
+                      <span className="mt-3 text-xs font-bold pe-accent-text group-hover:text-[var(--pe-heading)]">
                         Open →
                       </span>
                     </button>
@@ -306,7 +254,7 @@ export function AiJournalPage() {
             <button
               type="button"
               onClick={() => setManageSignals(true)}
-              className="mt-8 text-sm font-semibold text-[#5f7f6a] underline-offset-2 hover:text-[#2c2825] hover:underline dark:!text-[#9bc4a8] dark:hover:!text-[#c8e6d0]"
+              className="mt-8 text-sm font-semibold pe-accent-text underline-offset-2 hover:text-[var(--pe-heading)] hover:underline"
             >
               Manage my signals
             </button>
@@ -327,11 +275,11 @@ export function AiJournalPage() {
           />
         ) : null}
 
-        <section className="mt-14 border-t border-[#ebe5dc] pt-10 dark:border-[#454440]">
-          <h2 className="onboarding-serif text-xl font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+        <section className="mt-14 border-t border-[var(--pe-border)] pt-10">
+          <h2 className="onboarding-serif text-xl font-semibold pe-heading">
             Pattern notes
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[#7a6e66] dark:text-[#c4bdb4]">
+          <p className="mt-2 text-sm leading-relaxed pe-muted">
             No burnout index — only notes from your journal text, signal tags,
             rough days, skipped tasks on the calendar, and how they line up in
             time. These lines are rule-based on your device today; an LLM over
@@ -342,7 +290,7 @@ export function AiJournalPage() {
             {patternLines.map((line, i) => (
               <li
                 key={i}
-                className="rounded-xl border border-[#e8dfd4] bg-[#faf9f7] p-4 text-sm leading-relaxed text-[#3d3835] dark:border-[#454440] dark:bg-[#2c2b29]/96 dark:text-[#e8e6e1]"
+                className="rounded-xl border border-[var(--pe-border)] bg-[var(--pe-panel-bg)] p-4 text-sm leading-relaxed pe-text"
               >
                 {line}
               </li>
@@ -350,7 +298,7 @@ export function AiJournalPage() {
           </ul>
         </section>
       </div>
-    </div>
+    </AppShell>
   )
 }
 
@@ -394,8 +342,7 @@ function JournalEntryForm({
     }
     if (mode === 'weekly-reflection') {
       return (
-        activeIds.length > 0 ||
-        (responses.weeklyShift ?? '').trim().length > 0
+        activeIds.length > 0 || (responses.weeklyShift ?? '').trim().length > 0
       )
     }
     return true
@@ -408,8 +355,7 @@ function JournalEntryForm({
       id: newId(),
       createdAt: new Date().toISOString(),
       mode,
-      activeSignalIds:
-        mode === 'brain-dump' ? fromDump : [...activeIds],
+      activeSignalIds: mode === 'brain-dump' ? fromDump : [...activeIds],
       responses: { ...responses },
       freeText: freeText.trim() || undefined,
       dayQuality,
@@ -422,20 +368,20 @@ function JournalEntryForm({
   const activeDefs = trackedDefs.filter((s) => activeIds.includes(s.id))
 
   return (
-    <section className="mt-10 rounded-2xl border border-[#5f7f6a]/30 bg-white/95 p-5 shadow-lg dark:border-[#454440] dark:bg-[#2c2b29]/96 dark:shadow-[0_12px_40px_-16px_rgba(0,0,0,0.45)] sm:p-7">
+    <section className="mt-10 rounded-2xl pe-card p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[#5f7f6a] dark:text-[#9bc4a8]">
+          <p className="text-xs font-bold uppercase tracking-wide pe-accent">
             New entry
           </p>
-          <h2 className="onboarding-serif mt-1 text-2xl font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+          <h2 className="onboarding-serif mt-1 text-2xl font-semibold pe-heading">
             {MODE_LABELS[mode].title}
           </h2>
         </div>
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold text-[#6b5e54] hover:bg-[#f5f0eb] dark:!text-[#c4bdb4] dark:hover:bg-[#383633]"
+          className="rounded-lg px-3 py-1.5 text-sm font-semibold pe-muted hover:bg-[var(--pe-panel-bg)]"
         >
           Back
         </button>
@@ -443,10 +389,10 @@ function JournalEntryForm({
 
       {mode === 'brain-dump' && trackedDefs.length > 0 ? (
         <div className="mt-6">
-          <p className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+          <p className="text-sm font-semibold pe-heading">
             Your tracked signals
           </p>
-          <p className="mt-1 text-xs leading-relaxed text-[#7a6e66] dark:text-[#b8b0a6]">
+          <p className="mt-1 text-xs leading-relaxed pe-muted">
             Questions are tied to what you chose — not a generic mood check.
             Answer only lines that fit; even one word helps your history.
           </p>
@@ -455,10 +401,7 @@ function JournalEntryForm({
               const key = `bd-${s.id}`
               return (
                 <li key={s.id}>
-                  <label
-                    htmlFor={key}
-                    className="text-sm font-medium text-[#3d3835] dark:text-[#eae8e4]"
-                  >
+                  <label htmlFor={key} className="text-sm font-medium pe-text">
                     {s.label}
                   </label>
                   <textarea
@@ -480,12 +423,12 @@ function JournalEntryForm({
 
       {mode !== 'brain-dump' && trackedDefs.length > 0 ? (
         <div className="mt-6">
-          <p className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+          <p className="text-sm font-semibold pe-heading">
             {mode === 'weekly-reflection'
               ? 'Which signals showed up at least once this week?'
               : 'Which signals showed up during or after this session?'}
           </p>
-          <p className="mt-1 text-xs text-[#7a6e66] dark:text-[#b8b0a6]">
+          <p className="mt-1 text-xs pe-muted">
             {mode === 'session-debrief'
               ? 'Pick at least one — follow-ups appear for what you check.'
               : 'Check any that applied; add detail below.'}
@@ -493,14 +436,14 @@ function JournalEntryForm({
           <ul className="mt-3 space-y-2">
             {trackedDefs.map((s) => (
               <li key={s.id}>
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#ebe5dc] bg-[#faf9f7] p-3 text-sm hover:bg-[#f5f0eb] dark:border-[#454440] dark:bg-[#383633]/70 dark:hover:bg-[#454440]/55">
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--pe-border)] bg-[var(--pe-panel-bg)] p-3 text-sm hover:bg-[var(--pe-hover-bg)]">
                   <input
                     type="checkbox"
                     checked={activeIds.includes(s.id)}
                     onChange={() => toggleActive(s.id)}
-                    className="mt-1 h-4 w-4 rounded border-[#c4b8a8] text-[#5f7f6a] dark:border-[#6b6560]"
+                    className="mt-1 h-4 w-4 rounded border-[var(--pe-border)] pe-accent"
                   />
-                  <span className="text-[#3d3835] dark:text-[#eae8e4]">{s.label}</span>
+                  <span className="pe-text">{s.label}</span>
                 </label>
               </li>
             ))}
@@ -512,7 +455,7 @@ function JournalEntryForm({
         <div className="mt-8">
           <label
             htmlFor="journal-dump"
-            className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]"
+            className="text-sm font-semibold pe-heading"
           >
             {trackedDefs.length > 0
               ? 'Anything else on your mind? (optional)'
@@ -527,7 +470,7 @@ function JournalEntryForm({
             className="onboarding-input mt-2 min-h-[8rem] resize-y text-sm"
           />
           {trackedDefs.length > 0 ? (
-            <p className="mt-2 text-xs text-[#9a8b7e] dark:text-[#a89e94]">
+            <p className="mt-2 text-xs pe-subtle">
               Save needs at least one signal line above or something here.
             </p>
           ) : null}
@@ -536,7 +479,7 @@ function JournalEntryForm({
 
       {mode === 'session-debrief' && activeDefs.length > 0 ? (
         <div className="mt-8 space-y-5">
-          <p className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+          <p className="text-sm font-semibold pe-heading">
             Quick follow-ups for what you checked
           </p>
           {activeDefs.map((s) => {
@@ -545,11 +488,11 @@ function JournalEntryForm({
               <div key={s.id}>
                 <label
                   htmlFor={key}
-                  className="text-xs font-semibold uppercase tracking-wide text-[#7a6e66]"
+                  className="text-xs font-semibold uppercase tracking-wide pe-muted"
                 >
                   {s.label}
                 </label>
-                <p className="mt-1 text-sm text-[#5c534c]">{s.debriefFollowUp}</p>
+                <p className="mt-1 text-sm pe-muted">{s.debriefFollowUp}</p>
                 <textarea
                   id={key}
                   rows={3}
@@ -569,14 +512,14 @@ function JournalEntryForm({
         <div className="mt-8 space-y-5">
           {activeDefs.length > 0 ? (
             <div>
-              <p className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
+              <p className="text-sm font-semibold pe-heading">
                 One line per signal you care about this week
               </p>
               {activeDefs.map((s) => {
                 const key = `wk-${s.id}`
                 return (
                   <div key={s.id} className="mt-4">
-                    <label htmlFor={key} className="text-xs text-[#7a6e66] dark:text-[#b8b0a6]">
+                    <label htmlFor={key} className="text-xs pe-muted">
                       {s.label}
                       {s.weeklyAngle ? ` — ${s.weeklyAngle}` : ''}
                     </label>
@@ -597,7 +540,7 @@ function JournalEntryForm({
           <div>
             <label
               htmlFor="weekly-shift"
-              className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]"
+              className="text-sm font-semibold pe-heading"
             >
               What felt different compared to last week?
             </label>
@@ -618,7 +561,7 @@ function JournalEntryForm({
         <div className="mt-6">
           <label
             htmlFor="debrief-extra"
-            className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]"
+            className="text-sm font-semibold pe-heading"
           >
             Anything else about the session? (optional)
           </label>
@@ -632,11 +575,9 @@ function JournalEntryForm({
         </div>
       ) : null}
 
-      <div className="mt-10 border-t border-[#ebe5dc] pt-8 dark:border-[#454440]">
-        <p className="text-sm font-semibold text-[#2c2825] dark:text-[#f5f2ed]">
-          Overall day tag
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-[#7a6e66] dark:text-[#b8b0a6]">
+      <div className="mt-10 border-t border-[var(--pe-border)] pt-8">
+        <p className="text-sm font-semibold pe-heading">Overall day tag</p>
+        <p className="mt-1 text-xs leading-relaxed pe-muted">
           For your timeline only — the prompts above are about your specific
           signals.
         </p>
@@ -648,8 +589,8 @@ function JournalEntryForm({
               onClick={() => setDayQuality(q)}
               className={`rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${
                 dayQuality === q
-                  ? 'journal-btn-on-dark bg-[#2c2825] text-white'
-                  : 'border border-[#e8dfd4] bg-[#faf7f3] text-[#5c534c] hover:border-[#b8a99a] dark:border-[#454440] dark:bg-[#383633] dark:!text-[#d8d4ce] dark:hover:border-[#5c5a56]'
+                  ? 'pe-btn pe-btn-primary journal-btn-on-dark'
+                  : 'pe-chip rounded-full px-4 py-2 text-sm font-semibold capitalize hover:border-[var(--pe-accent)]'
               }`}
             >
               {q}
@@ -658,36 +599,36 @@ function JournalEntryForm({
         </div>
       </div>
 
-      <div className="mt-8 space-y-3 rounded-xl border border-[#ebe5dc] bg-[#faf9f7] p-4">
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-[#3d3835]">
+      <div className="mt-8 space-y-3 rounded-xl border border-[var(--pe-border)] bg-[var(--pe-panel-bg)] p-4">
+        <label className="flex cursor-pointer items-center gap-3 text-sm pe-text">
           <input
             type="checkbox"
             checked={skippedStudy}
             onChange={(e) => setSkippedStudy(e.target.checked)}
-            className="h-4 w-4 rounded border-[#c4b8a8] text-[#5f7f6a]"
+            className="h-4 w-4 rounded border-[var(--pe-border)] pe-accent"
           />
           I skipped study I meant to do today
         </label>
-        <label className="flex cursor-pointer items-center gap-3 text-sm text-[#3d3835]">
+        <label className="flex cursor-pointer items-center gap-3 text-sm pe-text">
           <input
             type="checkbox"
             checked={feltTerrible}
             onChange={(e) => setFeltTerrible(e.target.checked)}
-            className="h-4 w-4 rounded border-[#c4b8a8] text-[#5f7f6a]"
+            className="h-4 w-4 rounded border-[var(--pe-border)] pe-accent"
           />
           I felt terrible today (for timeline patterning)
         </label>
       </div>
 
       {mode === 'session-debrief' && activeIds.length === 0 ? (
-        <p className="mt-4 text-sm text-[#b45309] dark:text-[#fdba74]" role="status">
+        <p className="mt-4 text-sm text-[var(--pe-warning-fg)]" role="status">
           Choose at least one signal above to save this debrief.
         </p>
       ) : null}
       {mode === 'weekly-reflection' &&
       activeIds.length === 0 &&
       !(responses.weeklyShift ?? '').trim() ? (
-        <p className="mt-4 text-sm text-[#b45309] dark:text-[#fdba74]" role="status">
+        <p className="mt-4 text-sm text-[var(--pe-warning-fg)]" role="status">
           Check a signal or write what felt different vs. last week to save.
         </p>
       ) : null}
@@ -696,7 +637,7 @@ function JournalEntryForm({
         type="button"
         disabled={!canSave()}
         onClick={handleSave}
-        className="journal-btn-on-dark mt-8 w-full rounded-xl bg-[#2c2825] py-3 text-sm font-semibold text-white hover:bg-[#1f1c1a] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto sm:px-10"
+        className="pe-btn pe-btn-primary journal-btn-on-dark mt-8 w-full rounded-xl py-3 text-sm sm:w-auto sm:px-10"
       >
         Save entry
       </button>

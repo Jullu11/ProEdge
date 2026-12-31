@@ -76,9 +76,9 @@ export function ReviewTutorPanel({
   }
 
   return (
-    <section className="mt-5 rounded-2xl border border-[#e8dfd4] bg-[#faf7f3] p-4">
+    <section className="mt-5 rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-panel-bg)] p-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-[#2c2825]">AI review tutor</h2>
+        <h2 className="text-sm font-semibold pe-heading">AI review tutor</h2>
         <button
           type="button"
           onClick={() => {
@@ -91,35 +91,38 @@ export function ReviewTutorPanel({
               )
             }
           }}
-          className="text-xs font-semibold text-[#5f7f6a] hover:underline"
+          className="text-xs font-semibold pe-accent-text hover:underline"
         >
           {open ? 'Hide tutor' : 'Open tutor'}
         </button>
       </div>
       {open ? (
         <div className="mt-3 space-y-3">
-          <p className="text-xs leading-relaxed text-[#7a6e66]">
+          <p className="text-xs leading-relaxed pe-muted">
             Uses this ProEdge item and your own notes only. It will ask for
             reasoning before teaching.
           </p>
-          <div className="max-h-56 space-y-2 overflow-y-auto" aria-live="polite">
+          <div
+            className="max-h-56 space-y-2 overflow-y-auto"
+            aria-live="polite"
+          >
             {turns.map((turn, i) => (
               <p
                 key={`${turn.role}-${i}`}
                 className={`rounded-xl px-3 py-2 text-sm leading-relaxed ${
                   turn.role === 'user'
-                    ? 'bg-[#5f7f6a] text-white'
-                    : 'bg-white text-[#3d3835]'
+                    ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                    : 'bg-[var(--pe-card-bg-solid)] pe-text'
                 }`}
               >
                 {turn.content}
               </p>
             ))}
             {loading ? (
-              <p className="text-xs italic text-[#9a8b7e]">Tutor is thinking…</p>
+              <p className="text-xs italic pe-subtle">Tutor is thinking…</p>
             ) : null}
             {error ? (
-              <p className="text-xs text-[#b91c1c]" role="alert">
+              <p className="text-xs text-[var(--pe-error-fg)]" role="alert">
                 {error}
               </p>
             ) : null}
@@ -132,7 +135,7 @@ export function ReviewTutorPanel({
               id="review-tutor-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-[#e8dfd4] bg-white px-3 py-2 text-sm"
+              className="min-w-0 flex-1 rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
               placeholder="Explain your reasoning…"
             />
             <button
@@ -143,7 +146,7 @@ export function ReviewTutorPanel({
                 setInput('')
                 void ask(text)
               }}
-              className="rounded-full bg-[#5f7f6a] px-4 py-2 text-xs font-semibold text-white disabled:opacity-45"
+              className="pe-btn pe-btn-primary rounded-full px-4 py-2 text-xs"
             >
               Send
             </button>

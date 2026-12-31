@@ -220,7 +220,10 @@ export function buildScheduleAvailability(
   }
 }
 
-export function datesInRange(startIso: string, endIsoExclusive: string): string[] {
+export function datesInRange(
+  startIso: string,
+  endIsoExclusive: string,
+): string[] {
   const out: string[] = []
   let cursor = startIso
   while (cursor < endIsoExclusive) {
@@ -242,7 +245,10 @@ export function upcomingDates(numDays: number, from = new Date()): string[] {
   return dates
 }
 
-export function monthDateRange(year: number, month: number): {
+export function monthDateRange(
+  year: number,
+  month: number,
+): {
   timeMin: string
   timeMax: string
   dates: string[]
@@ -286,7 +292,9 @@ export function formatDayAvailabilityLine(day: DayAvailability): string {
   return `${day.date}: ${day.usableHours}h usable / ${day.freeHours}h free. Busy: ${busy}. Free: ${free}. ${action}.`
 }
 
-export function availabilityPrompt(availability: ScheduleAvailability | null): string {
+export function availabilityPrompt(
+  availability: ScheduleAvailability | null,
+): string {
   if (!availability?.connected || availability.days.length === 0) {
     return 'Google Calendar is not connected. Use the questionnaire study days and hoursPerDay only.'
   }
@@ -343,7 +351,8 @@ export function parseGoogleEvent(raw: unknown): GoogleCalendarEvent | null {
     start,
     end,
     allDay,
-    busy: transparency !== 'transparent' && status !== 'cancelled' && !selfDeclined,
+    busy:
+      transparency !== 'transparent' && status !== 'cancelled' && !selfDeclined,
   }
 }
 

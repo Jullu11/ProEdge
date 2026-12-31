@@ -68,16 +68,14 @@ describe('official score history', () => {
 
   it('filters by source and date without mixing incompatible scores', () => {
     const points = [uploaded, manual, diagnostic, mini]
-    expect(filterScoreTrend(points, 'all').map((point) => point.source)).toEqual([
-      'analytics_pdf',
-      'manual',
-      'pdf_import',
-    ])
+    expect(
+      filterScoreTrend(points, 'all').map((point) => point.source),
+    ).toEqual(['analytics_pdf', 'manual', 'pdf_import'])
     expect(filterScoreTrend(points, 'manual')).toEqual([manual])
     expect(filterScoreTrend(points, 'pdf_import')).toEqual([diagnostic])
-    expect(filterScoreTrend(points, 'analytics_pdf', '2026-12-01', '2026-12-31')).toEqual([
-      uploaded,
-    ])
+    expect(
+      filterScoreTrend(points, 'analytics_pdf', '2026-12-01', '2026-12-31'),
+    ).toEqual([uploaded])
   })
 
   it('labels exam names from the stored source', () => {

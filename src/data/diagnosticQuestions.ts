@@ -144,12 +144,7 @@ export const DIAGNOSTIC_QUESTIONS: DiagnosticQuestion[] = [
     sectionQuestionCount: 3,
     prompt:
       'Which enzyme class typically catalyzes the hydrolysis of peptide bonds?',
-    choices: [
-      'Kinases',
-      'Proteases',
-      'Isomerases',
-      'Ligases',
-    ],
+    choices: ['Kinases', 'Proteases', 'Isomerases', 'Ligases'],
     correctIndex: 1,
     explanation:
       'Peptide-bond hydrolysis is cleaving the amide linkage between amino acids; proteases (peptidases) specialize in that reaction.',

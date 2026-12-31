@@ -25,7 +25,10 @@ function latestReviewCorrect(
   return latest?.isCorrect ?? null
 }
 
-function cardFor(store: ReviewStore, sourceQuestionId: string): SrsCard | undefined {
+function cardFor(
+  store: ReviewStore,
+  sourceQuestionId: string,
+): SrsCard | undefined {
   return store.srsCards.find((c) => c.sourceQuestionId === sourceQuestionId)
 }
 
@@ -36,7 +39,8 @@ export function itemMatchesFilters(
   nowIso = new Date().toISOString(),
 ): boolean {
   if (filters.originalCorrectness === 'correct' && !item.isCorrect) return false
-  if (filters.originalCorrectness === 'incorrect' && item.isCorrect) return false
+  if (filters.originalCorrectness === 'incorrect' && item.isCorrect)
+    return false
   if (filters.flaggedOnly && !item.flagged) return false
   if (
     filters.lowConfidenceOnly &&
@@ -54,9 +58,12 @@ export function itemMatchesFilters(
   if (filters.topic !== 'any' && item.topic !== filters.topic) return false
 
   const reviewCorrect = latestReviewCorrect(store, item.sourceQuestionId)
-  if (filters.reviewPerformance === 'never' && reviewCorrect !== null) return false
-  if (filters.reviewPerformance === 'missed' && reviewCorrect !== false) return false
-  if (filters.reviewPerformance === 'correct' && reviewCorrect !== true) return false
+  if (filters.reviewPerformance === 'never' && reviewCorrect !== null)
+    return false
+  if (filters.reviewPerformance === 'missed' && reviewCorrect !== false)
+    return false
+  if (filters.reviewPerformance === 'correct' && reviewCorrect !== true)
+    return false
 
   if (filters.dueOnly) {
     const card = cardFor(store, item.sourceQuestionId)

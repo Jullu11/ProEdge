@@ -21,14 +21,14 @@ export function ReviewAnalyticsPage() {
         <button
           type="button"
           onClick={() => navigate('/review')}
-          className="text-sm font-semibold text-[#5f7f6a]"
+          className="text-sm font-semibold pe-accent-text"
         >
           ← Review hub
         </button>
-        <h1 className="onboarding-serif mt-3 text-3xl font-semibold text-[#1a1816]">
+        <h1 className="onboarding-serif mt-3 text-3xl font-semibold pe-heading">
           Review analytics
         </h1>
-        <p className="mt-2 text-sm text-[#5c534c]">
+        <p className="mt-2 text-sm pe-muted">
           Topic mastery requires at least three independent confident correct
           reviews across more than one session. A single original correct answer
           is not mastery.
@@ -55,7 +55,9 @@ export function ReviewAnalyticsPage() {
           />
           <Metric
             label="Retention"
-            value={analytics.retention == null ? '—' : `${analytics.retention}%`}
+            value={
+              analytics.retention == null ? '—' : `${analytics.retention}%`
+            }
             detail="Originally missed, later correct"
           />
           <Metric
@@ -78,7 +80,9 @@ export function ReviewAnalyticsPage() {
           <Metric
             label="Guessed reviews"
             value={
-              analytics.guessedShare == null ? '—' : `${analytics.guessedShare}%`
+              analytics.guessedShare == null
+                ? '—'
+                : `${analytics.guessedShare}%`
             }
             detail="Share of reviews marked guessed"
           />
@@ -94,8 +98,8 @@ export function ReviewAnalyticsPage() {
           />
         </div>
 
-        <section className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl">
-          <h2 className="text-sm font-semibold text-[#2c2825]">
+        <section className="mt-8 rounded-2xl pe-card p-5 backdrop-blur-xl">
+          <h2 className="text-sm font-semibold pe-heading">
             Recurring mistakes
           </h2>
           {analytics.recurringMistakes.length ? (
@@ -111,45 +115,44 @@ export function ReviewAnalyticsPage() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-[#7a6e66]">
-              No error-log entries yet.
-            </p>
+            <p className="mt-3 text-sm pe-muted">No error-log entries yet.</p>
           )}
         </section>
 
-        <section className="mt-6 rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl">
-          <h2 className="text-sm font-semibold text-[#2c2825]">Topic mastery</h2>
+        <section className="mt-6 rounded-2xl pe-card p-5 backdrop-blur-xl">
+          <h2 className="text-sm font-semibold pe-heading">Topic mastery</h2>
           {analytics.topicMastery.length ? (
             <ul className="mt-3 space-y-3">
               {analytics.topicMastery.map((row) => (
                 <li
                   key={row.topic}
-                  className="rounded-xl border border-[#e8dfd4] bg-white/80 p-3 text-sm"
+                  className="rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] p-3 text-sm"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-[#2c2825]">
+                    <span className="font-semibold pe-heading">
                       {row.topic}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-bold ${
                         row.mastered
-                          ? 'bg-[#dcfce7] text-[#166534]'
-                          : 'bg-[#f5f0eb] text-[#7a6e66]'
+                          ? 'bg-[var(--pe-success-bg)] text-[var(--pe-success-fg)]'
+                          : 'bg-[var(--pe-panel-bg)] pe-muted'
                       }`}
                     >
                       {row.mastered ? 'Mastered' : 'In progress'}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-[#7a6e66]">
+                  <p className="mt-1 text-xs pe-muted">
                     Original {row.originalCorrect}/{row.originalTotal} ·
                     independent confident corrects{' '}
-                    {row.independentConfidentCorrect} · sessions {row.sessionCount}
+                    {row.independentConfidentCorrect} · sessions{' '}
+                    {row.sessionCount}
                   </p>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-[#7a6e66]">
+            <p className="mt-3 text-sm pe-muted">
               Complete a quiz to see topic mastery.
             </p>
           )}
@@ -169,14 +172,14 @@ function Metric({
   detail: string
 }) {
   return (
-    <div className="rounded-2xl border border-white/40 bg-white/25 p-4 backdrop-blur-xl">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[#9a8b7e]">
+    <div className="rounded-2xl pe-card p-4 backdrop-blur-xl">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-wide pe-subtle">
         {label}
       </p>
-      <p className="onboarding-serif mt-1 text-2xl font-semibold text-[#1a1816]">
+      <p className="onboarding-serif mt-1 text-2xl font-semibold pe-heading">
         {value}
       </p>
-      <p className="mt-1 text-xs text-[#7a6e66]">{detail}</p>
+      <p className="mt-1 text-xs pe-muted">{detail}</p>
     </div>
   )
 }

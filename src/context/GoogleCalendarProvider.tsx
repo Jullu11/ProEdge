@@ -40,7 +40,8 @@ function defaultRange(): { timeMin: string; timeMax: string } {
 export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const userEmail = user?.email ?? null
-  const [status, setStatus] = useState<GoogleCalendarConnectionStatus>(defaultStatus)
+  const [status, setStatus] =
+    useState<GoogleCalendarConnectionStatus>(defaultStatus)
   const [events, setEvents] = useState<GoogleCalendarEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +65,10 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     setStatus(defaultStatus)
     setEvents(userEmail ? loadCachedGoogleEvents() : [])
 
-    if (!userEmail || currentCalendarUserEmail() !== userEmail.trim().toLowerCase()) {
+    if (
+      !userEmail ||
+      currentCalendarUserEmail() !== userEmail.trim().toLowerCase()
+    ) {
       setLoading(false)
       return
     }
@@ -82,7 +86,11 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if (!cancelled) {
           setEvents([])
-          setError(err instanceof Error ? err.message : 'Could not load Google Calendar')
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Could not load Google Calendar',
+          )
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -140,7 +148,9 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
           await connect()
         } catch (err) {
           const message =
-            err instanceof Error ? err.message : 'Could not connect Google Calendar'
+            err instanceof Error
+              ? err.message
+              : 'Could not connect Google Calendar'
           setError(message)
           throw err
         }

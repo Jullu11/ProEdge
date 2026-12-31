@@ -83,14 +83,24 @@ describe('Smart Review core rules', () => {
   it('classifies lucky guesses and knowledge gaps', () => {
     expect(classifyUnderstanding(true, 'guessed')).toBe('lucky_guess')
     expect(classifyUnderstanding(true, 'confident')).toBe('genuine')
-    expect(classifyUnderstanding(false, 'confident')).toBe('incorrect_reasoning')
+    expect(classifyUnderstanding(false, 'confident')).toBe(
+      'incorrect_reasoning',
+    )
     expect(classifyUnderstanding(false, 'unsure')).toBe('knowledge_gap')
   })
 
   it('seeds SRS at 1/3/7 days and resets after a miss', () => {
-    expect(seedSrsCard('q', false, 'guessed', '2026-01-01T00:00:00.000Z').intervalDays).toBe(1)
-    expect(seedSrsCard('q', true, 'unsure', '2026-01-01T00:00:00.000Z').intervalDays).toBe(3)
-    expect(seedSrsCard('q', true, 'confident', '2026-01-01T00:00:00.000Z').intervalDays).toBe(7)
+    expect(
+      seedSrsCard('q', false, 'guessed', '2026-01-01T00:00:00.000Z')
+        .intervalDays,
+    ).toBe(1)
+    expect(
+      seedSrsCard('q', true, 'unsure', '2026-01-01T00:00:00.000Z').intervalDays,
+    ).toBe(3)
+    expect(
+      seedSrsCard('q', true, 'confident', '2026-01-01T00:00:00.000Z')
+        .intervalDays,
+    ).toBe(7)
 
     const card = seedSrsCard('q', true, 'confident', '2026-01-01T00:00:00.000Z')
     expect(nextInterval(card, false, 'confident').intervalDays).toBe(1)

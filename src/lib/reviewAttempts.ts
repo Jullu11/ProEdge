@@ -226,7 +226,9 @@ export function findBankTopic(sourceQuestionId: string): string | null {
   if (sourceQuestionId.startsWith('mini_exam:')) {
     const id = sourceQuestionId.split(':')[1]
     for (const section of DIAGNOSTIC_SECTIONS) {
-      const q = section.questions.find((item: MiniExamQuestion) => item.id === id)
+      const q = section.questions.find(
+        (item: MiniExamQuestion) => item.id === id,
+      )
       if (q) return q.topic
     }
   }

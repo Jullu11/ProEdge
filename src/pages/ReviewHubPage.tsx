@@ -56,13 +56,13 @@ export function ReviewHubPage() {
   return (
     <AppShell active="review">
       <main className="mx-auto max-w-4xl px-4 py-8 pb-28 sm:px-8">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] pe-subtle">
           Independent redo
         </p>
-        <h1 className="onboarding-serif mt-2 text-3xl font-semibold text-[#1a1816]">
+        <h1 className="onboarding-serif mt-2 text-3xl font-semibold pe-heading">
           Smart Review
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5c534c]">
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed pe-muted">
           Redo previously completed ProEdge questions without seeing your old
           answers. Original exam scores stay unchanged.
         </p>
@@ -70,35 +70,32 @@ export function ReviewHubPage() {
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <Stat label="Ready to review" value={String(queue.length)} />
           <Stat label="Due now" value={String(dueCount)} />
-          <Stat
-            label="Saved attempts"
-            value={String(store.attempts.length)}
-          />
+          <Stat label="Saved attempts" value={String(store.attempts.length)} />
         </div>
 
         {!store.attempts.length ? (
-          <div className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-6 backdrop-blur-xl">
-            <p className="text-sm text-[#3d3835]">
+          <div className="mt-8 rounded-2xl pe-card p-6 backdrop-blur-xl">
+            <p className="text-sm pe-text">
               Finish a mini diagnostic, CARS practice set, or mini exam first.
               Smart Review uses those completed questions.
             </p>
             <button
               type="button"
               onClick={() => navigate('/diagnostics/test')}
-              className="mt-4 rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
+              className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm"
             >
               Take the mini diagnostic
             </button>
           </div>
         ) : (
           <>
-            <section className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-6">
-              <h2 className="text-sm font-semibold text-[#2c2825]">Filters</h2>
+            <section className="mt-8 rounded-2xl pe-card p-5 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-6">
+              <h2 className="text-sm font-semibold pe-heading">Filters</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <label className="text-xs font-semibold text-[#7a6e66]">
+                <label className="text-xs font-semibold pe-muted">
                   Original result
                   <select
-                    className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white/90 px-3 py-2 text-sm text-[#2c2825]"
+                    className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm pe-heading"
                     value={filters.originalCorrectness}
                     onChange={(e) =>
                       patch({
@@ -112,10 +109,10 @@ export function ReviewHubPage() {
                     <option value="incorrect">Originally incorrect</option>
                   </select>
                 </label>
-                <label className="text-xs font-semibold text-[#7a6e66]">
+                <label className="text-xs font-semibold pe-muted">
                   Section
                   <select
-                    className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white/90 px-3 py-2 text-sm text-[#2c2825]"
+                    className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm pe-heading"
                     value={filters.sectionKey}
                     onChange={(e) =>
                       patch({
@@ -133,10 +130,10 @@ export function ReviewHubPage() {
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-semibold text-[#7a6e66]">
+                <label className="text-xs font-semibold pe-muted">
                   Topic
                   <select
-                    className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white/90 px-3 py-2 text-sm text-[#2c2825]"
+                    className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm pe-heading"
                     value={filters.topic}
                     onChange={(e) => patch({ topic: e.target.value })}
                   >
@@ -148,10 +145,10 @@ export function ReviewHubPage() {
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-semibold text-[#7a6e66]">
+                <label className="text-xs font-semibold pe-muted">
                   Previous review
                   <select
-                    className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white/90 px-3 py-2 text-sm text-[#2c2825]"
+                    className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm pe-heading"
                     value={filters.reviewPerformance}
                     onChange={(e) =>
                       patch({
@@ -192,7 +189,7 @@ export function ReviewHubPage() {
                 />
               </div>
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                <span className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                   Mode
                 </span>
                 <Toggle
@@ -211,7 +208,7 @@ export function ReviewHubPage() {
                   type="button"
                   disabled={!queue.length}
                   onClick={() => begin(false)}
-                  className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-45"
+                  className="pe-btn pe-btn-primary rounded-full px-5 py-2.5 text-sm"
                 >
                   Start filtered session ({queue.length})
                 </button>
@@ -219,7 +216,7 @@ export function ReviewHubPage() {
                   type="button"
                   disabled={!dueCount}
                   onClick={() => begin(true)}
-                  className="rounded-full border border-[#e8dfd4] bg-white/90 px-5 py-2.5 text-sm font-semibold text-[#4a423c] disabled:opacity-45"
+                  className="pe-btn pe-btn-secondary rounded-full px-5 py-2.5 text-sm"
                 >
                   Review due cards
                 </button>
@@ -227,11 +224,11 @@ export function ReviewHubPage() {
             </section>
 
             {recs.length ? (
-              <section className="mt-6 rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl">
-                <h2 className="text-sm font-semibold text-[#2c2825]">
+              <section className="mt-6 rounded-2xl pe-card p-5 backdrop-blur-xl">
+                <h2 className="text-sm font-semibold pe-heading">
                   Recommended concepts
                 </h2>
-                <ul className="mt-3 space-y-2 text-sm text-[#3d3835]">
+                <ul className="mt-3 space-y-2 text-sm pe-text">
                   {recs.map((rec) => (
                     <li key={rec.topic}>
                       <span className="font-semibold">{rec.topic}.</span>{' '}
@@ -246,14 +243,14 @@ export function ReviewHubPage() {
               <button
                 type="button"
                 onClick={() => navigate('/review/analytics')}
-                className="text-sm font-semibold text-[#5f7f6a] hover:underline"
+                className="text-sm font-semibold pe-accent-text hover:underline"
               >
                 Review analytics
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/review/errors')}
-                className="text-sm font-semibold text-[#5f7f6a] hover:underline"
+                className="text-sm font-semibold pe-accent-text hover:underline"
               >
                 Error log
               </button>
@@ -267,11 +264,11 @@ export function ReviewHubPage() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-white/40 bg-white/25 p-4 backdrop-blur-xl">
-      <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[#9a8b7e]">
+    <div className="rounded-2xl pe-card p-4 backdrop-blur-xl">
+      <p className="text-[0.65rem] font-semibold uppercase tracking-wide pe-subtle">
         {label}
       </p>
-      <p className="onboarding-serif mt-1 text-2xl font-semibold text-[#1a1816]">
+      <p className="onboarding-serif mt-1 text-2xl font-semibold pe-heading">
         {value}
       </p>
     </div>
@@ -294,8 +291,8 @@ function Toggle({
       onClick={onClick}
       className={`rounded-full px-3 py-1 text-xs font-semibold ${
         on
-          ? 'bg-[#5f7f6a] text-white'
-          : 'border border-[#e8dfd4] bg-white/80 text-[#5c534c]'
+          ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+          : 'border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
       }`}
     >
       {label}

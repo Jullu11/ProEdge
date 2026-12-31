@@ -32,25 +32,19 @@ function daysUntilExam(examDateIso: string): number | null {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-[#ebe3da] py-3.5 last:border-0">
-      <span className="text-sm text-[#7a6e66]">{label}</span>
-      <span className="onboarding-serif text-right text-base font-semibold text-[#1a1816]">
+      <span className="text-sm pe-muted">{label}</span>
+      <span className="onboarding-serif text-right text-base font-semibold pe-heading">
         {value}
       </span>
     </div>
   )
 }
 
-function Panel({
-  title,
-  children,
-}: {
-  title?: string
-  children: ReactNode
-}) {
+function Panel({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-7">
+    <section className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-7">
       {title ? (
-        <h2 className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
+        <h2 className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] pe-subtle">
           {title}
         </h2>
       ) : null}
@@ -61,14 +55,14 @@ function Panel({
 
 function PhaseCard({ phase }: { phase: PlanPhase }) {
   return (
-    <div className="rounded-xl border border-white/40 bg-white/30 p-4 backdrop-blur-lg">
+    <div className="rounded-xl pe-card p-4 backdrop-blur-lg">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="font-semibold text-[#2c2825]">{phase.name}</span>
-        <span className="text-xs text-[#9a8b7e]">{phase.weeks}</span>
+        <span className="font-semibold pe-heading">{phase.name}</span>
+        <span className="text-xs pe-subtle">{phase.weeks}</span>
       </div>
-      <p className="mt-1 text-sm font-medium text-[#5f7f6a]">{phase.focus}</p>
+      <p className="mt-1 text-sm font-medium pe-accent">{phase.focus}</p>
       {phase.description ? (
-        <p className="mt-1 text-xs leading-relaxed text-[#7a6e66]">
+        <p className="mt-1 text-xs leading-relaxed pe-muted">
           {phase.description}
         </p>
       ) : null}
@@ -78,8 +72,8 @@ function PhaseCard({ phase }: { phase: PlanPhase }) {
 
 function WeekCard({ week }: { week: PlanWeek }) {
   return (
-    <div className="rounded-xl border border-white/40 bg-white/25 p-4 backdrop-blur-lg">
-      <p className="text-xs font-bold uppercase tracking-wide text-[#9a8b7e]">
+    <div className="rounded-xl pe-card p-4 backdrop-blur-lg">
+      <p className="text-xs font-bold uppercase tracking-wide pe-subtle">
         Week {week.week}
         {week.theme ? ` · ${week.theme}` : ''}
       </p>
@@ -87,12 +81,12 @@ function WeekCard({ week }: { week: PlanWeek }) {
         <ul className="mt-3 space-y-2">
           {week.days.slice(0, 4).map((day, i) => (
             <li key={i} className="text-sm">
-              <span className="font-medium text-[#3d3835]">{day.day}:</span>{' '}
-              <span className="text-[#5a4f47]">{day.tasks.join(', ')}</span>
+              <span className="font-medium pe-text">{day.day}:</span>{' '}
+              <span className="pe-text">{day.tasks.join(', ')}</span>
             </li>
           ))}
           {week.days.length > 4 ? (
-            <li className="text-xs text-[#9a8b7e]">
+            <li className="text-xs pe-subtle">
               +{week.days.length - 4} more days…
             </li>
           ) : null}
@@ -150,10 +144,7 @@ export function StudyPlanPage() {
         end.setDate(start.getDate() + 42)
         await refresh(start.toISOString(), end.toISOString())
       }
-      const availability = availabilityForDates(
-        upcomingDates(42),
-        hoursPerDay,
-      )
+      const availability = availabilityForDates(upcomingDates(42), hoursPerDay)
       let plan: GeneratedPlan
       if (isBackendApiEnabled()) {
         try {
@@ -173,7 +164,9 @@ export function StudyPlanPage() {
       setGeneratedAt(new Date().toISOString())
     } catch (err) {
       setPlanError(
-        err instanceof Error ? err.message : 'Failed to generate plan. Please try again.',
+        err instanceof Error
+          ? err.message
+          : 'Failed to generate plan. Please try again.',
       )
     } finally {
       setPlanLoading(false)
@@ -204,10 +197,10 @@ export function StudyPlanPage() {
   return (
     <AppShell active="study-plan" className="pb-32 sm:pb-28">
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-[2rem]">
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-[2rem]">
           Your study plan
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#7a6e66]">
+        <p className="mt-2 text-sm leading-relaxed pe-muted">
           From your questionnaire: goals, schedule, and sections you want to
           shore up.
           {connected
@@ -227,10 +220,7 @@ export function StudyPlanPage() {
                 label="Days until exam"
                 value={daysLeft !== null ? String(daysLeft) : '—'}
               />
-              <Row
-                label="Study hours / day"
-                value={`${hoursPerDay} hr`}
-              />
+              <Row label="Study hours / day" value={`${hoursPerDay} hr`} />
               <Row
                 label="Rough weekly capacity"
                 value={`~${weeklyHours} hr (${studyDaysPerWeek} study day${studyDaysPerWeek === 1 ? '' : 's'} / wk)`}
@@ -240,11 +230,11 @@ export function StudyPlanPage() {
           </Panel>
 
           <Panel title="Topics to prioritize">
-            <p className="mt-2 text-sm leading-relaxed text-[#7a6e66]">
+            <p className="mt-2 text-sm leading-relaxed pe-muted">
               Aim more content time at the sections you marked as shaky.
             </p>
             {weakSections.length === 0 ? (
-              <p className="mt-4 text-sm text-[#9a8b7e]">No sections selected.</p>
+              <p className="mt-4 text-sm pe-subtle">No sections selected.</p>
             ) : (
               <ul className="mt-4 space-y-3">
                 {weakSections.map((s) => (
@@ -252,10 +242,8 @@ export function StudyPlanPage() {
                     key={s}
                     className="flex items-baseline justify-between gap-4 text-sm"
                   >
-                    <span className="font-medium text-[#3d3835]">{s}</span>
-                    <span className="text-[#5f7f6a]">
-                      ~{share}% of section time
-                    </span>
+                    <span className="font-medium pe-text">{s}</span>
+                    <span className="pe-accent">~{share}% of section time</span>
                   </li>
                 ))}
               </ul>
@@ -267,20 +255,20 @@ export function StudyPlanPage() {
             {aiPlan ? (
               <div className="mt-2 space-y-4">
                 {generatedAt ? (
-                  <p className="text-xs text-[#9a8b7e]">
+                  <p className="text-xs pe-subtle">
                     Generated {new Date(generatedAt).toLocaleDateString()}
                   </p>
                 ) : null}
 
                 {aiPlan.overview ? (
-                  <p className="text-sm leading-relaxed text-[#3d3835]">
+                  <p className="text-sm leading-relaxed pe-text">
                     {aiPlan.overview}
                   </p>
                 ) : null}
 
                 {phases.length > 0 ? (
                   <div>
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide pe-subtle">
                       Study phases
                     </p>
                     <div className="space-y-3">
@@ -293,7 +281,7 @@ export function StudyPlanPage() {
 
                 {weeks.length > 0 ? (
                   <div>
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide pe-subtle">
                       Weekly schedule (first {Math.min(weeks.length, 4)} weeks)
                     </p>
                     <div className="space-y-3">
@@ -301,7 +289,7 @@ export function StudyPlanPage() {
                         <WeekCard key={i} week={week} />
                       ))}
                       {weeks.length > 4 ? (
-                        <p className="text-xs text-[#9a8b7e]">
+                        <p className="text-xs pe-subtle">
                           +{weeks.length - 4} more weeks in your full plan.
                         </p>
                       ) : null}
@@ -311,13 +299,13 @@ export function StudyPlanPage() {
 
                 {tips.length > 0 ? (
                   <div>
-                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    <p className="mb-3 text-xs font-semibold uppercase tracking-wide pe-subtle">
                       Tips
                     </p>
                     <ul className="space-y-2">
                       {tips.map((tip, i) => (
-                        <li key={i} className="flex gap-2 text-sm text-[#3d3835]">
-                          <span className="mt-0.5 text-[#5f7f6a]">•</span>
+                        <li key={i} className="flex gap-2 text-sm pe-text">
+                          <span className="mt-0.5 pe-accent">•</span>
                           {tip}
                         </li>
                       ))}
@@ -329,20 +317,20 @@ export function StudyPlanPage() {
                   type="button"
                   onClick={handleGeneratePlan}
                   disabled={planLoading}
-                  className="mt-2 w-full rounded-full border border-[#d4c9be] bg-white px-5 py-2.5 text-sm font-semibold text-[#2c2825] transition hover:bg-[#faf7f3] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="pe-btn pe-btn-secondary mt-2 w-full rounded-full px-5 py-2.5 text-sm"
                 >
                   {planLoading ? 'Regenerating…' : 'Regenerate plan'}
                 </button>
               </div>
             ) : (
               <div className="mt-4">
-                <p className="text-sm leading-relaxed text-[#7a6e66]">
+                <p className="text-sm leading-relaxed pe-muted">
                   Let Gemini AI build a personalised week-by-week study plan
                   from your hours, exam date, weak sections, resources, and
                   Google Calendar free time when connected.
                 </p>
                 {planError ? (
-                  <p className="mt-3 rounded-xl bg-[#fff0ee] px-4 py-3 text-sm text-[#9d4e36]">
+                  <p className="mt-3 rounded-xl bg-[var(--pe-error-bg)] px-4 py-3 text-sm text-[var(--pe-error-fg)]">
                     {planError}
                   </p>
                 ) : null}
@@ -350,12 +338,14 @@ export function StudyPlanPage() {
                   type="button"
                   onClick={handleGeneratePlan}
                   disabled={planLoading}
-                  className="mt-4 w-full rounded-full bg-[#2c2825] px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1f1c1a] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="pe-btn pe-btn-primary mt-4 w-full rounded-full px-6 py-3 text-sm shadow-sm"
                 >
-                  {planLoading ? 'Generating your plan…' : 'Generate AI study plan'}
+                  {planLoading
+                    ? 'Generating your plan…'
+                    : 'Generate AI study plan'}
                 </button>
                 {planLoading ? (
-                  <p className="mt-2 text-center text-xs text-[#9a8b7e]">
+                  <p className="mt-2 text-center text-xs pe-subtle">
                     This takes about 10–15 seconds — Gemini is mapping your full
                     schedule.
                   </p>
@@ -366,7 +356,7 @@ export function StudyPlanPage() {
         </div>
 
         {weeksLeft !== null ? (
-          <p className="mx-auto mt-8 max-w-md text-center text-sm leading-relaxed text-[#7a6e66]">
+          <p className="mx-auto mt-8 max-w-md text-center text-sm leading-relaxed pe-muted">
             About {weeksLeft} week{weeksLeft === 1 ? '' : 's'} until test day —
             steady weekly hours beat last-minute cramming.
           </p>
@@ -376,28 +366,28 @@ export function StudyPlanPage() {
           <button
             type="button"
             onClick={() => navigate('/diagnostics/test')}
-            className="w-full rounded-full border-2 border-[#2c2825] bg-white px-6 py-3 text-sm font-semibold text-[#2c2825] shadow-sm transition hover:bg-[#faf9f7] sm:min-w-[10rem] sm:flex-1"
+            className="pe-btn pe-btn-secondary w-full rounded-full px-6 py-3 text-sm shadow-sm sm:min-w-[10rem] sm:flex-1"
           >
             Take diagnostic
           </button>
           <button
             type="button"
             onClick={() => navigate('/dashboard')}
-            className="w-full rounded-full border border-[#5f7f6a] bg-[#f0f6f2] px-6 py-3 text-sm font-semibold text-[#2c4a32] shadow-sm transition hover:bg-[#e4efe6] sm:min-w-[10rem] sm:flex-1"
+            className="pe-btn pe-btn-secondary w-full rounded-full px-6 py-3 text-sm shadow-sm sm:min-w-[10rem] sm:flex-1"
           >
             Dashboard
           </button>
           <button
             type="button"
             onClick={() => navigate('/calendar')}
-            className="w-full rounded-full border border-[#d4c9be] bg-white px-6 py-3 text-sm font-semibold text-[#4a423c] shadow-sm transition hover:bg-[#faf9f7] sm:min-w-[10rem] sm:flex-1"
+            className="pe-btn pe-btn-secondary w-full rounded-full px-6 py-3 text-sm shadow-sm sm:min-w-[10rem] sm:flex-1"
           >
             Calendar
           </button>
           <button
             type="button"
             onClick={() => navigate('/analytics')}
-            className="w-full rounded-full border border-[#c5d9f5] bg-[#eef4fc] px-6 py-3 text-sm font-semibold text-[#1e3a5f] shadow-sm transition hover:bg-[#e2ebf9] sm:min-w-[10rem] sm:flex-1"
+            className="pe-btn pe-btn-secondary w-full rounded-full px-6 py-3 text-sm shadow-sm sm:min-w-[10rem] sm:flex-1"
           >
             AI analytics
           </button>

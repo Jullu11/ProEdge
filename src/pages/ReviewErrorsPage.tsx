@@ -3,10 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { useReview } from '../context/useReview'
 import { recommendConcepts } from '../lib/reviewAnalytics'
-import {
-  ERROR_CATEGORY_LABELS,
-  type ErrorCategory,
-} from '../types/review'
+import { ERROR_CATEGORY_LABELS, type ErrorCategory } from '../types/review'
 
 const CATEGORIES = Object.keys(ERROR_CATEGORY_LABELS) as ErrorCategory[]
 
@@ -28,25 +25,25 @@ export function ReviewErrorsPage() {
         <button
           type="button"
           onClick={() => navigate('/review')}
-          className="text-sm font-semibold text-[#5f7f6a]"
+          className="text-sm font-semibold pe-accent-text"
         >
           ← Review hub
         </button>
-        <h1 className="onboarding-serif mt-3 text-3xl font-semibold text-[#1a1816]">
+        <h1 className="onboarding-serif mt-3 text-3xl font-semibold pe-heading">
           Error log
         </h1>
-        <p className="mt-2 text-sm text-[#5c534c]">
+        <p className="mt-2 text-sm pe-muted">
           Track why items broke down, then review the related concept rather
           than only the last missed question.
         </p>
 
-        <section className="mt-6 rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl">
+        <section className="mt-6 rounded-2xl pe-card p-5 backdrop-blur-xl">
           <h2 className="text-sm font-semibold">Recurring categories</h2>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {CATEGORIES.map((cat) => (
               <li
                 key={cat}
-                className="flex justify-between rounded-xl bg-white/80 px-3 py-2 text-sm"
+                className="flex justify-between rounded-xl bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
               >
                 <span>{ERROR_CATEGORY_LABELS[cat]}</span>
                 <span className="font-semibold">{counts.get(cat) ?? 0}</span>
@@ -56,12 +53,13 @@ export function ReviewErrorsPage() {
         </section>
 
         {recs.length ? (
-          <section className="mt-6 rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl">
+          <section className="mt-6 rounded-2xl pe-card p-5 backdrop-blur-xl">
             <h2 className="text-sm font-semibold">Concepts to revisit</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {recs.map((rec) => (
                 <li key={rec.topic}>
-                  <span className="font-semibold">{rec.topic}.</span> {rec.reason}
+                  <span className="font-semibold">{rec.topic}.</span>{' '}
+                  {rec.reason}
                 </li>
               ))}
             </ul>
@@ -73,15 +71,15 @@ export function ReviewErrorsPage() {
             [...store.errorLog].reverse().map((entry) => (
               <article
                 key={entry.id}
-                className="rounded-2xl border border-[#e8dfd4] bg-white/90 p-4"
+                className="rounded-2xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] p-4"
               >
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                <p className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                   {entry.topic} · {new Date(entry.createdAt).toLocaleString()}
                 </p>
-                <label className="mt-2 block text-xs font-semibold text-[#7a6e66]">
+                <label className="mt-2 block text-xs font-semibold pe-muted">
                   Category
                   <select
-                    className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                     value={entry.category}
                     onChange={(e) =>
                       updateError(entry.id, {
@@ -97,12 +95,12 @@ export function ReviewErrorsPage() {
                   </select>
                 </label>
                 {entry.notes ? (
-                  <p className="mt-2 text-sm text-[#3d3835]">{entry.notes}</p>
+                  <p className="mt-2 text-sm pe-text">{entry.notes}</p>
                 ) : null}
               </article>
             ))
           ) : (
-            <p className="text-sm text-[#7a6e66]">
+            <p className="text-sm pe-muted">
               Submit a Smart Review item to start the log.
             </p>
           )}

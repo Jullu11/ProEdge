@@ -62,7 +62,9 @@ export async function logoutLocalAccount(): Promise<void> {
   }
 }
 
-export async function updateLocalAccountNameRemote(name: string): Promise<void> {
+export async function updateLocalAccountNameRemote(
+  name: string,
+): Promise<void> {
   if (!isBackendApiEnabled()) return
   await authReq('/local/name', { name }, true)
 }

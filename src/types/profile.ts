@@ -98,10 +98,7 @@ export interface DiagnosticSummary {
   completedAt: string
   overallCorrect: number
   overallTotal: number
-  sections: Record<
-    DiagnosticSectionKey,
-    { correct: number; total: number }
-  >
+  sections: Record<DiagnosticSectionKey, { correct: number; total: number }>
   /** Present when the quiz was completed with a build that stores item-level data */
   questionResults?: DiagnosticQuestionResult[]
 }

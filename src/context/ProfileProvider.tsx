@@ -13,10 +13,7 @@ import { refreshAnalyticsCycle } from '../lib/analyticsApi'
 import type { AiJournalEntry } from '../types/journal'
 import type { StudyDayTodo } from '../types/profile'
 import { useAuth } from './useAuth'
-import {
-  claimLegacyUserData,
-  profileStorageKey,
-} from '../lib/localSession'
+import { claimLegacyUserData, profileStorageKey } from '../lib/localSession'
 
 function loadLocal(email: string | null): UserProfile {
   if (!email) return { ...defaultProfile }
@@ -31,12 +28,19 @@ function loadLocal(email: string | null): UserProfile {
 }
 
 /** Merge backend profile fields into the local profile (local wins for UI-only fields). */
-function mergeBackend(local: UserProfile, remote: Awaited<ReturnType<typeof fetchProfile>>): UserProfile {
+function mergeBackend(
+  local: UserProfile,
+  remote: Awaited<ReturnType<typeof fetchProfile>>,
+): UserProfile {
   if (!remote) return local
   return {
     ...local,
     name: remote.name ?? local.name,
-    studyStatus: (remote.studyStatus?.replaceAll('_', '-') as UserProfile['studyStatus']) || local.studyStatus,
+    studyStatus:
+      (remote.studyStatus?.replaceAll(
+        '_',
+        '-',
+      ) as UserProfile['studyStatus']) || local.studyStatus,
     hoursPerDay: remote.hoursPerDay ?? local.hoursPerDay,
     fullTimeStudying: remote.studyLoad === 'full_time_focus',
     targetScore: remote.targetScore ?? local.targetScore,
@@ -49,7 +53,8 @@ function mergeBackend(local: UserProfile, remote: Awaited<ReturnType<typeof fetc
     aiJournalEntries:
       local.aiJournalEntries.length > 0
         ? local.aiJournalEntries
-        : ((remote.journalEntries as AiJournalEntry[]) ?? local.aiJournalEntries),
+        : ((remote.journalEntries as AiJournalEntry[]) ??
+          local.aiJournalEntries),
     studyDayTodos:
       local.studyDayTodos.length > 0
         ? local.studyDayTodos
@@ -96,7 +101,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userEmail || hydratedEmail !== userEmail) return
     try {
-      localStorage.setItem(profileStorageKey(userEmail), JSON.stringify(profile))
+      localStorage.setItem(
+        profileStorageKey(userEmail),
+        JSON.stringify(profile),
+      )
     } catch {
       /* ignore */
     }
@@ -121,10 +129,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
-  const value = useMemo(
-    () => ({ profile, setProfile }),
-    [profile, setProfile],
-  )
+  const value = useMemo(() => ({ profile, setProfile }), [profile, setProfile])
 
   return (
     <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>

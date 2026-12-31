@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { useProfile } from '../context/useProfile'
@@ -27,7 +33,8 @@ export function DiagnosticsPage() {
 
   const processPdfFile = async (file: File) => {
     const isPdf =
-      file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+      file.type === 'application/pdf' ||
+      file.name.toLowerCase().endsWith('.pdf')
     if (!isPdf) {
       setError('Please choose a PDF file.')
       return
@@ -101,11 +108,11 @@ export function DiagnosticsPage() {
     return (
       <AppShell active="diagnostic">
         <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-lg flex-col justify-center px-6 py-16 pb-28">
-          <div className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-8">
-            <h1 className="onboarding-serif text-2xl font-semibold tracking-tight text-[#2c2825] sm:text-3xl">
+          <div className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-8">
+            <h1 className="onboarding-serif text-2xl font-semibold tracking-tight pe-heading sm:text-3xl">
               Import score report
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#7a6e66]">
+            <p className="mt-3 text-sm leading-relaxed pe-muted">
               Upload an AAMC or practice-test PDF and we&apos;ll pull your total
               score when it is present.
             </p>
@@ -129,29 +136,30 @@ export function DiagnosticsPage() {
               onDrop={onDropPdf}
               className={`mt-6 flex w-full flex-col items-center rounded-2xl border border-dashed px-4 py-8 text-center transition ${
                 dragOver
-                  ? 'border-[#5f7f6a] bg-[#f0f6f2]'
-                  : 'border-[#d4c9be] bg-white/70'
+                  ? 'border-[#5f7f6a] bg-[var(--pe-success-bg)]'
+                  : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)]'
               }`}
             >
-              <span className="text-sm font-semibold text-[#2c2825]">
+              <span className="text-sm font-semibold pe-heading">
                 {pdfName || 'Drop a report PDF here or click to browse'}
               </span>
-              <span className="mt-1 text-xs text-[#9a8b7e]">
+              <span className="mt-1 text-xs pe-subtle">
                 Text-based exports work best.
               </span>
             </button>
 
             {loading ? (
-              <p className="mt-4 text-sm text-[#7a6e66]">Reading your report…</p>
+              <p className="mt-4 text-sm pe-muted">Reading your report…</p>
             ) : null}
             {error ? (
-              <p className="mt-4 rounded-xl bg-[#fff0ee] px-4 py-3 text-sm text-[#9d4e36]">
+              <p className="mt-4 rounded-xl bg-[var(--pe-error-bg)] px-4 py-3 text-sm text-[var(--pe-error-fg)]">
                 {error}
               </p>
             ) : null}
             {importedScore != null ? (
-              <p className="mt-4 rounded-xl bg-[#f0f6f2] px-4 py-3 text-sm text-[#2c4a32]">
-                Imported total score: <span className="font-semibold">{importedScore}</span>
+              <p className="mt-4 rounded-xl bg-[var(--pe-success-bg)] px-4 py-3 text-sm text-[var(--pe-success-fg)]">
+                Imported total score:{' '}
+                <span className="font-semibold">{importedScore}</span>
               </p>
             ) : null}
 
@@ -159,14 +167,14 @@ export function DiagnosticsPage() {
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="w-full rounded-full bg-[#2c2825] px-5 py-2.5 text-sm font-semibold text-white"
+                className="pe-btn pe-btn-primary w-full rounded-full px-5 py-2.5 text-sm"
               >
                 Go to dashboard
               </button>
               <button
                 type="button"
                 onClick={() => navigate('/study-plan')}
-                className="w-full rounded-full border border-[#d4c9be] bg-white px-5 py-2.5 text-sm font-semibold text-[#2c2825]"
+                className="pe-btn pe-btn-secondary w-full rounded-full px-5 py-2.5 text-sm"
               >
                 View study plan
               </button>
@@ -183,30 +191,30 @@ export function DiagnosticsPage() {
   return (
     <AppShell active="diagnostic">
       <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-lg flex-col justify-center px-6 py-16 pb-28">
-        <div className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-8">
-          <h1 className="onboarding-serif text-2xl font-semibold tracking-tight text-[#2c2825] sm:text-3xl">
+        <div className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-8">
+          <h1 className="onboarding-serif text-2xl font-semibold tracking-tight pe-heading sm:text-3xl">
             Diagnostics
           </h1>
-          <p className="mt-3 text-sm leading-relaxed text-[#7a6e66]">{blurb}</p>
+          <p className="mt-3 text-sm leading-relaxed pe-muted">{blurb}</p>
           <div className="mt-8 flex flex-col gap-3">
             <button
               type="button"
               onClick={() => navigate('/diagnostics/test')}
-              className="w-full rounded-full bg-[#2c2825] px-5 py-2.5 text-sm font-semibold text-white"
+              className="pe-btn pe-btn-primary w-full rounded-full px-5 py-2.5 text-sm"
             >
               Take diagnostic
             </button>
             <button
               type="button"
               onClick={() => navigate('/diagnostics?flow=import')}
-              className="w-full rounded-full border border-[#d4c9be] bg-white px-5 py-2.5 text-sm font-semibold text-[#2c2825]"
+              className="pe-btn pe-btn-secondary w-full rounded-full px-5 py-2.5 text-sm"
             >
               Import PDF report
             </button>
             <button
               type="button"
               onClick={() => navigate('/dashboard')}
-              className="inline-flex w-fit text-sm font-semibold text-[#5f7f6a] underline-offset-4 hover:underline"
+              className="inline-flex w-fit text-sm font-semibold pe-accent-text underline-offset-4 hover:underline"
             >
               Back to dashboard
             </button>

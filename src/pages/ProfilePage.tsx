@@ -30,7 +30,9 @@ export function ProfilePage() {
       setProfile({ name: next.name })
       setNameNote('Username updated.')
     } catch (err) {
-      setNameError(err instanceof Error ? err.message : 'Could not update name.')
+      setNameError(
+        err instanceof Error ? err.message : 'Could not update name.',
+      )
     } finally {
       setSavingName(false)
     }
@@ -63,21 +65,21 @@ export function ProfilePage() {
   return (
     <AppShell active="profile">
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
+        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight pe-heading sm:text-4xl">
           Profile
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#7a6e66]">
+        <p className="mt-2 text-sm leading-relaxed pe-muted">
           Update your username or password, or log out of ProEdge.
         </p>
         {user?.email ? (
-          <p className="mt-2 text-sm text-[#5f7f6a]">{user.email}</p>
+          <p className="mt-2 text-sm pe-accent">{user.email}</p>
         ) : null}
 
         <form
           onSubmit={(e) => void onSaveName(e)}
-          className="mt-8 rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl"
+          className="mt-8 rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl"
         >
-          <h2 className="text-sm font-semibold text-[#5a4f47]">Username</h2>
+          <h2 className="text-sm font-semibold pe-text">Username</h2>
           <label htmlFor="profile-name" className="sr-only">
             Username
           </label>
@@ -89,15 +91,17 @@ export function ProfilePage() {
             autoComplete="name"
           />
           {nameError ? (
-            <p className="mt-3 text-sm text-[#9d4e36]">{nameError}</p>
+            <p className="mt-3 text-sm text-[var(--pe-error-fg)]">
+              {nameError}
+            </p>
           ) : null}
           {nameNote ? (
-            <p className="mt-3 text-sm text-[#2d4a32]">{nameNote}</p>
+            <p className="mt-3 text-sm pe-heading">{nameNote}</p>
           ) : null}
           <button
             type="submit"
             disabled={savingName}
-            className="mt-4 rounded-full bg-[#2c2825] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm"
           >
             {savingName ? 'Saving…' : 'Save username'}
           </button>
@@ -105,9 +109,9 @@ export function ProfilePage() {
 
         <form
           onSubmit={(e) => void onSavePassword(e)}
-          className="mt-5 rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl"
+          className="mt-5 rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl"
         >
-          <h2 className="text-sm font-semibold text-[#5a4f47]">Password</h2>
+          <h2 className="text-sm font-semibold pe-text">Password</h2>
           <input
             type="password"
             className="onboarding-input mt-3"
@@ -137,15 +141,17 @@ export function ProfilePage() {
             required
           />
           {passwordError ? (
-            <p className="mt-3 text-sm text-[#9d4e36]">{passwordError}</p>
+            <p className="mt-3 text-sm text-[var(--pe-error-fg)]">
+              {passwordError}
+            </p>
           ) : null}
           {passwordNote ? (
-            <p className="mt-3 text-sm text-[#2d4a32]">{passwordNote}</p>
+            <p className="mt-3 text-sm pe-heading">{passwordNote}</p>
           ) : null}
           <button
             type="submit"
             disabled={savingPassword}
-            className="mt-4 rounded-full bg-[#2c2825] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm"
           >
             {savingPassword ? 'Saving…' : 'Change password'}
           </button>
@@ -157,7 +163,7 @@ export function ProfilePage() {
             logout()
             navigate('/login', { replace: true })
           }}
-          className="mt-6 w-full rounded-full border border-[#d4c9be] bg-white px-5 py-3 text-sm font-semibold text-[#2c2825] transition hover:bg-[#faf7f3]"
+          className="pe-btn pe-btn-secondary mt-6 w-full rounded-full px-5 py-3 text-sm"
         >
           Log out
         </button>

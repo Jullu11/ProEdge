@@ -24,5 +24,9 @@ export async function consumeGoogleTicket(
   if (!res.ok || !data.email || !data.token) {
     throw new Error(data.error || 'Google sign-in failed')
   }
-  return { email: data.email, name: data.name || data.email, token: data.token }
+  return {
+    email: data.email,
+    name: data.name || data.email,
+    token: data.token,
+  }
 }

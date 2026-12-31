@@ -22,13 +22,13 @@ export function QuizItemTools({
         aria-pressed={flagged}
         className={`rounded-full border px-3 py-1 text-xs font-semibold ${
           flagged
-            ? 'border-[#c4a882] bg-[#fff7ed] text-[#9a3412]'
-            : 'border-[#e8dfd4] bg-white/70 text-[#5c534c]'
+            ? 'border-[var(--pe-warning-fg)]/40 bg-[var(--pe-warning-bg)] text-[var(--pe-warning-fg)]'
+            : 'border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
         }`}
       >
         {flagged ? 'Flagged' : 'Flag'}
       </button>
-      <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-[#9a8b7e]">
+      <span className="text-[0.65rem] font-semibold uppercase tracking-wide pe-subtle">
         Confidence
       </span>
       {LEVELS.map((level) => {
@@ -41,8 +41,8 @@ export function QuizItemTools({
             aria-pressed={on}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               on
-                ? 'bg-[#5f7f6a] text-white'
-                : 'border border-[#e8dfd4] bg-white/70 text-[#5c534c]'
+                ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                : 'border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-muted'
             }`}
           >
             {CONFIDENCE_LABELS[level]}
@@ -71,8 +71,8 @@ export function EliminateChoiceButton({
       aria-label={eliminated ? 'Restore choice' : 'Eliminate choice'}
       className={`ml-auto shrink-0 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold ${
         eliminated
-          ? 'bg-[#fee2e2] text-[#b91c1c]'
-          : 'bg-white/70 text-[#9a8b7e] hover:text-[#5c534c]'
+          ? 'bg-[var(--pe-error-bg)] text-[var(--pe-error-fg)]'
+          : 'bg-[var(--pe-card-bg-solid)] pe-muted hover:text-[var(--pe-heading)]'
       }`}
     >
       {eliminated ? 'Out' : 'Cross out'}

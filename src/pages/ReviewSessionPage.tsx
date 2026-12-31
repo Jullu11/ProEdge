@@ -33,13 +33,13 @@ export function ReviewSessionPage() {
     return (
       <AppShell active="review">
         <main className="mx-auto max-w-3xl px-4 py-10">
-          <p className="text-sm text-[#5c534c]">
+          <p className="text-sm pe-muted">
             That review session is no longer available.
           </p>
           <button
             type="button"
             onClick={() => navigate('/review')}
-            className="mt-4 rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
+            className="pe-btn pe-btn-primary mt-4 rounded-full px-5 py-2.5 text-sm"
           >
             Back to Smart Review
           </button>
@@ -139,15 +139,15 @@ function ReviewSessionBody({
           <button
             type="button"
             onClick={() => navigate('/review')}
-            className="text-sm font-semibold text-[#5f7f6a]"
+            className="text-sm font-semibold pe-accent-text"
           >
             ← Review hub
           </button>
-          <span className="text-sm font-medium text-[#7a6e66]">
+          <span className="text-sm font-medium pe-muted">
             Question {session.currentIndex + 1} of {session.items.length}
           </span>
         </div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/40">
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--pe-card-bg)]">
           <div
             className="h-full rounded-full bg-[#5f7f6a]"
             style={{ width: `${progress}%` }}
@@ -160,8 +160,8 @@ function ReviewSessionBody({
             onClick={() => onMode(session.id, 'blind')}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               session.mode === 'blind'
-                ? 'bg-[#5f7f6a] text-white'
-                : 'border border-[#e8dfd4] bg-white/80'
+                ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                : 'border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-heading'
             }`}
           >
             Blind review
@@ -172,8 +172,8 @@ function ReviewSessionBody({
             onClick={() => onMode(session.id, 'standard')}
             className={`rounded-full px-3 py-1 text-xs font-semibold ${
               session.mode === 'standard'
-                ? 'bg-[#5f7f6a] text-white'
-                : 'border border-[#e8dfd4] bg-white/80'
+                ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                : 'border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-heading'
             }`}
           >
             Standard review
@@ -182,16 +182,16 @@ function ReviewSessionBody({
       </div>
 
       <main className="mx-auto max-w-3xl px-4 py-6 pb-36 sm:px-8">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-[#9a8b7e]">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-[0.14em] pe-subtle">
           {original.sectionShort} · {original.topic}
         </p>
-        <div className="mt-4 rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl sm:p-8">
+        <div className="mt-4 rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl sm:p-8">
           {original.passage ? (
-            <p className="mb-4 text-sm leading-relaxed text-[#5c534c]">
+            <p className="mb-4 text-sm leading-relaxed pe-muted">
               {original.passage}
             </p>
           ) : null}
-          <p className="text-[0.95rem] leading-relaxed text-[#2c2825]">
+          <p className="text-[0.95rem] leading-relaxed pe-heading">
             {original.prompt}
           </p>
           <div
@@ -207,14 +207,15 @@ function ReviewSessionBody({
               let row =
                 'flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm '
               if (showAnswers && isCorrect) {
-                row += 'border-[#86efac] bg-[#f0fdf4] text-[#14532d]'
+                row +=
+                  'border-[#86efac] bg-[var(--pe-success-bg)] text-[var(--pe-success-fg)]'
               } else if (showAnswers && isOn && !isCorrect) {
-                row += 'border-[#fca5a5] bg-[#fef2f2] text-[#7f1d1d]'
+                row += 'border-[#fca5a5] bg-[var(--pe-error-bg)] text-[var(--pe-error-fg)]'
               } else if (isOn) {
                 row +=
-                  'border-[#5f7f6a] bg-white/70 ring-1 ring-[#5f7f6a]/35'
+                  'border-[#5f7f6a] bg-[var(--pe-card-bg-solid)] ring-1 ring-[#5f7f6a]/35'
               } else {
-                row += 'border-white/40 bg-white/30'
+                row += 'border-[var(--pe-card-border)] bg-[var(--pe-card-bg)]'
               }
               return (
                 <div key={i} className={row}>
@@ -224,10 +225,11 @@ function ReviewSessionBody({
                     aria-checked={isOn}
                     disabled={submitted}
                     onClick={() => {
-                      if (startedAt.current === 0) startedAt.current = Date.now()
+                      if (startedAt.current === 0)
+                        startedAt.current = Date.now()
                       setSelected(i)
                     }}
-                    className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-3 text-left text-sm pe-heading"
                   >
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold">
                       {LETTERS[i]}
@@ -254,7 +256,7 @@ function ReviewSessionBody({
                   {!submitted ? (
                     <button
                       type="button"
-                      className="text-[0.65rem] font-semibold text-[#9a8b7e]"
+                      className="text-[0.65rem] font-semibold pe-muted"
                       onClick={() =>
                         setEliminated((prev) =>
                           prev.includes(i)
@@ -273,7 +275,7 @@ function ReviewSessionBody({
 
           {!submitted ? (
             <div className="mt-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <p className="text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Confidence (optional)
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -287,55 +289,56 @@ function ReviewSessionBody({
                     }
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       confidence === level
-                        ? 'bg-[#5f7f6a] text-white'
-                        : 'border border-[#e8dfd4] bg-white/80'
+                        ? 'bg-[var(--pe-btn-primary)] text-[var(--pe-btn-primary-fg)]'
+                        : 'border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] pe-heading'
                     }`}
                   >
                     {CONFIDENCE_LABELS[level]}
                   </button>
                 ))}
               </div>
-              <label className="mt-4 block text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <label className="mt-4 block text-xs font-semibold uppercase tracking-wide pe-subtle">
                 Reasoning (optional)
                 <textarea
                   value={reasoning}
                   onChange={(e) => setReasoning(e.target.value)}
                   rows={3}
-                  className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white/90 px-3 py-2 text-sm font-normal normal-case tracking-normal text-[#2c2825]"
+                  className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm font-normal normal-case tracking-normal pe-heading"
                   placeholder="Why does this choice fit the stem?"
                 />
               </label>
             </div>
           ) : (
             <div className="mt-5 space-y-3">
-              <p className="text-sm text-[#3d3835]">
+              <p className="text-sm pe-text">
                 Review result:{' '}
                 <strong>{current.isCorrect ? 'Correct' : 'Incorrect'}</strong>
                 {current.understanding
                   ? ` · ${current.understanding.replaceAll('_', ' ')}`
                   : ''}
               </p>
-              <p className="text-sm text-[#5c534c]">
+              <p className="text-sm pe-muted">
                 Original result stays{' '}
                 {original.isCorrect ? 'correct' : 'incorrect'} and is not
                 overwritten.
               </p>
-              <div className="rounded-xl bg-[#faf7f3] px-4 py-3">
-                <p className="text-[0.65rem] font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              <div className="rounded-xl bg-[var(--pe-panel-bg)] px-4 py-3">
+                <p className="text-[0.65rem] font-semibold uppercase tracking-wide pe-subtle">
                   Explanation
                 </p>
-                <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">
+                <p className="mt-1 text-sm leading-relaxed pe-text">
                   {original.explanation}
                 </p>
               </div>
-              <label className="block text-xs font-semibold text-[#7a6e66]">
+              <label className="block text-xs font-semibold pe-muted">
                 Error category
                 <select
-                  className="mt-1 w-full rounded-xl border border-[#e8dfd4] bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-[var(--pe-border)] bg-[var(--pe-card-bg-solid)] px-3 py-2 text-sm"
                   value={latestErrorCategory ?? current.errorCategory ?? ''}
                   onChange={(e) => {
                     const value = e.target.value as ErrorCategory
-                    if (latestErrorId) onError(latestErrorId, { category: value })
+                    if (latestErrorId)
+                      onError(latestErrorId, { category: value })
                   }}
                 >
                   <option value="">None</option>
@@ -359,13 +362,13 @@ function ReviewSessionBody({
         </div>
       </main>
 
-      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-white/30 bg-white/45 px-4 py-4 backdrop-blur-2xl sm:bottom-0 sm:px-8">
+      <footer className="fixed bottom-[4.75rem] left-0 right-0 z-20 border-t border-[var(--pe-card-border)] bg-[var(--pe-nav-bg)] px-4 py-4 backdrop-blur-2xl sm:bottom-0 sm:px-8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <button
             type="button"
             disabled={session.currentIndex === 0}
             onClick={() => onIndex(session.id, session.currentIndex - 1)}
-            className="text-sm font-semibold text-[#5c534c] disabled:opacity-40"
+            className="text-sm font-semibold pe-muted disabled:opacity-40"
           >
             Back
           </button>
@@ -374,7 +377,7 @@ function ReviewSessionBody({
               type="button"
               disabled={selected === null}
               onClick={submit}
-              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white disabled:opacity-45"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm"
             >
               Submit answer
             </button>
@@ -382,7 +385,7 @@ function ReviewSessionBody({
             <button
               type="button"
               onClick={() => navigate('/review')}
-              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm"
             >
               Finish session
             </button>
@@ -390,7 +393,7 @@ function ReviewSessionBody({
             <button
               type="button"
               onClick={() => onIndex(session.id, session.currentIndex + 1)}
-              className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white"
+              className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm"
             >
               Next
             </button>

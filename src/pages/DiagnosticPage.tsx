@@ -10,28 +10,26 @@ export function DiagnosticPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mb-8 self-start text-sm font-semibold text-[#6b5f56] hover:text-[#2c2825]"
+          className="mb-8 self-start text-sm font-semibold pe-muted hover:text-[var(--pe-heading)]"
         >
           ← Back
         </button>
 
-        <h1 className="onboarding-serif mb-4 text-3xl font-semibold text-[#2c2825] md:text-4xl">
+        <h1 className="onboarding-serif mb-4 text-3xl font-semibold pe-heading md:text-4xl">
           Diagnostic exam
         </h1>
-        <p className="mb-8 text-[0.95rem] leading-relaxed text-[#6b5f56]">
+        <p className="mb-8 text-[0.95rem] leading-relaxed pe-muted">
           This mini diagnostic follows the{' '}
-          <strong className="font-semibold text-[#5a4f47]">
+          <strong className="font-semibold pe-text">
             full MCAT section order
           </strong>{' '}
-          (Chem/Phys → CARS → Bio/Biochem → Psych/Soc) with a couple of questions
-          per section — a quick baseline without a full 7+ hour sit.
+          (Chem/Phys → CARS → Bio/Biochem → Psych/Soc) with a couple of
+          questions per section — a quick baseline without a full 7+ hour sit.
         </p>
 
-        <section className="rounded-2xl border border-white/40 bg-white/25 p-6 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl md:p-7">
-          <p className="mb-3 text-sm font-semibold text-[#5a4f47]">
-            Before you start
-          </p>
-          <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed text-[#6b5f56]">
+        <section className="rounded-2xl pe-card p-6 shadow-[var(--pe-card-shadow)] backdrop-blur-xl md:p-7">
+          <p className="mb-3 text-sm font-semibold pe-text">Before you start</p>
+          <ul className="list-inside list-disc space-y-2 text-sm leading-relaxed pe-muted">
             <li>Block a single sitting (or two blocks with a short break).</li>
             <li>Use official timing; no peeking at notes between sections.</li>
             <li>
@@ -45,21 +43,21 @@ export function DiagnosticPage() {
           <button
             type="button"
             onClick={() => navigate('/diagnostic/exam')}
-            className="rounded-full bg-[#2c2825] px-8 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1f1c1a]"
+            className="pe-btn pe-btn-primary rounded-full px-8 py-3 text-sm shadow-sm"
           >
             Start full-length diagnostic
           </button>
           <button
             type="button"
             onClick={() => navigate('/study-plan')}
-            className="rounded-full border border-white/50 bg-white/40 px-6 py-2.5 text-sm font-semibold text-[#4a423c] backdrop-blur-lg transition hover:bg-white/60"
+            className="pe-btn pe-btn-secondary rounded-full px-6 py-2.5 text-sm"
           >
             I’ll use my study plan first
           </button>
           <button
             type="button"
             onClick={() => navigate('/dashboard')}
-            className="rounded-full bg-[#5f7f6a] px-6 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(95,127,106,0.55)] transition hover:bg-[#536b5d]"
+            className="pe-btn pe-btn-primary rounded-full px-6 py-2.5 text-sm"
           >
             Done for now
           </button>
