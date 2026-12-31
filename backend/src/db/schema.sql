@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS diagnostic_scores (
   test_date          DATE,
   source             VARCHAR(20) NOT NULL DEFAULT 'manual',
   raw_pdf_text       TEXT,
+  report_id          UUID,
   created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -188,6 +189,23 @@ CREATE TABLE IF NOT EXISTS analytics_reports (
 
 CREATE INDEX IF NOT EXISTS analytics_reports_user_idx
   ON analytics_reports (user_id, confirmed_at DESC NULLS LAST, created_at DESC);
+
+ALTER TABLE diagnostic_scores ADD COLUMN IF NOT EXISTS report_id UUID;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'diagnostic_scores_report_id_fkey'
+  ) THEN
+    ALTER TABLE diagnostic_scores
+      ADD CONSTRAINT diagnostic_scores_report_id_fkey
+      FOREIGN KEY (report_id) REFERENCES analytics_reports(report_id) ON DELETE CASCADE;
+  END IF;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS diagnostic_scores_report_id_uidx
+  ON diagnostic_scores (report_id)
+  WHERE report_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS topic_performance (
   user_id VARCHAR(255) NOT NULL,

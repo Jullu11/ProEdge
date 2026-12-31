@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -7,16 +8,27 @@ import {
   type FormEvent,
 } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AnalyticsScoreChart } from '../components/AnalyticsScoreChart'
 import { AppShell } from '../components/AppShell'
+import { PdfReportPreview } from '../components/PdfReportPreview'
 import { generatePlan, isBackendApiEnabled } from '../lib/api'
 import {
   confirmAnalyticsReport,
+  deleteAnalyticsReport,
   fetchAnalyticsDashboard,
   generateAnalyticsInsights,
   previewAnalyticsReport,
+  updateAnalyticsReport,
   type AnalyticsDashboard,
   type AnalyticsPreview,
+  type AnalyticsReport,
 } from '../lib/analyticsApi'
+import {
+  examDisplayName,
+  filterScoreTrend,
+  targetStatus,
+  type ScoreSourceFilter,
+} from '../lib/analyticsScoreHistory'
 import { hashReportText } from '../lib/pdfTextClean'
 import {
   validateScores,
@@ -24,6 +36,22 @@ import {
   type ScoreField,
 } from '../lib/scorePipeline'
 import { extractPdfTextWithOcrFallback } from '../utils/mcatPdfScore'
+
+type AnalyticsTab = 'overview' | 'reports' | 'compare'
+type ChartSeries =
+  | 'totalScore'
+  | 'chemPhysScore'
+  | 'carsScore'
+  | 'bioBiochemScore'
+  | 'psychSocScore'
+
+const CHART_OPTIONS: Array<{ value: ChartSeries; label: string; min: number; max: number }> = [
+  { value: 'totalScore', label: 'Total score', min: 472, max: 528 },
+  { value: 'chemPhysScore', label: 'Chemistry & Physics', min: 118, max: 132 },
+  { value: 'carsScore', label: 'CARS', min: 118, max: 132 },
+  { value: 'bioBiochemScore', label: 'Biology & Biochemistry', min: 118, max: 132 },
+  { value: 'psychSocScore', label: 'Psychology & Sociology', min: 118, max: 132 },
+]
 
 function PdfIcon({ className }: { className?: string }) {
   return (
@@ -70,25 +98,76 @@ function parseField(value: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return 'Undated'
+  const parsed = new Date(`${value}T12:00:00`)
+  if (Number.isNaN(parsed.getTime())) return value
+  return parsed.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function shortMonth(value: string | null | undefined) {
+  if (!value) return '—'
+  const parsed = new Date(`${value}T12:00:00`)
+  if (Number.isNaN(parsed.getTime())) return value
+  return parsed.toLocaleDateString(undefined, { month: 'short' })
+}
+
+function reportLabel(report: AnalyticsReport) {
+  return `${formatDate(report.testDate)} · ${scoreValue(report.totalScore)}`
+}
+
+function draftFromReport(report: AnalyticsReport): ExtractedScores {
+  return {
+    totalScore: report.totalScore,
+    carsScore: report.carsScore,
+    bioBiochemScore: report.bioBiochemScore,
+    chemPhysScore: report.chemPhysScore,
+    psychSocScore: report.psychSocScore,
+    percentile: report.percentile,
+    testDate: report.testDate,
+  }
+}
+
+function sectionBarWidth(score: number | null) {
+  if (score == null) return 0
+  return Math.max(0, Math.min(100, ((score - 118) / 14) * 100))
+}
+
 export function AiAnalyticsPage() {
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
 
+  const [tab, setTab] = useState<AnalyticsTab>('overview')
   const [dragOver, setDragOver] = useState(false)
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null)
+  const [reports, setReports] = useState<AnalyticsReport[]>([])
   const [insightsError, setInsightsError] = useState<string | null>(null)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
+  const [chartSeries, setChartSeries] = useState<ChartSeries>('totalScore')
+  const [sourceFilter, setSourceFilter] = useState<ScoreSourceFilter>('all')
+  const [chartFrom, setChartFrom] = useState('')
+  const [chartTo, setChartTo] = useState('')
+  const [compareLeft, setCompareLeft] = useState('')
+  const [compareRight, setCompareRight] = useState('')
 
+  const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [cleanedText, setCleanedText] = useState('')
   const [sourceFileName, setSourceFileName] = useState('')
   const [extractionMethod, setExtractionMethod] = useState<'pdfjs' | 'ocr'>('pdfjs')
   const [fileHash, setFileHash] = useState('')
   const [preview, setPreview] = useState<AnalyticsPreview | null>(null)
+  const [editingReport, setEditingReport] = useState<AnalyticsReport | null>(null)
   const [draft, setDraft] = useState<ExtractedScores>(emptyDraft())
   const [allowDuplicate, setAllowDuplicate] = useState(false)
+
+  const confirming = Boolean(preview || editingReport)
 
   const loadDashboard = async () => {
     if (!isBackendApiEnabled()) {
@@ -97,6 +176,7 @@ export function AiAnalyticsPage() {
     }
     const data = await fetchAnalyticsDashboard()
     setDashboard(data)
+    setReports(data.reports ?? [])
     if (data.insightsStale || !data.insights) {
       try {
         const generated = await generateAnalyticsInsights()
@@ -131,6 +211,39 @@ export function AiAnalyticsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    if (!reports.length) {
+      setCompareLeft('')
+      setCompareRight('')
+      return
+    }
+    const ids = new Set(reports.map((report) => report.reportId))
+    const newestId = reports[0].reportId
+    const oldestId = reports[reports.length - 1]?.reportId ?? newestId
+    setCompareLeft((current) => (ids.has(current) ? current : oldestId))
+    setCompareRight((current) => (ids.has(current) ? current : newestId))
+  }, [reports])
+
+  useEffect(() => {
+    if (reports.length < 2 || !compareLeft || compareLeft !== compareRight) return
+    const newestId = reports[0].reportId
+    const oldestId = reports[reports.length - 1]?.reportId ?? newestId
+    if (oldestId === newestId) return
+    setCompareLeft(oldestId)
+    setCompareRight(newestId)
+  }, [reports, compareLeft, compareRight])
+
+  const resetConfirm = () => {
+    setPreview(null)
+    setEditingReport(null)
+    setPdfFile(null)
+    setDraft(emptyDraft())
+    setAllowDuplicate(false)
+    setCleanedText('')
+    setSourceFileName('')
+    setFileHash('')
+  }
+
   const processFile = async (file: File) => {
     if (
       file.type !== 'application/pdf' &&
@@ -142,6 +255,9 @@ export function AiAnalyticsPage() {
     setLoading(true)
     setError(null)
     setPreview(null)
+    setEditingReport(null)
+    setPdfFile(file)
+    setSourceFileName(file.name)
     try {
       const extracted = await extractPdfTextWithOcrFallback(file, (p) => {
         setProgress(p.message)
@@ -154,13 +270,13 @@ export function AiAnalyticsPage() {
         fileHash: hash,
       })
       setCleanedText(extracted.text)
-      setSourceFileName(file.name)
       setExtractionMethod(extracted.method)
       setFileHash(hash)
       setPreview(nextPreview)
       setDraft(nextPreview.draft)
       setAllowDuplicate(false)
     } catch (err) {
+      setPdfFile(null)
       setError(err instanceof Error ? err.message : 'Could not read that PDF.')
     } finally {
       setLoading(false)
@@ -191,16 +307,36 @@ export function AiAnalyticsPage() {
     setLoading(true)
     setError(null)
     try {
-      await confirmAnalyticsReport({
-        cleanedText,
-        sourceFileName,
-        extractionMethod,
-        fileHash,
-        scores: validation.scores,
-        allowDuplicate,
-      })
-      setPreview(null)
+      if (editingReport) {
+        const updated = await updateAnalyticsReport(
+          editingReport.reportId,
+          validation.scores,
+          allowDuplicate,
+        )
+        setReports(updated.reports)
+        setDashboard((prev) =>
+          prev
+            ? {
+                ...prev,
+                metrics: updated.metrics,
+                reports: updated.reports,
+                practicePath: updated.practicePath,
+              }
+            : prev,
+        )
+      } else {
+        await confirmAnalyticsReport({
+          cleanedText,
+          sourceFileName,
+          extractionMethod,
+          fileHash,
+          scores: validation.scores,
+          allowDuplicate,
+        })
+      }
+      resetConfirm()
       await loadDashboard()
+      setTab('overview')
     } catch (err) {
       const duplicate =
         err instanceof Error && 'duplicate' in err && Boolean((err as { duplicate?: boolean }).duplicate)
@@ -217,7 +353,45 @@ export function AiAnalyticsPage() {
     }
   }
 
-  const liveValidation = preview ? validateScores(draft) : null
+  const openSavedReport = (report: AnalyticsReport) => {
+    setPreview(null)
+    setPdfFile(null)
+    setEditingReport(report)
+    setSourceFileName(report.sourceFileName ?? 'Saved report')
+    setDraft(draftFromReport(report))
+    setAllowDuplicate(false)
+    setError(null)
+  }
+
+  const removeReport = async (report: AnalyticsReport) => {
+    const label = report.sourceFileName ?? 'this report'
+    if (!window.confirm(`Delete ${label}? This removes it from your analytics history.`)) {
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      const result = await deleteAnalyticsReport(report.reportId)
+      setReports(result.reports)
+      setDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              metrics: result.metrics,
+              reports: result.reports,
+              practicePath: result.practicePath,
+            }
+          : prev,
+      )
+      await loadDashboard()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete this report.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const liveValidation = confirming ? validateScores(draft) : null
   const fieldError = (field: ScoreField) =>
     liveValidation?.errors.find((item) => item.field === field)?.message ?? null
   const formErrors = (liveValidation?.errors ?? []).filter(
@@ -239,6 +413,48 @@ export function AiAnalyticsPage() {
 
   const metrics = dashboard?.metrics
   const weakestPath = dashboard?.practicePath ?? '/diagnostics/test'
+  const chartOption = CHART_OPTIONS.find((item) => item.value === chartSeries) ?? CHART_OPTIONS[0]
+  const visibleTrend = useMemo(
+    () =>
+      filterScoreTrend(
+        metrics?.scoreTrend ?? [],
+        sourceFilter,
+        chartFrom || null,
+        chartTo || null,
+      ),
+    [chartFrom, chartTo, metrics?.scoreTrend, sourceFilter],
+  )
+  const chartPoints = useMemo(() => {
+    return visibleTrend
+      .map((point, index) => {
+        const value = point[chartSeries]
+        if (value == null) return null
+        const previous = visibleTrend
+          .slice(0, index)
+          .reverse()
+          .find((item) => item[chartSeries] != null)
+        const previousValue = previous?.[chartSeries] ?? null
+        return {
+          id: point.reportId ?? point.scoreId ?? `trend-${index}`,
+          label: shortMonth(point.testDate),
+          dateLabel: formatDate(point.testDate),
+          name: examDisplayName(point),
+          value,
+          change: previousValue == null ? null : value - previousValue,
+          reportId: point.reportId ?? null,
+        }
+      })
+      .filter((point): point is NonNullable<typeof point> => point != null)
+  }, [chartSeries, visibleTrend])
+
+  const latestDate =
+    [...(metrics?.scoreTrend ?? [])].reverse().find((point) => point.totalScore != null)?.testDate ??
+    reports[0]?.testDate ??
+    null
+  const targetCard = targetStatus(metrics?.currentScore ?? null, metrics?.targetScore ?? null)
+
+  const leftReport = reports.find((report) => report.reportId === compareLeft) ?? null
+  const rightReport = reports.find((report) => report.reportId === compareRight) ?? null
 
   const runStudyPlan = async () => {
     setActionBusy('plan')
@@ -280,16 +496,34 @@ export function AiAnalyticsPage() {
   }
 
   return (
-    <AppShell active="analytics" className="pb-28 sm:pb-24">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
-          AI analytics
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
-          Upload a practice or score-report PDF. ProEdge extracts text, uses OCR only
-          when needed, asks you to confirm scores, then calculates metrics from your
-          real history. Insights explain those metrics and do not invent performance.
-        </p>
+    <AppShell active="analytics" className="pb-40 sm:pb-36">
+      <div
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragOver(true)
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={onDrop}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="onboarding-serif text-3xl font-semibold tracking-tight text-[#2c2825] sm:text-4xl">
+              AI analytics
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
+              See what changed and where to focus next.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => fileRef.current?.click()}
+            className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {loading ? progress ?? 'Working…' : '+ Upload report'}
+          </button>
+        </div>
 
         <input
           ref={fileRef}
@@ -300,386 +534,617 @@ export function AiAnalyticsPage() {
           onChange={onInput}
         />
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => fileRef.current?.click()}
-          onDragOver={(e) => {
-            e.preventDefault()
-            setDragOver(true)
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={onDrop}
-          className={`mt-8 flex w-full max-w-xl flex-col items-center rounded-2xl border-2 border-dashed px-6 py-12 transition backdrop-blur-xl ${
-            dragOver
-              ? 'border-[#5f7f6a] bg-white/50'
-              : 'border-white/50 bg-white/25 hover:border-white/70'
-          } disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          <PdfIcon className="text-[#5f7f6a]" />
-          <span className="mt-4 text-sm font-semibold text-[#2c2825]">
-            {loading ? progress ?? 'Working…' : 'Drop a report PDF here or click to browse'}
-          </span>
-          <span className="mt-2 text-center text-xs text-[#7a6e66]">
-            Text PDFs use PDF.js. Scanned pages fall back to OCR. You confirm scores before they are saved.
-          </span>
-        </button>
-
         {error ? (
-          <p className="mt-4 max-w-xl text-sm text-[#b91c1c]" role="alert">
+          <p className="mt-4 text-sm text-[#b91c1c]" role="alert">
             {error}
           </p>
         ) : null}
 
-        {preview ? (
-          <form
-            onSubmit={confirmDraft}
-            className="mt-10 max-w-2xl rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl"
-          >
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Confirm extracted scores
-            </h2>
-            <p className="mt-2 text-sm text-[#3d3835]">
-              {sourceFileName} · {extractionMethod === 'ocr' ? 'OCR fallback' : 'PDF.js text'}
-            </p>
-            <p className="mt-1 text-xs text-[#7a6e66]">
-              Missing values stay blank. Edit anything that looks wrong before saving.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {(
-                [
-                  ['totalScore', 'Total (472–528)'],
-                  ['chemPhysScore', 'Chem/Phys (118–132)'],
-                  ['carsScore', 'CARS (118–132)'],
-                  ['bioBiochemScore', 'Bio/Biochem (118–132)'],
-                  ['psychSocScore', 'Psych/Soc (118–132)'],
-                  ['percentile', 'Percentile'],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key} className="text-xs font-semibold text-[#5c534c]">
-                  {label}
+        {confirming ? (
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(18rem,0.9fr)]">
+            <PdfReportPreview
+              file={pdfFile}
+              fileName={sourceFileName}
+              excerpt={editingReport?.excerpt ?? preview?.excerpt}
+              onReplace={pdfFile ? () => fileRef.current?.click() : undefined}
+              onRemove={pdfFile ? resetConfirm : undefined}
+            />
+            <form
+              onSubmit={confirmDraft}
+              className="rounded-2xl border border-white/40 bg-white/30 p-5 backdrop-blur-xl"
+            >
+              <h2 className="onboarding-serif text-2xl text-[#2c2825]">Confirm scores</h2>
+              <p className="mt-2 text-sm text-[#7a6e66]">
+                Check each value against the report. Missing values stay blank.
+              </p>
+              <p className="mt-1 text-xs text-[#9a8b7e]">
+                {sourceFileName}
+                {preview
+                  ? ` · ${extractionMethod === 'ocr' ? 'OCR fallback' : 'PDF.js text'}`
+                  : ' · saved report'}
+              </p>
+              <div className="mt-4 grid gap-3">
+                {(
+                  [
+                    ['totalScore', 'Total (472–528)'],
+                    ['chemPhysScore', 'Chemistry & Physics (118–132)'],
+                    ['carsScore', 'CARS (118–132)'],
+                    ['bioBiochemScore', 'Biology & Biochemistry (118–132)'],
+                    ['psychSocScore', 'Psychology & Sociology (118–132)'],
+                    ['percentile', 'Percentile'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="text-xs font-semibold text-[#5c534c]">
+                    {label}
+                    <input
+                      className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                      inputMode="numeric"
+                      value={draft[key] ?? ''}
+                      aria-invalid={Boolean(fieldError(key))}
+                      onChange={(ev) =>
+                        setDraft((prev) => ({ ...prev, [key]: parseField(ev.target.value) }))
+                      }
+                    />
+                    {fieldError(key) ? (
+                      <span className="mt-1 block text-xs font-medium text-[#b91c1c]">
+                        {fieldError(key)}
+                      </span>
+                    ) : null}
+                  </label>
+                ))}
+                <label className="text-xs font-semibold text-[#5c534c]">
+                  Exam date
                   <input
+                    type="date"
                     className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
-                    inputMode="numeric"
-                    value={draft[key] ?? ''}
-                    aria-invalid={Boolean(fieldError(key))}
+                    value={draft.testDate ?? ''}
                     onChange={(ev) =>
-                      setDraft((prev) => ({ ...prev, [key]: parseField(ev.target.value) }))
+                      setDraft((prev) => ({
+                        ...prev,
+                        testDate: ev.target.value || null,
+                      }))
                     }
                   />
-                  {fieldError(key) ? (
-                    <span className="mt-1 block text-xs font-medium text-[#b91c1c]">
-                      {fieldError(key)}
-                    </span>
-                  ) : null}
                 </label>
-              ))}
-              <label className="text-xs font-semibold text-[#5c534c] sm:col-span-2">
-                Test date
-                <input
-                  type="date"
-                  className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
-                  value={draft.testDate ?? ''}
-                  onChange={(ev) =>
-                    setDraft((prev) => ({
-                      ...prev,
-                      testDate: ev.target.value || null,
-                    }))
-                  }
-                />
-              </label>
-            </div>
-            {formWarnings.length ? (
-              <ul className="mt-4 space-y-1 text-xs text-[#9a3412]">
-                {formWarnings.map((w) => (
-                  <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
-                ))}
-              </ul>
-            ) : null}
-            {formErrors.length ? (
-              <ul className="mt-2 space-y-1 text-xs text-[#b91c1c]">
-                {formErrors.map((w) => (
-                  <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
-                ))}
-              </ul>
-            ) : null}
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={confirmDisabled}
-                className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {allowDuplicate ? 'Save duplicate anyway' : 'Confirm and save'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreview(null)}
-                className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        <div className="mt-12 space-y-10">
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Performance overview
-            </h2>
-            {metrics?.currentScore != null || metrics?.targetScore != null ? (
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
-                  <p className="text-xs text-[#9a8b7e]">Current score</p>
-                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.currentScore)}</p>
-                </div>
-                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
-                  <p className="text-xs text-[#9a8b7e]">Target</p>
-                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.targetScore)}</p>
-                </div>
-                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
-                  <p className="text-xs text-[#9a8b7e]">Remaining gap</p>
-                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.targetGap)}</p>
-                </div>
               </div>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                No confirmed score or target yet. Upload a report or set a target on Profile.
-              </p>
-            )}
-            {metrics ? (
-              <p className="mt-3 text-xs text-[#7a6e66]">
-                Practice accuracy:{' '}
-                {metrics.accuracy.percent != null
-                  ? `${metrics.accuracy.percent}% (${metrics.accuracy.correct}/${metrics.accuracy.total})`
-                  : 'no practice items yet'}
-                {metrics.scoreImprovement != null
-                  ? ` · Score change ${metrics.scoreImprovement > 0 ? '+' : ''}${metrics.scoreImprovement}`
-                  : ''}
-                {metrics.studyConsistency.percent != null
-                  ? ` · Task consistency ${metrics.studyConsistency.percent}%`
-                  : ''}
-              </p>
-            ) : null}
-          </section>
-
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Score trends
-            </h2>
-            {metrics && metrics.scoreTrend.filter((p) => p.totalScore != null).length >= 2 ? (
-              <ol className="mt-4 space-y-2">
-                {metrics.scoreTrend
-                  .filter((p) => p.totalScore != null)
-                  .map((point, i) => (
-                    <li
-                      key={`${point.testDate}-${point.totalScore}-${i}`}
-                      className="flex justify-between rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
-                    >
-                      <span>{point.testDate ?? 'Undated'}</span>
-                      <span className="font-semibold">{point.totalScore}</span>
-                    </li>
+              {formWarnings.length ? (
+                <ul className="mt-4 space-y-1 text-xs text-[#9a3412]">
+                  {formWarnings.map((w) => (
+                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
                   ))}
-              </ol>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Score trends appear after at least two confirmed scores in your history.
-              </p>
-            )}
-          </section>
+                </ul>
+              ) : null}
+              {formErrors.length ? (
+                <ul className="mt-2 space-y-1 text-xs text-[#b91c1c]">
+                  {formErrors.map((w) => (
+                    <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button
+                  type="submit"
+                  disabled={confirmDisabled}
+                  className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {allowDuplicate ? 'Save duplicate anyway' : 'Confirm and save'}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetConfirm}
+                  className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : (
+          <>
+            <div className="mt-8 flex flex-wrap gap-2">
+              {(
+                [
+                  ['overview', 'Overview'],
+                  ['reports', 'My reports'],
+                  ['compare', 'Compare exams'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  className={`rounded-full px-4 py-2 text-sm font-semibold ${
+                    tab === key
+                      ? 'bg-white text-[#1a1816] shadow-sm'
+                      : 'text-[#3d3835] hover:bg-white/40'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Section analysis
-            </h2>
-            {metrics?.sections.some((s) => s.latestScore != null || s.practiceAttempts > 0) ? (
-              <ul className="mt-4 space-y-3">
-                {metrics.sections.map((row) => (
-                  <li
-                    key={row.key}
-                    className="rounded-xl border border-white/40 bg-white/25 px-4 py-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#2c2825]">{row.label}</span>
-                      <span className="onboarding-serif text-lg tabular-nums text-[#5f7f6a]">
-                        {scoreValue(row.latestScore)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#7a6e66]">
-                      {row.practiceAttempts
-                        ? `Practice accuracy ${row.practiceAccuracy ?? '—'}% across ${row.practiceAttempts} items`
-                        : 'No ProEdge practice items for this section yet.'}
+            {tab === 'overview' ? (
+              <div className="mt-6 space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                    <p className="text-sm text-[#7a6e66]">Current score</p>
+                    <p className="onboarding-serif mt-2 text-4xl text-[#2c2825]">
+                      {scoreValue(metrics?.currentScore)}
                     </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Section scores appear after a confirmed report with section values, or after practice items are stored.
-              </p>
-            )}
-          </section>
+                    <p className="mt-1 text-xs text-[#9a8b7e]">{formatDate(latestDate)}</p>
+                  </article>
+                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                    <p className="text-sm text-[#7a6e66]">Target</p>
+                    <p className="onboarding-serif mt-2 text-4xl text-[#2c2825]">
+                      {scoreValue(metrics?.targetScore)}
+                    </p>
+                    <p className="mt-1 text-xs text-[#9a8b7e]">MCAT score goal</p>
+                  </article>
+                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                    <p className="text-sm text-[#7a6e66]">{targetCard.label}</p>
+                    <p className="onboarding-serif mt-2 text-4xl text-[#2c7a57]">
+                      {scoreValue(targetCard.value)}
+                    </p>
+                    <p className="mt-1 text-xs text-[#9a8b7e]">{targetCard.hint}</p>
+                  </article>
+                  <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                    <p className="text-sm text-[#7a6e66]">Score change</p>
+                    <p className="onboarding-serif mt-2 text-4xl text-[#2c7a57]">
+                      {metrics?.scoreImprovement == null
+                        ? '—'
+                        : `${metrics.scoreImprovement > 0 ? '+' : ''}${metrics.scoreImprovement}`}
+                    </p>
+                    <p className="mt-1 text-xs text-[#9a8b7e]">Since first exam</p>
+                  </article>
+                </div>
 
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Topic breakdown
-            </h2>
-            {metrics?.topics.length ? (
-              <ul className="mt-4 space-y-2">
-                {metrics.topics.slice(0, 12).map((topic) => (
-                  <li
-                    key={topic.topic}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(18rem,0.7fr)]">
+                  <section className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="onboarding-serif text-2xl text-[#2c2825]">Score history</h2>
+                      <div className="flex flex-wrap gap-2">
+                        <select
+                          aria-label="Chart score"
+                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartSeries}
+                          onChange={(e) => setChartSeries(e.target.value as ChartSeries)}
+                        >
+                          {CHART_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label="Score source"
+                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={sourceFilter}
+                          onChange={(e) => setSourceFilter(e.target.value as ScoreSourceFilter)}
+                        >
+                          <option value="all">All comparable exams</option>
+                          <option value="analytics_pdf">Uploaded PDF reports</option>
+                          <option value="manual">Manual scores</option>
+                          <option value="pdf_import">Diagnostics</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <label className="text-xs font-semibold text-[#5c534c]">
+                        From
+                        <input
+                          type="date"
+                          aria-label="Chart start date"
+                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartFrom}
+                          onChange={(e) => setChartFrom(e.target.value)}
+                        />
+                      </label>
+                      <label className="text-xs font-semibold text-[#5c534c]">
+                        To
+                        <input
+                          type="date"
+                          aria-label="Chart end date"
+                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartTo}
+                          onChange={(e) => setChartTo(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    <AnalyticsScoreChart
+                      points={chartPoints}
+                      min={chartOption.min}
+                      max={chartOption.max}
+                      target={chartSeries === 'totalScore' ? metrics?.targetScore : null}
+                      emptyLabel={
+                        (metrics?.scoreTrend?.length ?? 0) > 0
+                          ? 'No scores match this source or date range.'
+                          : 'Score history appears after at least one confirmed score.'
+                      }
+                      onPointClick={(point) => {
+                        const report = reports.find((item) => item.reportId === point.reportId)
+                        if (report) openSavedReport(report)
+                      }}
+                    />
+                    {chartPoints.length ? (
+                      <p className="mt-2 text-sm text-[#7a6e66]">
+                        {chartPoints[chartPoints.length - 1].dateLabel} ·{' '}
+                        {chartPoints[chartPoints.length - 1].value} ·{' '}
+                        {chartPoints[chartPoints.length - 1].name}
+                      </p>
+                    ) : null}
+                  </section>
+
+                  <section className="rounded-2xl bg-[#2f5d4e] p-6 text-white">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/80">
+                      AI coach
+                    </p>
+                    <h2 className="onboarding-serif mt-3 text-3xl">
+                      {dashboard?.insights?.[0]?.title ?? 'Insights from your real scores'}
+                    </h2>
+                    <p className="mt-3 text-sm leading-relaxed text-white/90">
+                      {dashboard?.insights?.[0]?.body ??
+                        'Confirm a score report to generate coaching from your calculated metrics.'}
+                    </p>
+                    {dashboard?.insights?.[1] ? (
+                      <p className="mt-3 text-sm leading-relaxed text-white/90">
+                        {dashboard.insights[1].body}
+                      </p>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setTab('compare')}
+                      className="mt-6 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-[#1f4d40]"
+                    >
+                      Compare exams →
+                    </button>
+                  </section>
+                </div>
+
+                <section className="rounded-2xl border border-white/40 bg-white/30 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="onboarding-serif text-2xl text-[#2c2825]">Latest section scores</h2>
+                    {reports[0] ? (
+                      <button
+                        type="button"
+                        onClick={() => openSavedReport(reports[0])}
+                        className="rounded-full border border-[#e8dfd4] bg-white/80 px-4 py-1.5 text-sm font-semibold text-[#5c534c]"
+                      >
+                        View report
+                      </button>
+                    ) : null}
+                  </div>
+                  {metrics?.sections.some((s) => s.latestScore != null || s.practiceAttempts > 0) ? (
+                    <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+                      {metrics.sections.map((row) => (
+                        <li key={row.key}>
+                          <div className="flex items-center justify-between gap-2 text-sm">
+                            <span className="font-semibold text-[#2c2825]">{row.label}</span>
+                            <span className="onboarding-serif text-lg text-[#5f7f6a]">
+                              {scoreValue(row.latestScore)}
+                            </span>
+                          </div>
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe7de]">
+                            <div
+                              className="h-full rounded-full bg-[#5f7f6a]"
+                              style={{ width: `${sectionBarWidth(row.latestScore)}%` }}
+                            />
+                          </div>
+                          <p className="mt-1 text-xs text-[#7a6e66]">
+                            {row.practiceAttempts
+                              ? `Practice accuracy ${row.practiceAccuracy ?? '—'}% across ${row.practiceAttempts} items`
+                              : 'No ProEdge practice items for this section yet.'}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-[#7a6e66]">
+                      Section scores appear after a confirmed report with section values, or after practice items are stored.
+                    </p>
+                  )}
+                </section>
+
+                {!reports.length ? (
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => fileRef.current?.click()}
+                    className={`flex w-full flex-col items-center rounded-2xl border-2 border-dashed px-6 py-12 transition ${
+                      dragOver
+                        ? 'border-[#5f7f6a] bg-white/50'
+                        : 'border-white/50 bg-white/25 hover:border-white/70'
+                    }`}
                   >
-                    <span>
-                      {topic.topic}{' '}
-                      <span className="text-xs uppercase text-[#9a8b7e]">{topic.priority}</span>
+                    <PdfIcon className="text-[#5f7f6a]" />
+                    <span className="mt-4 text-sm font-semibold text-[#2c2825]">
+                      Drop a report PDF here or click to browse
                     </span>
-                    <span>
-                      {topic.accuracy != null ? `${topic.accuracy}%` : '—'} · {topic.correct}/
-                      {topic.attempts}
+                    <span className="mt-2 text-center text-xs text-[#7a6e66]">
+                      The uploaded PDF stays visible while you confirm scores.
                     </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Topic accuracy comes from ProEdge diagnostic, CARS, mini-exam, and review items. PDF reports without question-level data do not invent topics.
-              </p>
-            )}
-          </section>
+                  </button>
+                ) : null}
 
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Mistake analysis
-            </h2>
-            {metrics?.repeatedMistakes.length ? (
-              <ul className="mt-4 space-y-2">
-                {metrics.repeatedMistakes.map((m) => (
-                  <li
-                    key={`${m.category}-${m.topic}`}
-                    className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
-                  >
-                    {m.category}
-                    {m.topic ? ` · ${m.topic}` : ''} · {m.count} times
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Repeated mistakes appear after Smart Review logs the same error category more than once.
-              </p>
-            )}
-            {metrics ? (
-              <p className="mt-3 text-xs text-[#7a6e66]">
-                Review retention:{' '}
-                {metrics.reviewRetention.percent != null
-                  ? `${metrics.reviewRetention.percent}%`
-                  : 'not enough reviewed misses yet'}
-                {' · '}
-                Confidence accuracy:{' '}
-                {metrics.confidenceAccuracy.percent != null
-                  ? `${metrics.confidenceAccuracy.percent}%`
-                  : 'no confident answers yet'}
-                {metrics.averageResponseTimeMs != null
-                  ? ` · Avg response ${Math.round(metrics.averageResponseTimeMs / 100) / 10}s`
-                  : ''}
-              </p>
+                <section>
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    Topic breakdown
+                  </h2>
+                  {metrics?.topics.length ? (
+                    <ul className="mt-4 space-y-2">
+                      {metrics.topics.slice(0, 12).map((topic) => (
+                        <li
+                          key={topic.topic}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                        >
+                          <span>
+                            {topic.topic}{' '}
+                            <span className="text-xs uppercase text-[#9a8b7e]">{topic.priority}</span>
+                          </span>
+                          <span>
+                            {topic.accuracy != null ? `${topic.accuracy}%` : '—'} · {topic.correct}/
+                            {topic.attempts}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-[#7a6e66]">
+                      Topic accuracy comes from ProEdge diagnostic, CARS, mini-exam, and review items.
+                    </p>
+                  )}
+                </section>
+
+                <section>
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    Mistake analysis
+                  </h2>
+                  {metrics?.repeatedMistakes.length ? (
+                    <ul className="mt-4 space-y-2">
+                      {metrics.repeatedMistakes.map((m) => (
+                        <li
+                          key={`${m.category}-${m.topic}`}
+                          className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                        >
+                          {m.category}
+                          {m.topic ? ` · ${m.topic}` : ''} · {m.count} times
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-[#7a6e66]">
+                      Repeated mistakes appear after Smart Review logs the same error category more than once.
+                    </p>
+                  )}
+                  {metrics ? (
+                    <p className="mt-3 text-xs text-[#7a6e66]">
+                      Practice accuracy:{' '}
+                      {metrics.accuracy.percent != null
+                        ? `${metrics.accuracy.percent}% (${metrics.accuracy.correct}/${metrics.accuracy.total})`
+                        : 'no practice items yet'}
+                      {' · '}
+                      Review retention:{' '}
+                      {metrics.reviewRetention.percent != null
+                        ? `${metrics.reviewRetention.percent}%`
+                        : 'not enough reviewed misses yet'}
+                      {metrics.studyConsistency.percent != null
+                        ? ` · Task consistency ${metrics.studyConsistency.percent}%`
+                        : ''}
+                    </p>
+                  ) : null}
+                </section>
+
+                <section>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                      More insights
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => void updateInsights()}
+                      disabled={actionBusy === 'insights'}
+                      className="rounded-full border border-[#e8dfd4] px-4 py-1.5 text-xs font-semibold text-[#5c534c]"
+                    >
+                      {actionBusy === 'insights' ? 'Updating…' : 'Update insights'}
+                    </button>
+                  </div>
+                  {insightsError ? (
+                    <p className="mt-3 text-sm text-[#9a3412]" role="status">
+                      {insightsError} Calculated metrics above are still shown.
+                    </p>
+                  ) : null}
+                  {dashboard?.insights && dashboard.insights.length > 2 ? (
+                    <ul className="mt-4 space-y-4">
+                      {dashboard.insights.slice(2).map((insight) => (
+                        <li key={insight.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
+                          <p className="font-semibold text-[#2c2825]">{insight.title}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">{insight.body}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </section>
+
+                <section>
+                  <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                    Recommended actions
+                  </h2>
+                  {dashboard?.actions?.length ? (
+                    <ul className="mt-4 space-y-3">
+                      {dashboard.actions.map((action) => (
+                        <li key={action.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
+                          <p className="font-semibold text-[#2c2825]">{action.title}</p>
+                          <p className="mt-1 text-sm text-[#3d3835]">{action.detail}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-[#7a6e66]">
+                      Recommended actions are generated from your current metrics.
+                    </p>
+                  )}
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void runStudyPlan()}
+                      disabled={actionBusy === 'plan'}
+                      className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
+                    >
+                      {actionBusy === 'plan' ? 'Generating…' : 'Generate updated study plan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(weakestPath)}
+                      className="rounded-full border border-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-[#5f7f6a]"
+                    >
+                      Practice weak topics
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/review')}
+                      className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+                    >
+                      Review previous mistakes
+                    </button>
+                  </div>
+                </section>
+
+                {metrics?.missing.length ? (
+                  <section>
+                    <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                      Missing data
+                    </h2>
+                    <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#7a6e66]">
+                      {metrics.missing.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+              </div>
             ) : null}
-          </section>
 
-          <section>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-                AI insights
-              </h2>
-              <button
-                type="button"
-                onClick={() => void updateInsights()}
-                disabled={actionBusy === 'insights'}
-                className="rounded-full border border-[#e8dfd4] px-4 py-1.5 text-xs font-semibold text-[#5c534c]"
-              >
-                {actionBusy === 'insights' ? 'Updating…' : 'Update insights'}
-              </button>
-            </div>
-            {insightsError ? (
-              <p className="mt-3 text-sm text-[#9a3412]" role="status">
-                {insightsError} Calculated metrics above are still shown.
-              </p>
+            {tab === 'reports' ? (
+              <section className="mt-6 rounded-2xl border border-white/40 bg-white/30 p-5">
+                <h2 className="onboarding-serif text-2xl text-[#2c2825]">My reports</h2>
+                <p className="mt-2 text-sm text-[#7a6e66]">
+                  Choose a report to check or edit its scores.
+                </p>
+                {reports.length ? (
+                  <ul className="mt-4 divide-y divide-[#efe7de]">
+                    {reports.map((report) => (
+                      <li
+                        key={report.reportId}
+                        className="flex flex-wrap items-center justify-between gap-3 py-4"
+                      >
+                        <div>
+                          <p className="font-semibold text-[#5f7f6a]">
+                            {report.sourceFileName ?? 'Confirmed report'}
+                          </p>
+                          <p className="text-sm text-[#7a6e66]">{formatDate(report.testDate)}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="onboarding-serif text-xl text-[#2c2825]">
+                            {scoreValue(report.totalScore)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openSavedReport(report)}
+                            className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm font-semibold text-[#5c534c]"
+                          >
+                            View & edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeReport(report)}
+                            className="rounded-full border border-[#e8dfd4] px-3 py-1.5 text-sm font-semibold text-[#5c534c]"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 text-sm text-[#7a6e66]">
+                    Confirmed score reports will appear here after you upload and save them.
+                  </p>
+                )}
+              </section>
             ) : null}
-            {dashboard?.insights?.length ? (
-              <ul className="mt-4 space-y-4">
-                {dashboard.insights.map((insight) => (
-                  <li key={insight.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
-                    <p className="font-semibold text-[#2c2825]">{insight.title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">{insight.body}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Insights appear after metrics are calculated. If Gemini is unavailable, this section stays empty and the metrics remain.
-              </p>
-            )}
-          </section>
 
-          <section>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-              Recommended actions
-            </h2>
-            {dashboard?.actions?.length ? (
-              <ul className="mt-4 space-y-3">
-                {dashboard.actions.map((action) => (
-                  <li key={action.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
-                    <p className="font-semibold text-[#2c2825]">{action.title}</p>
-                    <p className="mt-1 text-sm text-[#3d3835]">{action.detail}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-3 text-sm text-[#7a6e66]">
-                Recommended actions are generated from your current metrics. You can still use the buttons below.
-              </p>
-            )}
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => void runStudyPlan()}
-                disabled={actionBusy === 'plan'}
-                className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                {actionBusy === 'plan' ? 'Generating…' : 'Generate updated study plan'}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate(weakestPath)}
-                className="rounded-full border border-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-[#5f7f6a]"
-              >
-                Practice weak topics
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/review')}
-                className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
-              >
-                Review previous mistakes
-              </button>
-            </div>
-          </section>
-
-          {metrics?.missing.length ? (
-            <section>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-                Missing data
-              </h2>
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#7a6e66]">
-                {metrics.missing.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </div>
+            {tab === 'compare' ? (
+              <section className="mt-6 rounded-2xl border border-white/40 bg-white/30 p-5">
+                <h2 className="onboarding-serif text-2xl text-[#2c2825]">Compare exams</h2>
+                {reports.length >= 2 ? (
+                  <>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <select
+                        aria-label="First exam"
+                        className="rounded-xl border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                        value={compareLeft}
+                        onChange={(e) => setCompareLeft(e.target.value)}
+                      >
+                        {reports.map((report) => (
+                          <option key={report.reportId} value={report.reportId}>
+                            {reportLabel(report)}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        aria-label="Second exam"
+                        className="rounded-xl border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                        value={compareRight}
+                        onChange={(e) => setCompareRight(e.target.value)}
+                      >
+                        {reports.map((report) => (
+                          <option key={`right-${report.reportId}`} value={report.reportId}>
+                            {reportLabel(report)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {leftReport && rightReport ? (
+                      <ul className="mt-5 divide-y divide-[#efe7de]">
+                        {(
+                          [
+                            ['Total score', 'totalScore'],
+                            ['Chemistry & Physics', 'chemPhysScore'],
+                            ['CARS', 'carsScore'],
+                            ['Biology & Biochemistry', 'bioBiochemScore'],
+                            ['Psychology & Sociology', 'psychSocScore'],
+                          ] as const
+                        ).map(([label, key]) => {
+                          const from = leftReport[key]
+                          const to = rightReport[key]
+                          const delta = from != null && to != null ? to - from : null
+                          return (
+                            <li
+                              key={key}
+                              className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+                            >
+                              <span className="text-[#3d3835]">{label}</span>
+                              <span className="font-semibold text-[#2c2825]">
+                                {scoreValue(from)} → {scoreValue(to)}{' '}
+                                <span className="text-[#2c7a57]">
+                                  {delta == null ? '' : delta > 0 ? `+${delta}` : String(delta)}
+                                </span>
+                              </span>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="mt-3 text-sm text-[#7a6e66]">
+                    Compare exams appears after at least two confirmed score reports.
+                  </p>
+                )}
+              </section>
+            ) : null}
+          </>
+        )}
       </div>
     </AppShell>
   )

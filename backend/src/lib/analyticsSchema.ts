@@ -31,6 +31,54 @@ export async function ensureAnalyticsSchema(): Promise<void> {
       ON analytics_reports (user_id, confirmed_at DESC NULLS LAST, created_at DESC)
   `)
 
+  await execute(`ALTER TABLE diagnostic_scores ADD COLUMN IF NOT EXISTS report_id UUID`)
+  await execute(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint WHERE conname = 'diagnostic_scores_report_id_fkey'
+      ) THEN
+        ALTER TABLE diagnostic_scores
+          ADD CONSTRAINT diagnostic_scores_report_id_fkey
+          FOREIGN KEY (report_id) REFERENCES analytics_reports(report_id) ON DELETE CASCADE;
+      END IF;
+    END $$;
+  `)
+  await execute(`
+    CREATE UNIQUE INDEX IF NOT EXISTS diagnostic_scores_report_id_uidx
+      ON diagnostic_scores (report_id)
+      WHERE report_id IS NOT NULL
+  `)
+  await execute(`
+    WITH report_groups AS (
+      SELECT user_id, test_date, total_score,
+             COUNT(*) AS report_count,
+             MIN(report_id::text)::uuid AS report_id
+      FROM analytics_reports
+      WHERE confirmation_status = 'confirmed'
+      GROUP BY user_id, test_date, total_score
+    ),
+    score_groups AS (
+      SELECT user_id, test_date, total_score,
+             COUNT(*) AS score_count,
+             MIN(score_id::text)::uuid AS score_id
+      FROM diagnostic_scores
+      WHERE source = 'analytics_pdf'
+      GROUP BY user_id, test_date, total_score
+    )
+    UPDATE diagnostic_scores AS d
+    SET report_id = r.report_id
+    FROM report_groups r
+    JOIN score_groups s
+      ON s.user_id = r.user_id
+     AND s.test_date IS NOT DISTINCT FROM r.test_date
+     AND s.total_score IS NOT DISTINCT FROM r.total_score
+    WHERE d.score_id = s.score_id
+      AND r.report_count = 1
+      AND s.score_count = 1
+      AND d.report_id IS NULL
+  `)
+
   await execute(`
     CREATE TABLE IF NOT EXISTS topic_performance (
       user_id VARCHAR(255) NOT NULL,
