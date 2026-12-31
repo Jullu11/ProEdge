@@ -39,6 +39,30 @@ async function loadPdf(data: ArrayBuffer) {
   return getDocument({ data: new Uint8Array(data) }).promise
 }
 
+export async function renderPdfPageImages(
+  file: File,
+  maxPages = 4,
+): Promise<string[]> {
+  const data = await file.arrayBuffer()
+  const pdf = await loadPdf(data)
+  const pageCount = Math.min(pdf.numPages, maxPages)
+  const images: string[] = []
+  for (let i = 1; i <= pageCount; i++) {
+    const page = await pdf.getPage(i)
+    const viewport = page.getViewport({ scale: 1.25 })
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.floor(viewport.width))
+    canvas.height = Math.max(1, Math.floor(viewport.height))
+    const context = canvas.getContext('2d')
+    if (!context) {
+      throw new Error('Could not preview this PDF page.')
+    }
+    await page.render({ canvasContext: context, viewport }).promise
+    images.push(canvas.toDataURL('image/png'))
+  }
+  return images
+}
+
 async function pdfDocumentToPlainText(
   pdf: Awaited<ReturnType<typeof loadPdf>>,
 ): Promise<string> {

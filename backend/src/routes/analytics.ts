@@ -35,13 +35,17 @@ async function ensureUser(userId: string): Promise<void> {
   )
 }
 
-async function loadDuplicateRows(userId: string): Promise<DuplicateRow[]> {
+async function loadDuplicateRows(
+  userId: string,
+  exceptReportId?: string,
+): Promise<DuplicateRow[]> {
   const rows = await query<Record<string, unknown>>(
     `SELECT user_id, TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date, total_score,
             source_file_name, file_hash
      FROM analytics_reports
-     WHERE user_id = $1 AND confirmation_status = 'confirmed'`,
-    [userId],
+     WHERE user_id = $1 AND confirmation_status = 'confirmed'
+       AND ($2::uuid IS NULL OR report_id <> $2::uuid)`,
+    [userId, exceptReportId ?? null],
   )
   return rows.map((row) => ({
     userId: String(row.user_id),
@@ -50,6 +54,98 @@ async function loadDuplicateRows(userId: string): Promise<DuplicateRow[]> {
     sourceFileName: (row.source_file_name as string) ?? null,
     fileHash: (row.file_hash as string) ?? null,
   }))
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    value,
+  )
+}
+
+function mapReport(row: Record<string, unknown>) {
+  return {
+    reportId: String(row.report_id),
+    sourceFileName: (row.source_file_name as string) ?? null,
+    extractionMethod: (row.extraction_method as string) ?? null,
+    testDate: (row.test_date as string) ?? null,
+    totalScore: asNumber(row.total_score),
+    carsScore: asNumber(row.cars_score),
+    bioBiochemScore: asNumber(row.bio_biochem_score),
+    chemPhysScore: asNumber(row.chem_phys_score),
+    psychSocScore: asNumber(row.psych_soc_score),
+    percentile: asNumber(row.percentile),
+    confirmedAt: row.confirmed_at ? String(row.confirmed_at) : null,
+    excerpt: (row.raw_excerpt as string) ?? null,
+  }
+}
+
+async function loadConfirmedReports(userId: string) {
+  const rows = await query<Record<string, unknown>>(
+    `SELECT report_id, source_file_name, extraction_method,
+            TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date,
+            total_score, cars_score, bio_biochem_score, chem_phys_score, psych_soc_score,
+            percentile, confirmed_at, raw_excerpt
+     FROM analytics_reports
+     WHERE user_id = $1 AND confirmation_status = 'confirmed'
+     ORDER BY COALESCE(test_date, confirmed_at::date) DESC, confirmed_at DESC`,
+    [userId],
+  )
+  return rows.map(mapReport)
+}
+
+async function loadOwnedReport(userId: string, reportId: string) {
+  return queryOne<Record<string, unknown>>(
+    `SELECT report_id, source_file_name, extraction_method, file_hash,
+            TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date,
+            total_score, cars_score, bio_biochem_score, chem_phys_score, psych_soc_score,
+            percentile, confirmed_at, raw_excerpt
+     FROM analytics_reports
+     WHERE user_id = $1 AND report_id = $2 AND confirmation_status = 'confirmed'`,
+    [userId, reportId],
+  )
+}
+
+async function syncDiagnosticScore(
+  userId: string,
+  previous: { testDate: string | null; totalScore: number | null },
+  next: ExtractedScores | null,
+) {
+  const match = await queryOne<{ score_id: string }>(
+    `SELECT score_id
+     FROM diagnostic_scores
+     WHERE user_id = $1
+       AND source = 'analytics_pdf'
+       AND test_date IS NOT DISTINCT FROM $2::date
+       AND total_score IS NOT DISTINCT FROM $3
+     ORDER BY created_at DESC
+     LIMIT 1`,
+    [userId, previous.testDate, previous.totalScore],
+  )
+  if (!match) return
+  if (!next) {
+    await execute(`DELETE FROM diagnostic_scores WHERE score_id = $1 AND user_id = $2`, [
+      match.score_id,
+      userId,
+    ])
+    return
+  }
+  await execute(
+    `UPDATE diagnostic_scores
+     SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
+         psych_soc_score = $5, percentile = $6, test_date = $7::date
+     WHERE score_id = $8 AND user_id = $9`,
+    [
+      next.totalScore,
+      next.carsScore,
+      next.bioBiochemScore,
+      next.chemPhysScore,
+      next.psychSocScore,
+      next.percentile,
+      next.testDate,
+      match.score_id,
+      userId,
+    ],
+  )
 }
 
 async function loadLatestInsights(userId: string, fingerprint: string) {
@@ -469,6 +565,127 @@ router.post('/reports/confirm', requireAuth, async (req: Request, res: Response)
   }
 })
 
+router.get('/reports', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req)
+    return res.json({ reports: await loadConfirmedReports(userId) })
+  } catch (err) {
+    console.error('GET /analytics/reports error:', err)
+    return res.status(500).json({ error: 'Failed to load reports' })
+  }
+})
+
+router.patch('/reports/:reportId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req)
+    const reportId = String(req.params.reportId ?? '')
+    if (!isUuid(reportId)) {
+      return res.status(400).json({ error: 'Invalid report id' })
+    }
+    const existing = await loadOwnedReport(userId, reportId)
+    if (!existing) {
+      return res.status(404).json({ error: 'Report not found' })
+    }
+    const validation = validateScores(req.body?.scores ?? req.body ?? {})
+    if (validation.errors.length) {
+      return res.status(400).json({
+        error: validation.errors[0].message,
+        errors: validation.errors,
+      })
+    }
+    const duplicate = isDuplicateReport(
+      {
+        userId,
+        testDate: validation.scores.testDate,
+        totalScore: validation.scores.totalScore,
+        sourceFileName: (existing.source_file_name as string) ?? null,
+        fileHash: (existing.file_hash as string) ?? null,
+      },
+      await loadDuplicateRows(userId, reportId),
+    )
+    if (duplicate && req.body?.allowDuplicate !== true) {
+      return res.status(409).json({
+        error: 'This report looks like a duplicate. Confirm again if you still want to save it.',
+        duplicate: true,
+      })
+    }
+
+    await execute(
+      `UPDATE analytics_reports
+       SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
+           psych_soc_score = $5, percentile = $6, test_date = $7::date, warnings = $8::jsonb
+       WHERE report_id = $9 AND user_id = $10`,
+      [
+        validation.scores.totalScore,
+        validation.scores.carsScore,
+        validation.scores.bioBiochemScore,
+        validation.scores.chemPhysScore,
+        validation.scores.psychSocScore,
+        validation.scores.percentile,
+        validation.scores.testDate,
+        JSON.stringify(validation.warnings ?? []),
+        reportId,
+        userId,
+      ],
+    )
+    await syncDiagnosticScore(
+      userId,
+      {
+        testDate: (existing.test_date as string) ?? null,
+        totalScore: asNumber(existing.total_score),
+      },
+      validation.scores,
+    )
+
+    const metrics = await computeAnalyticsMetrics(userId)
+    const updated = await loadOwnedReport(userId, reportId)
+    return res.json({
+      report: updated ? mapReport(updated) : null,
+      metrics,
+      reports: await loadConfirmedReports(userId),
+      practicePath: weakestPracticePath(metrics),
+    })
+  } catch (err) {
+    console.error('PATCH /analytics/reports/:id error:', err)
+    return res.status(500).json({ error: 'Failed to update report' })
+  }
+})
+
+router.delete('/reports/:reportId', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = getUserId(req)
+    const reportId = String(req.params.reportId ?? '')
+    if (!isUuid(reportId)) {
+      return res.status(400).json({ error: 'Invalid report id' })
+    }
+    const existing = await loadOwnedReport(userId, reportId)
+    if (!existing) {
+      return res.status(404).json({ error: 'Report not found' })
+    }
+    await execute(
+      `DELETE FROM analytics_reports WHERE report_id = $1 AND user_id = $2`,
+      [reportId, userId],
+    )
+    await syncDiagnosticScore(
+      userId,
+      {
+        testDate: (existing.test_date as string) ?? null,
+        totalScore: asNumber(existing.total_score),
+      },
+      null,
+    )
+    const metrics = await computeAnalyticsMetrics(userId)
+    return res.json({
+      metrics,
+      reports: await loadConfirmedReports(userId),
+      practicePath: weakestPracticePath(metrics),
+    })
+  } catch (err) {
+    console.error('DELETE /analytics/reports/:id error:', err)
+    return res.status(500).json({ error: 'Failed to delete report' })
+  }
+})
+
 router.get('/dashboard', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req)
@@ -476,6 +693,7 @@ router.get('/dashboard', requireAuth, async (req: Request, res: Response) => {
     const stored = await loadLatestInsights(userId, metrics.fingerprint)
     return res.json({
       metrics,
+      reports: await loadConfirmedReports(userId),
       insights: stored.insights,
       actions: stored.actions,
       insightsGeneratedAt: stored.generatedAt,

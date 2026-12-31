@@ -46,7 +46,23 @@ export type TopicRow = {
   priority: 'high' | 'medium' | 'low'
 }
 
+export type AnalyticsReport = {
+  reportId: string
+  sourceFileName: string | null
+  extractionMethod: string | null
+  testDate: string | null
+  totalScore: number | null
+  carsScore: number | null
+  bioBiochemScore: number | null
+  chemPhysScore: number | null
+  psychSocScore: number | null
+  percentile: number | null
+  confirmedAt: string | null
+  excerpt: string | null
+}
+
 export type AnalyticsDashboard = {
+  reports?: AnalyticsReport[]
   metrics: {
     currentScore: number | null
     targetScore: number | null
@@ -136,6 +152,34 @@ export async function confirmAnalyticsReport(input: {
 
 export async function fetchAnalyticsDashboard(): Promise<AnalyticsDashboard> {
   return req<AnalyticsDashboard>('/analytics/dashboard')
+}
+
+export async function fetchAnalyticsReports(): Promise<AnalyticsReport[]> {
+  const data = await req<{ reports: AnalyticsReport[] }>('/analytics/reports')
+  return data.reports
+}
+
+export async function updateAnalyticsReport(
+  reportId: string,
+  scores: ExtractedScores,
+  allowDuplicate = false,
+): Promise<{
+  reports: AnalyticsReport[]
+  metrics: AnalyticsDashboard['metrics']
+  practicePath: AnalyticsDashboard['practicePath']
+}> {
+  return req(`/analytics/reports/${reportId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ scores, allowDuplicate }),
+  })
+}
+
+export async function deleteAnalyticsReport(reportId: string): Promise<{
+  reports: AnalyticsReport[]
+  metrics: AnalyticsDashboard['metrics']
+  practicePath: AnalyticsDashboard['practicePath']
+}> {
+  return req(`/analytics/reports/${reportId}`, { method: 'DELETE' })
 }
 
 export async function generateAnalyticsInsights(): Promise<{
