@@ -35,6 +35,8 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
         p.anki_decks,
         p.weak_sections,
         p.study_days,
+        p.journal_entries,
+        p.study_day_todos,
         p.updated_at
       FROM profiles p
       WHERE p.user_id = $1
@@ -58,7 +60,10 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
 router.post('/', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = getUserId(req)
-    const body = req.body as Partial<UserProfile>
+    const body = req.body as Partial<UserProfile> & {
+      journalEntries?: unknown
+      studyDayTodos?: unknown
+    }
 
     await execute(
       `INSERT INTO users (user_id, email)
@@ -73,10 +78,12 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
       `INSERT INTO profiles
         (user_id, name, study_status, hours_per_day, study_load,
          target_score, baseline_score, exam_date,
-         resources, anki_decks, weak_sections, study_days)
+         resources, anki_decks, weak_sections, study_days,
+         journal_entries, study_day_todos)
       VALUES
         ($1, $2, $3, $4, $5, $6, $7, $8::date,
-         $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb)
+         $9::jsonb, $10::jsonb, $11::jsonb, $12::jsonb,
+         $13::jsonb, $14::jsonb)
       ON CONFLICT (user_id) DO UPDATE SET
         name           = EXCLUDED.name,
         study_status   = EXCLUDED.study_status,
@@ -89,6 +96,8 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
         anki_decks     = EXCLUDED.anki_decks,
         weak_sections  = EXCLUDED.weak_sections,
         study_days     = EXCLUDED.study_days,
+        journal_entries = EXCLUDED.journal_entries,
+        study_day_todos = EXCLUDED.study_day_todos,
         updated_at     = NOW()`,
       [
         userId,
@@ -103,6 +112,8 @@ router.post('/', requireAuth, async (req: Request, res: Response) => {
         JSON.stringify(body.ankiDecks ?? []),
         JSON.stringify(body.weakSections ?? []),
         JSON.stringify(body.studyDays ?? []),
+        JSON.stringify(Array.isArray(body.journalEntries) ? body.journalEntries : []),
+        JSON.stringify(Array.isArray(body.studyDayTodos) ? body.studyDayTodos : []),
       ]
     )
 
@@ -128,6 +139,8 @@ function normalizeProfile(row: Record<string, unknown>): Record<string, unknown>
     ankiDecks: asArray(row.anki_decks),
     weakSections: asArray(row.weak_sections),
     studyDays: asArray(row.study_days),
+    journalEntries: asArray(row.journal_entries),
+    studyDayTodos: asArray(row.study_day_todos),
     updatedAt: row.updated_at,
   }
 }

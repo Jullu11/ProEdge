@@ -5,6 +5,7 @@ import helmet from 'helmet'
 import morgan from 'morgan'
 import { config } from './config'
 import { ensureLocalAuthSchema } from './lib/localAuth'
+import { ensureAnalyticsSchema } from './lib/analyticsSchema'
 
 import profileRouter from './routes/profile'
 import planRouter from './routes/plan'
@@ -31,7 +32,7 @@ app.use(
 app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'))
 
 // ─── Body Parsing ─────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '1mb' }))
+app.use(express.json({ limit: '2mb' }))
 app.use(express.urlencoded({ extended: true }))
 
 // ─── Health Check (no auth required) ──────────────────────────────────────────
@@ -69,8 +70,9 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 // ─── Start ────────────────────────────────────────────────────────────────────
 if (require.main === module) {
   void ensureLocalAuthSchema()
+    .then(() => ensureAnalyticsSchema())
     .catch((err) => {
-      console.error('Failed to ensure local auth tables:', err)
+      console.error('Failed to ensure local auth/analytics tables:', err)
     })
     .finally(() => {
       app.listen(config.port, () => {

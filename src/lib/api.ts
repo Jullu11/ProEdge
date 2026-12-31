@@ -74,6 +74,8 @@ export function toBackendProfile(p: UserProfile) {
     resources: p.resources,
     ankiDecks: p.ankiDecks,
     weakSections: p.weakSections,
+    journalEntries: p.aiJournalEntries,
+    studyDayTodos: p.studyDayTodos,
   }
 }
 
@@ -93,6 +95,8 @@ export interface BackendProfile {
   ankiDecks: string[]
   weakSections: string[]
   studyDays: number[]
+  journalEntries?: unknown[]
+  studyDayTodos?: unknown[]
   updatedAt: string
 }
 
@@ -473,6 +477,40 @@ export async function saveReviewAttemptRemote(
   await req('/review/attempts', {
     method: 'POST',
     body: JSON.stringify({ attempt }),
+  })
+}
+
+export async function saveReviewSessionRemote(session: {
+  id: string
+  mode: string
+  startedAt: string
+}): Promise<void> {
+  if (!isBackendApiEnabled()) return
+  await req('/review/sessions', {
+    method: 'POST',
+    body: JSON.stringify({ session }),
+  })
+}
+
+export async function saveReviewItemRemote(
+  sessionId: string,
+  item: unknown,
+): Promise<void> {
+  if (!isBackendApiEnabled()) return
+  await req(`/review/sessions/${sessionId}/items`, {
+    method: 'POST',
+    body: JSON.stringify({ item }),
+  })
+}
+
+export async function saveReviewErrorRemote(
+  entryId: string,
+  payload: { category: string; notes?: string; topic?: string; sectionKey?: string },
+): Promise<void> {
+  if (!isBackendApiEnabled()) return
+  await req(`/review/items/${entryId}/error`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
   })
 }
 

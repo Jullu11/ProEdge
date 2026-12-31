@@ -8,7 +8,10 @@ import {
 } from 'react'
 import { defaultProfile, type UserProfile } from '../types/profile'
 import { ProfileContext, type ProfileUpdate } from './profile-context'
-import { fetchProfile } from '../lib/api'
+import { fetchProfile, isBackendApiEnabled, saveProfile } from '../lib/api'
+import { refreshAnalyticsCycle } from '../lib/analyticsApi'
+import type { AiJournalEntry } from '../types/journal'
+import type { StudyDayTodo } from '../types/profile'
 import { useAuth } from './useAuth'
 import {
   claimLegacyUserData,
@@ -43,6 +46,14 @@ function mergeBackend(local: UserProfile, remote: Awaited<ReturnType<typeof fetc
     resources: (remote.resources as string[]) ?? local.resources,
     ankiDecks: (remote.ankiDecks as string[]) ?? local.ankiDecks,
     weakSections: (remote.weakSections as string[]) ?? local.weakSections,
+    aiJournalEntries:
+      local.aiJournalEntries.length > 0
+        ? local.aiJournalEntries
+        : ((remote.journalEntries as AiJournalEntry[]) ?? local.aiJournalEntries),
+    studyDayTodos:
+      local.studyDayTodos.length > 0
+        ? local.studyDayTodos
+        : ((remote.studyDayTodos as StudyDayTodo[]) ?? local.studyDayTodos),
   }
 }
 
@@ -54,6 +65,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     loadLocal(userEmail),
   )
   const loadedFor = useRef<string | null>(userEmail)
+  const saveTimer = useRef<number | null>(null)
   const [hydratedEmail, setHydratedEmail] = useState<string | null>(userEmail)
 
   useEffect(() => {
@@ -87,6 +99,18 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(profileStorageKey(userEmail), JSON.stringify(profile))
     } catch {
       /* ignore */
+    }
+    if (!isBackendApiEnabled()) return
+    if (saveTimer.current) window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => {
+      saveProfile(profile)
+        .then(() => refreshAnalyticsCycle(false))
+        .catch(() => {
+          /* backend unavailable */
+        })
+    }, 600)
+    return () => {
+      if (saveTimer.current) window.clearTimeout(saveTimer.current)
     }
   }, [profile, userEmail, hydratedEmail])
 

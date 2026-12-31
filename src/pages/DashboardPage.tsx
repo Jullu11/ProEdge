@@ -272,21 +272,6 @@ export function DashboardPage() {
         worstP: 0,
       }
 
-  const sparkBase = overallPct ?? 35
-  const sparkQuestions = [
-    Math.max(10, sparkBase - 24),
-    Math.max(12, sparkBase - 16),
-    Math.max(15, sparkBase - 8),
-    Math.max(18, sparkBase - 4),
-    sparkBase,
-  ]
-  const sparkScore = [
-    Math.max(40, sparkBase - 20),
-    Math.max(45, sparkBase - 12),
-    sparkBase - 4,
-    sparkBase + 2,
-    sparkBase,
-  ]
 
   const displayName = name.trim() || 'there'
 
@@ -403,14 +388,12 @@ export function DashboardPage() {
                   ? `${diagnosticSummary.overallCorrect}/${diagnosticSummary.overallTotal} mini quiz`
                   : 'No run yet'}
             </p>
-            <Sparkline
-              values={
-                scoreTrend.length >= 2
-                  ? scoreTrend.map((t) => t.totalScore)
-                  : sparkScore
-              }
-              color={overallPct !== null ? '#db2777' : '#cbd5e1'}
-            />
+            {scoreTrend.length >= 2 ? (
+              <Sparkline
+                values={scoreTrend.map((t) => t.totalScore)}
+                color={overallPct !== null ? '#db2777' : '#cbd5e1'}
+              />
+            ) : null}
           </div>
         </div>
 
@@ -522,14 +505,12 @@ export function DashboardPage() {
                   ? `${diagnosticSummary.overallCorrect} correct`
                   : '—'}
             </p>
-            <Sparkline
-              values={
-                analyticsSummary?.weeklyActivity.length
-                  ? analyticsSummary.weeklyActivity.map((w) => w.sessions)
-                  : sparkQuestions
-              }
-              color="#3b82f6"
-            />
+            {(analyticsSummary?.weeklyActivity.length ?? 0) >= 2 ? (
+              <Sparkline
+                values={analyticsSummary!.weeklyActivity.map((w) => w.sessions)}
+                color="#3b82f6"
+              />
+            ) : null}
           </div>
           <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
             <div className="flex justify-between">
@@ -550,14 +531,12 @@ export function DashboardPage() {
                 ? `Across ${analyticsSummary.scores.totalTests} test${analyticsSummary.scores.totalTests === 1 ? '' : 's'}`
                 : 'Mini diagnostic'}
             </p>
-            <Sparkline
-              values={
-                scoreTrend.length >= 2
-                  ? scoreTrend.map((t) => t.totalScore)
-                  : sparkScore
-              }
-              color="#5f7f6a"
-            />
+            {scoreTrend.length >= 2 ? (
+              <Sparkline
+                values={scoreTrend.map((t) => t.totalScore)}
+                color="#5f7f6a"
+              />
+            ) : null}
           </div>
           <div className="rounded-2xl border border-white/40 bg-white/25 p-5 shadow-[0_8px_32px_rgba(31,38,135,0.15)] backdrop-blur-xl">
             <div className="flex justify-between">

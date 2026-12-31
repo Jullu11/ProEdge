@@ -24,7 +24,8 @@ async function initDb(): Promise<void> {
          'practice_attempts', 'practice_attempt_items', 'review_sessions',
          'review_item_attempts', 'error_log_entries', 'srs_cards',
          'google_calendar_connections',
-         'local_accounts', 'local_sessions'
+         'local_accounts', 'local_sessions',
+         'analytics_reports', 'topic_performance', 'ai_recommendations'
        )
      ORDER BY table_name`,
   )

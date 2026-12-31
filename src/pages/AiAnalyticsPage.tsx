@@ -1,14 +1,29 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ChangeEvent,
   type DragEvent,
+  type FormEvent,
 } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
-import { analyzePracticeReportText } from '../lib/practicePdfAnalytics'
-import type { AiAnalyticsSnapshot } from '../types/analytics'
-import { useProfile } from '../context/useProfile'
-import { extractPdfPlainText } from '../utils/mcatPdfScore'
+import { generatePlan, isBackendApiEnabled } from '../lib/api'
+import {
+  confirmAnalyticsReport,
+  fetchAnalyticsDashboard,
+  generateAnalyticsInsights,
+  previewAnalyticsReport,
+  type AnalyticsDashboard,
+  type AnalyticsPreview,
+} from '../lib/analyticsApi'
+import { hashReportText } from '../lib/pdfTextClean'
+import {
+  validateScores,
+  type ExtractedScores,
+  type ScoreField,
+} from '../lib/scorePipeline'
+import { extractPdfTextWithOcrFallback } from '../utils/mcatPdfScore'
 
 function PdfIcon({ className }: { className?: string }) {
   return (
@@ -32,16 +47,89 @@ function PdfIcon({ className }: { className?: string }) {
   )
 }
 
+function scoreValue(n: number | null | undefined) {
+  return n == null ? '—' : String(n)
+}
+
+function emptyDraft(): ExtractedScores {
+  return {
+    totalScore: null,
+    carsScore: null,
+    bioBiochemScore: null,
+    chemPhysScore: null,
+    psychSocScore: null,
+    percentile: null,
+    testDate: null,
+  }
+}
+
+function parseField(value: string): number | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const n = Number.parseInt(trimmed, 10)
+  return Number.isFinite(n) ? n : null
+}
+
 export function AiAnalyticsPage() {
-  const { profile, setProfile } = useProfile()
+  const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
 
   const [dragOver, setDragOver] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [progress, setProgress] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [snapshot, setSnapshot] = useState<AiAnalyticsSnapshot | null>(
-    () => profile.lastAiAnalytics,
-  )
+  const [dashboard, setDashboard] = useState<AnalyticsDashboard | null>(null)
+  const [insightsError, setInsightsError] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState<string | null>(null)
+
+  const [cleanedText, setCleanedText] = useState('')
+  const [sourceFileName, setSourceFileName] = useState('')
+  const [extractionMethod, setExtractionMethod] = useState<'pdfjs' | 'ocr'>('pdfjs')
+  const [fileHash, setFileHash] = useState('')
+  const [preview, setPreview] = useState<AnalyticsPreview | null>(null)
+  const [draft, setDraft] = useState<ExtractedScores>(emptyDraft())
+  const [allowDuplicate, setAllowDuplicate] = useState(false)
+
+  const loadDashboard = async () => {
+    if (!isBackendApiEnabled()) {
+      setError('Start the API to load real AI Analytics.')
+      return
+    }
+    const data = await fetchAnalyticsDashboard()
+    setDashboard(data)
+    if (data.insightsStale || !data.insights) {
+      try {
+        const generated = await generateAnalyticsInsights()
+        setDashboard((prev) =>
+          prev
+            ? {
+                ...prev,
+                metrics: generated.metrics,
+                insights: generated.insights.insights,
+                actions: generated.insights.actions,
+                insightsGeneratedAt: generated.insights.generatedAt,
+                insightsStale: generated.insights.stale,
+                practicePath: generated.practicePath,
+              }
+            : prev,
+        )
+        setInsightsError(generated.insights.error)
+      } catch (err) {
+        setInsightsError(
+          err instanceof Error ? err.message : 'Gemini insights failed. Metrics below are still real.',
+        )
+      }
+    } else {
+      setInsightsError(null)
+    }
+  }
+
+  useEffect(() => {
+    loadDashboard().catch((err) => {
+      setError(err instanceof Error ? err.message : 'Could not load analytics.')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const processFile = async (file: File) => {
     if (
@@ -53,29 +141,30 @@ export function AiAnalyticsPage() {
     }
     setLoading(true)
     setError(null)
+    setPreview(null)
     try {
-      const text = await extractPdfPlainText(file)
-      if (!text.trim()) {
-        setError(
-          'No text found in that PDF. It may be scanned images only — export a text-based report from your prep platform.',
-        )
-        setLoading(false)
-        return
-      }
-      const base = analyzePracticeReportText(text)
-      const snap: AiAnalyticsSnapshot = {
-        ...base,
-        analyzedAt: new Date().toISOString(),
+      const extracted = await extractPdfTextWithOcrFallback(file, (p) => {
+        setProgress(p.message)
+      })
+      const hash = await hashReportText(extracted.text)
+      const nextPreview = await previewAnalyticsReport({
+        cleanedText: extracted.text,
         sourceFileName: file.name,
-      }
-      setSnapshot(snap)
-      setProfile({ lastAiAnalytics: snap })
-    } catch {
-      setError(
-        'Could not read that PDF. It may be encrypted; try another export or download.',
-      )
+        extractionMethod: extracted.method,
+        fileHash: hash,
+      })
+      setCleanedText(extracted.text)
+      setSourceFileName(file.name)
+      setExtractionMethod(extracted.method)
+      setFileHash(hash)
+      setPreview(nextPreview)
+      setDraft(nextPreview.draft)
+      setAllowDuplicate(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read that PDF.')
     } finally {
       setLoading(false)
+      setProgress(null)
     }
   }
 
@@ -92,6 +181,104 @@ export function AiAnalyticsPage() {
     if (f) await processFile(f)
   }
 
+  const confirmDraft = async (e: FormEvent) => {
+    e.preventDefault()
+    const validation = validateScores(draft)
+    if (validation.errors.length) {
+      setError(validation.errors[0].message)
+      return
+    }
+    setLoading(true)
+    setError(null)
+    try {
+      await confirmAnalyticsReport({
+        cleanedText,
+        sourceFileName,
+        extractionMethod,
+        fileHash,
+        scores: validation.scores,
+        allowDuplicate,
+      })
+      setPreview(null)
+      await loadDashboard()
+    } catch (err) {
+      const duplicate =
+        err instanceof Error && 'duplicate' in err && Boolean((err as { duplicate?: boolean }).duplicate)
+      if (duplicate) {
+        setAllowDuplicate(true)
+        setError(
+          'This looks like a duplicate report. Review the scores and confirm again if you still want to save it.',
+        )
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not save this report.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const liveValidation = preview ? validateScores(draft) : null
+  const fieldError = (field: ScoreField) =>
+    liveValidation?.errors.find((item) => item.field === field)?.message ?? null
+  const formErrors = (liveValidation?.errors ?? []).filter(
+    (item) => !item.field || item.field === 'form',
+  )
+  const formWarnings = [
+    ...(liveValidation?.warnings ?? []),
+    ...(preview?.warnings ?? []),
+  ].filter(
+    (item, index, list) =>
+      list.findIndex(
+        (other) =>
+          other.code === item.code &&
+          other.message === item.message &&
+          (other.field ?? 'form') === (item.field ?? 'form'),
+      ) === index,
+  )
+  const confirmDisabled = loading || Boolean(liveValidation?.errors.length)
+
+  const metrics = dashboard?.metrics
+  const weakestPath = dashboard?.practicePath ?? '/diagnostics/test'
+
+  const runStudyPlan = async () => {
+    setActionBusy('plan')
+    try {
+      await generatePlan()
+      navigate('/study-plan')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not generate a study plan.')
+    } finally {
+      setActionBusy(null)
+    }
+  }
+
+  const updateInsights = async () => {
+    setActionBusy('insights')
+    try {
+      const generated = await generateAnalyticsInsights()
+      setDashboard((prev) =>
+        prev
+          ? {
+              ...prev,
+              metrics: generated.metrics,
+              insights: generated.insights.insights,
+              actions: generated.insights.actions,
+              insightsGeneratedAt: generated.insights.generatedAt,
+              insightsStale: generated.insights.stale,
+              practicePath: generated.practicePath,
+            }
+          : prev,
+      )
+      setInsightsError(generated.insights.error)
+    } catch (err) {
+      setInsightsError(
+        err instanceof Error ? err.message : 'Gemini insights failed. Metrics below are still real.',
+      )
+    } finally {
+      setActionBusy(null)
+    }
+  }
+
   return (
     <AppShell active="analytics" className="pb-28 sm:pb-24">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -99,10 +286,9 @@ export function AiAnalyticsPage() {
           AI analytics
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#7a6e66] sm:text-base">
-          Import a <strong>practice MCAT</strong> or score-report PDF. We read
-          the text on-device, estimate section scores when headings are present,
-          and surface <strong>strengths vs weak topics</strong> using patterns
-          (a real model API can replace this later).
+          Upload a practice or score-report PDF. ProEdge extracts text, uses OCR only
+          when needed, asks you to confirm scores, then calculates metrics from your
+          real history. Insights explain those metrics and do not invent performance.
         </p>
 
         <input
@@ -132,11 +318,10 @@ export function AiAnalyticsPage() {
         >
           <PdfIcon className="text-[#5f7f6a]" />
           <span className="mt-4 text-sm font-semibold text-[#2c2825]">
-            {loading ? 'Analyzing PDF…' : 'Drop a report PDF here or click to browse'}
+            {loading ? progress ?? 'Working…' : 'Drop a report PDF here or click to browse'}
           </span>
           <span className="mt-2 text-center text-xs text-[#7a6e66]">
-            Works best with text-based exports (AAMC, Blueprint, UWorld summaries,
-            etc.)
+            Text PDFs use PDF.js. Scanned pages fall back to OCR. You confirm scores before they are saved.
           </span>
         </button>
 
@@ -146,111 +331,355 @@ export function AiAnalyticsPage() {
           </p>
         ) : null}
 
-        {snapshot ? (
-          <div className="mt-12 space-y-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#ebe5dc] pb-4">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#9a8b7e]">
-                  Last analysis
-                </p>
-                <p className="mt-1 text-sm text-[#3d3835]">
-                  <span className="font-medium">{snapshot.sourceFileName}</span>
-                  <span className="text-[#7a6e66]">
-                    {' '}
-                    ·{' '}
-                    {new Date(snapshot.analyzedAt).toLocaleString(undefined, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })}
-                  </span>
-                </p>
-              </div>
-              {snapshot.totalScore != null ? (
-                <p className="onboarding-serif text-2xl font-semibold text-[#3b82f6]">
-                  Total {snapshot.totalScore}
-                </p>
-              ) : (
-                <p className="text-sm text-[#9a8b7e]">Total score not detected</p>
-              )}
+        {preview ? (
+          <form
+            onSubmit={confirmDraft}
+            className="mt-10 max-w-2xl rounded-2xl border border-white/40 bg-white/25 p-5 backdrop-blur-xl"
+          >
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Confirm extracted scores
+            </h2>
+            <p className="mt-2 text-sm text-[#3d3835]">
+              {sourceFileName} · {extractionMethod === 'ocr' ? 'OCR fallback' : 'PDF.js text'}
+            </p>
+            <p className="mt-1 text-xs text-[#7a6e66]">
+              Missing values stay blank. Edit anything that looks wrong before saving.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ['totalScore', 'Total (472–528)'],
+                  ['chemPhysScore', 'Chem/Phys (118–132)'],
+                  ['carsScore', 'CARS (118–132)'],
+                  ['bioBiochemScore', 'Bio/Biochem (118–132)'],
+                  ['psychSocScore', 'Psych/Soc (118–132)'],
+                  ['percentile', 'Percentile'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="text-xs font-semibold text-[#5c534c]">
+                  {label}
+                  <input
+                    className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                    inputMode="numeric"
+                    value={draft[key] ?? ''}
+                    aria-invalid={Boolean(fieldError(key))}
+                    onChange={(ev) =>
+                      setDraft((prev) => ({ ...prev, [key]: parseField(ev.target.value) }))
+                    }
+                  />
+                  {fieldError(key) ? (
+                    <span className="mt-1 block text-xs font-medium text-[#b91c1c]">
+                      {fieldError(key)}
+                    </span>
+                  ) : null}
+                </label>
+              ))}
+              <label className="text-xs font-semibold text-[#5c534c] sm:col-span-2">
+                Test date
+                <input
+                  type="date"
+                  className="mt-1 w-full rounded-lg border border-[#e8dfd4] bg-white/80 px-3 py-2 text-sm"
+                  value={draft.testDate ?? ''}
+                  onChange={(ev) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      testDate: ev.target.value || null,
+                    }))
+                  }
+                />
+              </label>
             </div>
+            {formWarnings.length ? (
+              <ul className="mt-4 space-y-1 text-xs text-[#9a3412]">
+                {formWarnings.map((w) => (
+                  <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
+                ))}
+              </ul>
+            ) : null}
+            {formErrors.length ? (
+              <ul className="mt-2 space-y-1 text-xs text-[#b91c1c]">
+                {formErrors.map((w) => (
+                  <li key={`${w.field ?? 'form'}-${w.code}-${w.message}`}>{w.message}</li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="submit"
+                disabled={confirmDisabled}
+                className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {allowDuplicate ? 'Save duplicate anyway' : 'Confirm and save'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : null}
 
-            <section>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
-                Section estimates
-              </h2>
-              <p className="mt-1 text-xs text-[#7a6e66]">
-                Parsed from headings + nearby 118–132 numbers. May be wrong if
-                the layout differs.
+        <div className="mt-12 space-y-10">
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Performance overview
+            </h2>
+            {metrics?.currentScore != null || metrics?.targetScore != null ? (
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
+                  <p className="text-xs text-[#9a8b7e]">Current score</p>
+                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.currentScore)}</p>
+                </div>
+                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
+                  <p className="text-xs text-[#9a8b7e]">Target</p>
+                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.targetScore)}</p>
+                </div>
+                <div className="rounded-xl border border-white/40 bg-white/25 p-4">
+                  <p className="text-xs text-[#9a8b7e]">Remaining gap</p>
+                  <p className="onboarding-serif mt-1 text-2xl">{scoreValue(metrics?.targetGap)}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                No confirmed score or target yet. Upload a report or set a target on Profile.
               </p>
+            )}
+            {metrics ? (
+              <p className="mt-3 text-xs text-[#7a6e66]">
+                Practice accuracy:{' '}
+                {metrics.accuracy.percent != null
+                  ? `${metrics.accuracy.percent}% (${metrics.accuracy.correct}/${metrics.accuracy.total})`
+                  : 'no practice items yet'}
+                {metrics.scoreImprovement != null
+                  ? ` · Score change ${metrics.scoreImprovement > 0 ? '+' : ''}${metrics.scoreImprovement}`
+                  : ''}
+                {metrics.studyConsistency.percent != null
+                  ? ` · Task consistency ${metrics.studyConsistency.percent}%`
+                  : ''}
+              </p>
+            ) : null}
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Score trends
+            </h2>
+            {metrics && metrics.scoreTrend.filter((p) => p.totalScore != null).length >= 2 ? (
+              <ol className="mt-4 space-y-2">
+                {metrics.scoreTrend
+                  .filter((p) => p.totalScore != null)
+                  .map((point, i) => (
+                    <li
+                      key={`${point.testDate}-${point.totalScore}-${i}`}
+                      className="flex justify-between rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                    >
+                      <span>{point.testDate ?? 'Undated'}</span>
+                      <span className="font-semibold">{point.totalScore}</span>
+                    </li>
+                  ))}
+              </ol>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Score trends appear after at least two confirmed scores in your history.
+              </p>
+            )}
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Section analysis
+            </h2>
+            {metrics?.sections.some((s) => s.latestScore != null || s.practiceAttempts > 0) ? (
               <ul className="mt-4 space-y-3">
-                {snapshot.sections.map((row) => (
+                {metrics.sections.map((row) => (
                   <li
-                    key={row.label}
-                    className="rounded-xl border border-white/40 bg-white/25 px-4 py-3 backdrop-blur-xl"
+                    key={row.key}
+                    className="rounded-xl border border-white/40 bg-white/25 px-4 py-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#2c2825]">
-                        {row.label}
-                      </span>
+                      <span className="font-semibold text-[#2c2825]">{row.label}</span>
                       <span className="onboarding-serif text-lg tabular-nums text-[#5f7f6a]">
-                        {row.scaledScore ?? '—'}
+                        {scoreValue(row.latestScore)}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#7a6e66]">{row.detail}</p>
+                    <p className="mt-1 text-xs text-[#7a6e66]">
+                      {row.practiceAttempts
+                        ? `Practice accuracy ${row.practiceAccuracy ?? '—'}% across ${row.practiceAttempts} items`
+                        : 'No ProEdge practice items for this section yet.'}
+                    </p>
                   </li>
                 ))}
               </ul>
-            </section>
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-2xl border border-[#cfe5d6]/40 bg-emerald-50/30 p-5 backdrop-blur-lg sm:p-6">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-[#166534]">
-                  Where you showed strength
-                </h2>
-                <ul className="mt-4 space-y-4">
-                  {snapshot.strengths.map((s) => (
-                    <li key={s.title}>
-                      <p className="font-semibold text-[#14532d]">{s.title}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">
-                        {s.description}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="rounded-2xl border border-[#fecaca]/40 bg-red-50/30 p-5 backdrop-blur-lg sm:p-6">
-                <h2 className="text-sm font-semibold uppercase tracking-wide text-[#b91c1c]">
-                  Topics to tighten
-                </h2>
-                <ul className="mt-4 space-y-4">
-                  {snapshot.weaknesses.map((s) => (
-                    <li key={s.title}>
-                      <p className="font-semibold text-[#7f1d1d]">{s.title}</p>
-                      <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">
-                        {s.description}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-
-            <details className="rounded-xl border border-white/30 bg-white/20 p-4 text-sm backdrop-blur-lg">
-              <summary className="cursor-pointer font-semibold text-[#5c534c]">
-                Extracted text preview (debug)
-              </summary>
-              <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-relaxed text-[#7a6e66]">
-                {snapshot.excerpt}
-                {snapshot.excerpt.length >= 720 ? '…' : ''}
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Section scores appear after a confirmed report with section values, or after practice items are stored.
               </p>
-            </details>
-          </div>
-        ) : (
-          <p className="mt-10 text-sm text-[#9a8b7e]">
-            No report analyzed yet — upload a PDF to generate your first insight
-            sheet.
-          </p>
-        )}
+            )}
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Topic breakdown
+            </h2>
+            {metrics?.topics.length ? (
+              <ul className="mt-4 space-y-2">
+                {metrics.topics.slice(0, 12).map((topic) => (
+                  <li
+                    key={topic.topic}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                  >
+                    <span>
+                      {topic.topic}{' '}
+                      <span className="text-xs uppercase text-[#9a8b7e]">{topic.priority}</span>
+                    </span>
+                    <span>
+                      {topic.accuracy != null ? `${topic.accuracy}%` : '—'} · {topic.correct}/
+                      {topic.attempts}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Topic accuracy comes from ProEdge diagnostic, CARS, mini-exam, and review items. PDF reports without question-level data do not invent topics.
+              </p>
+            )}
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Mistake analysis
+            </h2>
+            {metrics?.repeatedMistakes.length ? (
+              <ul className="mt-4 space-y-2">
+                {metrics.repeatedMistakes.map((m) => (
+                  <li
+                    key={`${m.category}-${m.topic}`}
+                    className="rounded-lg border border-white/30 bg-white/20 px-3 py-2 text-sm"
+                  >
+                    {m.category}
+                    {m.topic ? ` · ${m.topic}` : ''} · {m.count} times
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Repeated mistakes appear after Smart Review logs the same error category more than once.
+              </p>
+            )}
+            {metrics ? (
+              <p className="mt-3 text-xs text-[#7a6e66]">
+                Review retention:{' '}
+                {metrics.reviewRetention.percent != null
+                  ? `${metrics.reviewRetention.percent}%`
+                  : 'not enough reviewed misses yet'}
+                {' · '}
+                Confidence accuracy:{' '}
+                {metrics.confidenceAccuracy.percent != null
+                  ? `${metrics.confidenceAccuracy.percent}%`
+                  : 'no confident answers yet'}
+                {metrics.averageResponseTimeMs != null
+                  ? ` · Avg response ${Math.round(metrics.averageResponseTimeMs / 100) / 10}s`
+                  : ''}
+              </p>
+            ) : null}
+          </section>
+
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                AI insights
+              </h2>
+              <button
+                type="button"
+                onClick={() => void updateInsights()}
+                disabled={actionBusy === 'insights'}
+                className="rounded-full border border-[#e8dfd4] px-4 py-1.5 text-xs font-semibold text-[#5c534c]"
+              >
+                {actionBusy === 'insights' ? 'Updating…' : 'Update insights'}
+              </button>
+            </div>
+            {insightsError ? (
+              <p className="mt-3 text-sm text-[#9a3412]" role="status">
+                {insightsError} Calculated metrics above are still shown.
+              </p>
+            ) : null}
+            {dashboard?.insights?.length ? (
+              <ul className="mt-4 space-y-4">
+                {dashboard.insights.map((insight) => (
+                  <li key={insight.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
+                    <p className="font-semibold text-[#2c2825]">{insight.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-[#3d3835]">{insight.body}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Insights appear after metrics are calculated. If Gemini is unavailable, this section stays empty and the metrics remain.
+              </p>
+            )}
+          </section>
+
+          <section>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+              Recommended actions
+            </h2>
+            {dashboard?.actions?.length ? (
+              <ul className="mt-4 space-y-3">
+                {dashboard.actions.map((action) => (
+                  <li key={action.title} className="rounded-xl border border-white/40 bg-white/25 p-4">
+                    <p className="font-semibold text-[#2c2825]">{action.title}</p>
+                    <p className="mt-1 text-sm text-[#3d3835]">{action.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[#7a6e66]">
+                Recommended actions are generated from your current metrics. You can still use the buttons below.
+              </p>
+            )}
+            <div className="mt-5 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => void runStudyPlan()}
+                disabled={actionBusy === 'plan'}
+                className="rounded-full bg-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-white"
+              >
+                {actionBusy === 'plan' ? 'Generating…' : 'Generate updated study plan'}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(weakestPath)}
+                className="rounded-full border border-[#5f7f6a] px-5 py-2.5 text-sm font-semibold text-[#5f7f6a]"
+              >
+                Practice weak topics
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/review')}
+                className="rounded-full border border-[#e8dfd4] px-5 py-2.5 text-sm font-semibold text-[#5c534c]"
+              >
+                Review previous mistakes
+              </button>
+            </div>
+          </section>
+
+          {metrics?.missing.length ? (
+            <section>
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-[#9a8b7e]">
+                Missing data
+              </h2>
+              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#7a6e66]">
+                {metrics.missing.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
       </div>
     </AppShell>
   )
