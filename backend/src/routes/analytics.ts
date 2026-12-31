@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { Router, Request, Response } from 'express'
 import { requireAuth, getUserId } from '../middleware/auth'
-import { execute, query, queryOne } from '../lib/db'
+import { execute, query, queryOne, withTransaction, type DbClient } from '../lib/db'
 import {
   cleanPdfText,
   extractScoresFromText,
@@ -17,6 +17,13 @@ import {
 import { generateAnalyticsInsights } from '../lib/gemini'
 
 const router = Router()
+
+class DuplicateReportError extends Error {
+  duplicate = true
+  constructor() {
+    super('This report looks like a duplicate. Confirm again if you still want to save it.')
+  }
+}
 
 function asNumber(value: unknown): number | null {
   if (value == null) return null
@@ -38,8 +45,9 @@ async function ensureUser(userId: string): Promise<void> {
 async function loadDuplicateRows(
   userId: string,
   exceptReportId?: string,
+  db: Pick<DbClient, 'query'> = { query },
 ): Promise<DuplicateRow[]> {
-  const rows = await query<Record<string, unknown>>(
+  const rows = await db.query<Record<string, unknown>>(
     `SELECT user_id, TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date, total_score,
             source_file_name, file_hash
      FROM analytics_reports
@@ -105,45 +113,58 @@ async function loadOwnedReport(userId: string, reportId: string) {
   )
 }
 
-async function syncDiagnosticScore(
+async function lockUserReports(tx: DbClient, userId: string): Promise<void> {
+  await tx.execute(`SELECT pg_advisory_xact_lock(hashtext($1))`, [userId])
+}
+
+async function upsertLinkedDiagnosticScore(
+  tx: DbClient,
   userId: string,
-  previous: { testDate: string | null; totalScore: number | null },
-  next: ExtractedScores | null,
+  reportId: string,
+  scores: ExtractedScores,
+  excerpt: string | null,
 ) {
-  const match = await queryOne<{ score_id: string }>(
-    `SELECT score_id
-     FROM diagnostic_scores
-     WHERE user_id = $1
-       AND source = 'analytics_pdf'
-       AND test_date IS NOT DISTINCT FROM $2::date
-       AND total_score IS NOT DISTINCT FROM $3
-     ORDER BY created_at DESC
-     LIMIT 1`,
-    [userId, previous.testDate, previous.totalScore],
+  const existing = await tx.queryOne<{ score_id: string }>(
+    `SELECT score_id FROM diagnostic_scores WHERE user_id = $1 AND report_id = $2`,
+    [userId, reportId],
   )
-  if (!match) return
-  if (!next) {
-    await execute(`DELETE FROM diagnostic_scores WHERE score_id = $1 AND user_id = $2`, [
-      match.score_id,
-      userId,
-    ])
+  if (existing) {
+    await tx.execute(
+      `UPDATE diagnostic_scores
+       SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
+           psych_soc_score = $5, percentile = $6, test_date = $7::date
+       WHERE score_id = $8 AND user_id = $9 AND report_id = $10`,
+      [
+        scores.totalScore,
+        scores.carsScore,
+        scores.bioBiochemScore,
+        scores.chemPhysScore,
+        scores.psychSocScore,
+        scores.percentile,
+        scores.testDate,
+        existing.score_id,
+        userId,
+        reportId,
+      ],
+    )
     return
   }
-  await execute(
-    `UPDATE diagnostic_scores
-     SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
-         psych_soc_score = $5, percentile = $6, test_date = $7::date
-     WHERE score_id = $8 AND user_id = $9`,
+  await tx.execute(
+    `INSERT INTO diagnostic_scores
+      (user_id, total_score, cars_score, bio_biochem_score, chem_phys_score, psych_soc_score,
+       percentile, test_date, source, raw_pdf_text, report_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, 'analytics_pdf', $9, $10)`,
     [
-      next.totalScore,
-      next.carsScore,
-      next.bioBiochemScore,
-      next.chemPhysScore,
-      next.psychSocScore,
-      next.percentile,
-      next.testDate,
-      match.score_id,
       userId,
+      scores.totalScore,
+      scores.carsScore,
+      scores.bioBiochemScore,
+      scores.chemPhysScore,
+      scores.psychSocScore,
+      scores.percentile,
+      scores.testDate,
+      excerpt,
+      reportId,
     ],
   )
 }
@@ -209,6 +230,7 @@ async function generateAndStoreInsights(
 }
 
 async function persistConfirmedReport(
+  tx: DbClient,
   userId: string,
   input: {
     sourceFileName: string | null
@@ -219,9 +241,12 @@ async function persistConfirmedReport(
     warnings: unknown
   },
 ) {
-  await ensureUser(userId)
+  await tx.execute(
+    `INSERT INTO users (user_id) VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
+    [userId],
+  )
   const excerpt = input.cleanedText.replace(/\s+/g, ' ').trim().slice(0, 800)
-  const inserted = await queryOne<{ report_id: string }>(
+  const inserted = await tx.queryOne<{ report_id: string }>(
     `INSERT INTO analytics_reports
       (user_id, source_file_name, file_hash, extraction_method, raw_excerpt, cleaned_text,
        total_score, cars_score, bio_biochem_score, chem_phys_score, psych_soc_score,
@@ -246,26 +271,12 @@ async function persistConfirmedReport(
       JSON.stringify(input.warnings ?? []),
     ],
   )
-
-  await execute(
-    `INSERT INTO diagnostic_scores
-      (user_id, total_score, cars_score, bio_biochem_score, chem_phys_score, psych_soc_score,
-       percentile, test_date, source, raw_pdf_text)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, 'analytics_pdf', $9)`,
-    [
-      userId,
-      input.scores.totalScore,
-      input.scores.carsScore,
-      input.scores.bioBiochemScore,
-      input.scores.chemPhysScore,
-      input.scores.psychSocScore,
-      input.scores.percentile,
-      input.scores.testDate,
-      excerpt,
-    ],
-  )
-
-  return inserted?.report_id ?? null
+  const reportId = inserted?.report_id ?? null
+  if (!reportId) {
+    throw new Error('Failed to save confirmed report')
+  }
+  await upsertLinkedDiagnosticScore(tx, userId, reportId, input.scores, excerpt)
+  return reportId
 }
 
 // GET /api/analytics/scores — score trend over time
@@ -523,30 +534,29 @@ router.post('/reports/confirm', requireAuth, async (req: Request, res: Response)
         ? req.body.fileHash.trim().slice(0, 128)
         : hashText(cleanedText)
 
-    const duplicate = isDuplicateReport(
-      {
-        userId,
-        testDate: validation.scores.testDate,
-        totalScore: validation.scores.totalScore,
+    const reportId = await withTransaction(async (tx) => {
+      await lockUserReports(tx, userId)
+      const duplicate = isDuplicateReport(
+        {
+          userId,
+          testDate: validation.scores.testDate,
+          totalScore: validation.scores.totalScore,
+          sourceFileName,
+          fileHash,
+        },
+        await loadDuplicateRows(userId, undefined, tx),
+      )
+      if (duplicate && req.body?.allowDuplicate !== true) {
+        throw new DuplicateReportError()
+      }
+      return persistConfirmedReport(tx, userId, {
         sourceFileName,
         fileHash,
-      },
-      await loadDuplicateRows(userId),
-    )
-    if (duplicate && req.body?.allowDuplicate !== true) {
-      return res.status(409).json({
-        error: 'This report looks like a duplicate. Confirm again if you still want to save it.',
-        duplicate: true,
+        extractionMethod,
+        cleanedText,
+        scores: validation.scores,
+        warnings: validation.warnings,
       })
-    }
-
-    const reportId = await persistConfirmedReport(userId, {
-      sourceFileName,
-      fileHash,
-      extractionMethod,
-      cleanedText,
-      scores: validation.scores,
-      warnings: validation.warnings,
     })
 
     const metrics = await computeAnalyticsMetrics(userId)
@@ -560,6 +570,9 @@ router.post('/reports/confirm', requireAuth, async (req: Request, res: Response)
       practicePath: weakestPracticePath(metrics),
     })
   } catch (err) {
+    if (err instanceof DuplicateReportError) {
+      return res.status(409).json({ error: err.message, duplicate: true })
+    }
     console.error('POST /analytics/reports/confirm error:', err)
     return res.status(500).json({ error: 'Failed to save confirmed report' })
   }
@@ -593,49 +606,47 @@ router.patch('/reports/:reportId', requireAuth, async (req: Request, res: Respon
         errors: validation.errors,
       })
     }
-    const duplicate = isDuplicateReport(
-      {
+    await withTransaction(async (tx) => {
+      await lockUserReports(tx, userId)
+      const duplicate = isDuplicateReport(
+        {
+          userId,
+          testDate: validation.scores.testDate,
+          totalScore: validation.scores.totalScore,
+          sourceFileName: (existing.source_file_name as string) ?? null,
+          fileHash: (existing.file_hash as string) ?? null,
+        },
+        await loadDuplicateRows(userId, reportId, tx),
+      )
+      if (duplicate && req.body?.allowDuplicate !== true) {
+        throw new DuplicateReportError()
+      }
+      await tx.execute(
+        `UPDATE analytics_reports
+         SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
+             psych_soc_score = $5, percentile = $6, test_date = $7::date, warnings = $8::jsonb
+         WHERE report_id = $9 AND user_id = $10`,
+        [
+          validation.scores.totalScore,
+          validation.scores.carsScore,
+          validation.scores.bioBiochemScore,
+          validation.scores.chemPhysScore,
+          validation.scores.psychSocScore,
+          validation.scores.percentile,
+          validation.scores.testDate,
+          JSON.stringify(validation.warnings ?? []),
+          reportId,
+          userId,
+        ],
+      )
+      await upsertLinkedDiagnosticScore(
+        tx,
         userId,
-        testDate: validation.scores.testDate,
-        totalScore: validation.scores.totalScore,
-        sourceFileName: (existing.source_file_name as string) ?? null,
-        fileHash: (existing.file_hash as string) ?? null,
-      },
-      await loadDuplicateRows(userId, reportId),
-    )
-    if (duplicate && req.body?.allowDuplicate !== true) {
-      return res.status(409).json({
-        error: 'This report looks like a duplicate. Confirm again if you still want to save it.',
-        duplicate: true,
-      })
-    }
-
-    await execute(
-      `UPDATE analytics_reports
-       SET total_score = $1, cars_score = $2, bio_biochem_score = $3, chem_phys_score = $4,
-           psych_soc_score = $5, percentile = $6, test_date = $7::date, warnings = $8::jsonb
-       WHERE report_id = $9 AND user_id = $10`,
-      [
-        validation.scores.totalScore,
-        validation.scores.carsScore,
-        validation.scores.bioBiochemScore,
-        validation.scores.chemPhysScore,
-        validation.scores.psychSocScore,
-        validation.scores.percentile,
-        validation.scores.testDate,
-        JSON.stringify(validation.warnings ?? []),
         reportId,
-        userId,
-      ],
-    )
-    await syncDiagnosticScore(
-      userId,
-      {
-        testDate: (existing.test_date as string) ?? null,
-        totalScore: asNumber(existing.total_score),
-      },
-      validation.scores,
-    )
+        validation.scores,
+        (existing.raw_excerpt as string) ?? null,
+      )
+    })
 
     const metrics = await computeAnalyticsMetrics(userId)
     const updated = await loadOwnedReport(userId, reportId)
@@ -646,6 +657,9 @@ router.patch('/reports/:reportId', requireAuth, async (req: Request, res: Respon
       practicePath: weakestPracticePath(metrics),
     })
   } catch (err) {
+    if (err instanceof DuplicateReportError) {
+      return res.status(409).json({ error: err.message, duplicate: true })
+    }
     console.error('PATCH /analytics/reports/:id error:', err)
     return res.status(500).json({ error: 'Failed to update report' })
   }
@@ -662,18 +676,17 @@ router.delete('/reports/:reportId', requireAuth, async (req: Request, res: Respo
     if (!existing) {
       return res.status(404).json({ error: 'Report not found' })
     }
-    await execute(
-      `DELETE FROM analytics_reports WHERE report_id = $1 AND user_id = $2`,
-      [reportId, userId],
-    )
-    await syncDiagnosticScore(
-      userId,
-      {
-        testDate: (existing.test_date as string) ?? null,
-        totalScore: asNumber(existing.total_score),
-      },
-      null,
-    )
+    await withTransaction(async (tx) => {
+      await lockUserReports(tx, userId)
+      await tx.execute(
+        `DELETE FROM diagnostic_scores WHERE report_id = $1 AND user_id = $2`,
+        [reportId, userId],
+      )
+      await tx.execute(
+        `DELETE FROM analytics_reports WHERE report_id = $1 AND user_id = $2`,
+        [reportId, userId],
+      )
+    })
     const metrics = await computeAnalyticsMetrics(userId)
     return res.json({
       metrics,

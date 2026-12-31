@@ -79,6 +79,9 @@ export type AnalyticsDashboard = {
       chemPhysScore: number | null
       psychSocScore: number | null
       source: string | null
+      reportId: string | null
+      scoreId: string | null
+      sourceFileName: string | null
     }>
     sections: Array<{
       key: string

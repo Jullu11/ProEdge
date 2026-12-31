@@ -23,6 +23,12 @@ import {
   type AnalyticsPreview,
   type AnalyticsReport,
 } from '../lib/analyticsApi'
+import {
+  examDisplayName,
+  filterScoreTrend,
+  targetStatus,
+  type ScoreSourceFilter,
+} from '../lib/analyticsScoreHistory'
 import { hashReportText } from '../lib/pdfTextClean'
 import {
   validateScores,
@@ -145,6 +151,9 @@ export function AiAnalyticsPage() {
   const [insightsError, setInsightsError] = useState<string | null>(null)
   const [actionBusy, setActionBusy] = useState<string | null>(null)
   const [chartSeries, setChartSeries] = useState<ChartSeries>('totalScore')
+  const [sourceFilter, setSourceFilter] = useState<ScoreSourceFilter>('all')
+  const [chartFrom, setChartFrom] = useState('')
+  const [chartTo, setChartTo] = useState('')
   const [compareLeft, setCompareLeft] = useState('')
   const [compareRight, setCompareRight] = useState('')
 
@@ -405,44 +414,44 @@ export function AiAnalyticsPage() {
   const metrics = dashboard?.metrics
   const weakestPath = dashboard?.practicePath ?? '/diagnostics/test'
   const chartOption = CHART_OPTIONS.find((item) => item.value === chartSeries) ?? CHART_OPTIONS[0]
+  const visibleTrend = useMemo(
+    () =>
+      filterScoreTrend(
+        metrics?.scoreTrend ?? [],
+        sourceFilter,
+        chartFrom || null,
+        chartTo || null,
+      ),
+    [chartFrom, chartTo, metrics?.scoreTrend, sourceFilter],
+  )
   const chartPoints = useMemo(() => {
-    const source = reports.length
-      ? [...reports].reverse()
-      : (metrics?.scoreTrend ?? []).map((point, index) => ({
-          reportId: `trend-${index}`,
-          sourceFileName: null,
-          extractionMethod: null,
-          testDate: point.testDate,
-          totalScore: point.totalScore,
-          carsScore: point.carsScore,
-          bioBiochemScore: point.bioBiochemScore,
-          chemPhysScore: point.chemPhysScore,
-          psychSocScore: point.psychSocScore,
-          percentile: null,
-          confirmedAt: null,
-          excerpt: null,
-        }))
-    return source
-      .map((point) => {
+    return visibleTrend
+      .map((point, index) => {
         const value = point[chartSeries]
         if (value == null) return null
-        return { label: shortMonth(point.testDate), value }
+        const previous = visibleTrend
+          .slice(0, index)
+          .reverse()
+          .find((item) => item[chartSeries] != null)
+        const previousValue = previous?.[chartSeries] ?? null
+        return {
+          id: point.reportId ?? point.scoreId ?? `trend-${index}`,
+          label: shortMonth(point.testDate),
+          dateLabel: formatDate(point.testDate),
+          name: examDisplayName(point),
+          value,
+          change: previousValue == null ? null : value - previousValue,
+          reportId: point.reportId ?? null,
+        }
       })
-      .filter((point): point is { label: string; value: number } => point != null)
-  }, [chartSeries, metrics?.scoreTrend, reports])
+      .filter((point): point is NonNullable<typeof point> => point != null)
+  }, [chartSeries, visibleTrend])
 
   const latestDate =
-    reports[0]?.testDate ??
     [...(metrics?.scoreTrend ?? [])].reverse().find((point) => point.totalScore != null)?.testDate ??
+    reports[0]?.testDate ??
     null
-  const goalReached =
-    metrics?.currentScore != null &&
-    metrics.targetScore != null &&
-    metrics.currentScore >= metrics.targetScore
-  const aboveTarget =
-    metrics?.currentScore != null && metrics.targetScore != null
-      ? metrics.currentScore - metrics.targetScore
-      : null
+  const targetCard = targetStatus(metrics?.currentScore ?? null, metrics?.targetScore ?? null)
 
   const leftReport = reports.find((report) => report.reportId === compareLeft) ?? null
   const rightReport = reports.find((report) => report.reportId === compareRight) ?? null
@@ -537,6 +546,8 @@ export function AiAnalyticsPage() {
               file={pdfFile}
               fileName={sourceFileName}
               excerpt={editingReport?.excerpt ?? preview?.excerpt}
+              onReplace={pdfFile ? () => fileRef.current?.click() : undefined}
+              onRemove={pdfFile ? resetConfirm : undefined}
             />
             <form
               onSubmit={confirmDraft}
@@ -671,17 +682,11 @@ export function AiAnalyticsPage() {
                     <p className="mt-1 text-xs text-[#9a8b7e]">MCAT score goal</p>
                   </article>
                   <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
-                    <p className="text-sm text-[#7a6e66]">
-                      {goalReached ? 'Above target' : 'Remaining gap'}
-                    </p>
+                    <p className="text-sm text-[#7a6e66]">{targetCard.label}</p>
                     <p className="onboarding-serif mt-2 text-4xl text-[#2c7a57]">
-                      {goalReached
-                        ? scoreValue(aboveTarget)
-                        : scoreValue(metrics?.targetGap)}
+                      {scoreValue(targetCard.value)}
                     </p>
-                    <p className="mt-1 text-xs text-[#9a8b7e]">
-                      {goalReached ? 'Goal reached' : 'Points to target'}
-                    </p>
+                    <p className="mt-1 text-xs text-[#9a8b7e]">{targetCard.hint}</p>
                   </article>
                   <article className="rounded-2xl border border-white/40 bg-white/30 p-5">
                     <p className="text-sm text-[#7a6e66]">Score change</p>
@@ -698,28 +703,74 @@ export function AiAnalyticsPage() {
                   <section className="rounded-2xl border border-white/40 bg-white/30 p-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 className="onboarding-serif text-2xl text-[#2c2825]">Score history</h2>
-                      <select
-                        aria-label="Chart score"
-                        className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
-                        value={chartSeries}
-                        onChange={(e) => setChartSeries(e.target.value as ChartSeries)}
-                      >
-                        {CHART_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                      <div className="flex flex-wrap gap-2">
+                        <select
+                          aria-label="Chart score"
+                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartSeries}
+                          onChange={(e) => setChartSeries(e.target.value as ChartSeries)}
+                        >
+                          {CHART_OPTIONS.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                        <select
+                          aria-label="Score source"
+                          className="rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={sourceFilter}
+                          onChange={(e) => setSourceFilter(e.target.value as ScoreSourceFilter)}
+                        >
+                          <option value="all">All comparable exams</option>
+                          <option value="analytics_pdf">Uploaded PDF reports</option>
+                          <option value="manual">Manual scores</option>
+                          <option value="pdf_import">Diagnostics</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <label className="text-xs font-semibold text-[#5c534c]">
+                        From
+                        <input
+                          type="date"
+                          aria-label="Chart start date"
+                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartFrom}
+                          onChange={(e) => setChartFrom(e.target.value)}
+                        />
+                      </label>
+                      <label className="text-xs font-semibold text-[#5c534c]">
+                        To
+                        <input
+                          type="date"
+                          aria-label="Chart end date"
+                          className="ml-2 rounded-full border border-[#e8dfd4] bg-white/80 px-3 py-1.5 text-sm"
+                          value={chartTo}
+                          onChange={(e) => setChartTo(e.target.value)}
+                        />
+                      </label>
                     </div>
                     <AnalyticsScoreChart
                       points={chartPoints}
                       min={chartOption.min}
                       max={chartOption.max}
+                      target={chartSeries === 'totalScore' ? metrics?.targetScore : null}
+                      emptyLabel={
+                        (metrics?.scoreTrend?.length ?? 0) > 0
+                          ? 'No scores match this source or date range.'
+                          : 'Score history appears after at least one confirmed score.'
+                      }
+                      onPointClick={(point) => {
+                        const report = reports.find((item) => item.reportId === point.reportId)
+                        if (report) openSavedReport(report)
+                      }}
                     />
-                    {reports[0] ? (
+                    {chartPoints.length ? (
                       <p className="mt-2 text-sm text-[#7a6e66]">
-                        {formatDate(reports[0].testDate)} · {scoreValue(reports[0][chartSeries])} ·{' '}
-                        {reports[0].sourceFileName ?? 'Confirmed report'}
+                        {chartPoints[chartPoints.length - 1].dateLabel} ·{' '}
+                        {chartPoints[chartPoints.length - 1].value} ·{' '}
+                        {chartPoints[chartPoints.length - 1].name}
                       </p>
                     ) : null}
                   </section>

@@ -26,6 +26,68 @@ export type ScorePoint = {
   chemPhysScore: number | null
   psychSocScore: number | null
   source: string | null
+  reportId: string | null
+  scoreId: string | null
+  sourceFileName: string | null
+}
+
+const OFFICIAL_SOURCES = new Set(['analytics_pdf', 'pdf_import', 'manual'])
+
+export function isOfficialExamScore(totalScore: number | null, source: string | null): boolean {
+  if (totalScore == null || totalScore < 472 || totalScore > 528) return false
+  if (source === 'mini_diagnostic' || source === 'diagnostic_test') return false
+  return source == null || OFFICIAL_SOURCES.has(source)
+}
+
+export function buildOfficialScoreTrend(
+  scores: Array<Record<string, unknown>>,
+  reports: Array<Record<string, unknown>>,
+): ScorePoint[] {
+  const trend: ScorePoint[] = []
+  const linkedReportIds = new Set<string>()
+
+  for (const row of reports) {
+    const point: ScorePoint = {
+      testDate: (row.test_date as string) ?? null,
+      totalScore: asNumber(row.total_score),
+      carsScore: asNumber(row.cars_score),
+      bioBiochemScore: asNumber(row.bio_biochem_score),
+      chemPhysScore: asNumber(row.chem_phys_score),
+      psychSocScore: asNumber(row.psych_soc_score),
+      source: 'analytics_pdf',
+      reportId: row.report_id ? String(row.report_id) : null,
+      scoreId: null,
+      sourceFileName: (row.source_file_name as string) ?? null,
+    }
+    if (!isOfficialExamScore(point.totalScore, point.source)) continue
+    if (point.reportId) linkedReportIds.add(point.reportId)
+    trend.push(point)
+  }
+
+  for (const row of scores) {
+    const reportId = row.report_id ? String(row.report_id) : null
+    if (reportId && linkedReportIds.has(reportId)) continue
+    const point: ScorePoint = {
+      testDate: (row.test_date as string) ?? null,
+      totalScore: asNumber(row.total_score),
+      carsScore: asNumber(row.cars_score),
+      bioBiochemScore: asNumber(row.bio_biochem_score),
+      chemPhysScore: asNumber(row.chem_phys_score),
+      psychSocScore: asNumber(row.psych_soc_score),
+      source: (row.source as string) ?? null,
+      reportId,
+      scoreId: row.score_id ? String(row.score_id) : null,
+      sourceFileName: null,
+    }
+    if (!isOfficialExamScore(point.totalScore, point.source)) continue
+    trend.push(point)
+  }
+
+  return trend.sort((a, b) => {
+    const dateCmp = String(a.testDate ?? '').localeCompare(String(b.testDate ?? ''))
+    if (dateCmp !== 0) return dateCmp
+    return String(a.reportId ?? a.scoreId ?? '').localeCompare(String(b.reportId ?? b.scoreId ?? ''))
+  })
 }
 
 export type SectionAnalysis = {
@@ -125,6 +187,13 @@ export function metricsFingerprint(metrics: Omit<AnalyticsMetrics, 'fingerprint'
     confidence: metrics.confidenceAccuracy,
     journalEntries: metrics.journal.entries,
     latestReport: metrics.latestReport?.reportId ?? null,
+    scoreTrend: metrics.scoreTrend.map((point) => [
+      point.reportId,
+      point.scoreId,
+      point.testDate,
+      point.totalScore,
+      point.source,
+    ]),
   }
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex')
 }
@@ -196,7 +265,7 @@ export async function computeAnalyticsMetrics(userId: string): Promise<Analytics
         [userId],
       ),
       query<Record<string, unknown>>(
-        `SELECT TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date, total_score, cars_score,
+        `SELECT score_id, report_id, TO_CHAR(test_date, 'YYYY-MM-DD') AS test_date, total_score, cars_score,
                 bio_biochem_score, chem_phys_score, psych_soc_score, source
          FROM diagnostic_scores
          WHERE user_id = $1
@@ -240,40 +309,7 @@ export async function computeAnalyticsMetrics(userId: string): Promise<Analytics
 
   void latestRec
 
-  const scoreTrend: ScorePoint[] = []
-  const seenScoreKeys = new Set<string>()
-  for (const row of scores) {
-    const point: ScorePoint = {
-      testDate: (row.test_date as string) ?? null,
-      totalScore: asNumber(row.total_score),
-      carsScore: asNumber(row.cars_score),
-      bioBiochemScore: asNumber(row.bio_biochem_score),
-      chemPhysScore: asNumber(row.chem_phys_score),
-      psychSocScore: asNumber(row.psych_soc_score),
-      source: (row.source as string) ?? null,
-    }
-    if (point.totalScore == null) continue
-    const key = `${point.testDate}|${point.totalScore}|${point.source}`
-    if (seenScoreKeys.has(key)) continue
-    seenScoreKeys.add(key)
-    scoreTrend.push(point)
-  }
-  for (const row of reports) {
-    const point: ScorePoint = {
-      testDate: (row.test_date as string) ?? null,
-      totalScore: asNumber(row.total_score),
-      carsScore: asNumber(row.cars_score),
-      bioBiochemScore: asNumber(row.bio_biochem_score),
-      chemPhysScore: asNumber(row.chem_phys_score),
-      psychSocScore: asNumber(row.psych_soc_score),
-      source: 'analytics_pdf',
-    }
-    const key = `${point.testDate}|${point.totalScore}|analytics_pdf`
-    if (seenScoreKeys.has(key)) continue
-    seenScoreKeys.add(key)
-    if (point.totalScore != null) scoreTrend.push(point)
-  }
-  scoreTrend.sort((a, b) => String(a.testDate ?? '').localeCompare(String(b.testDate ?? '')))
+  const scoreTrend = buildOfficialScoreTrend(scores, reports)
 
   const scoredPoints = scoreTrend.filter((p) => p.totalScore != null)
   const currentScore = scoredPoints.length
