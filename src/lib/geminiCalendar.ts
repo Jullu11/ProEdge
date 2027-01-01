@@ -21,7 +21,6 @@ const MON_FRI = [1, 2, 3, 4, 5] as const
 export function studyDaysForGeminiSchedule(profile: UserProfile): number[] {
   const d = profile.studyDays
   if (d.length === 0) return [...MON_FRI]
-  if (d.length === 1) return [...MON_FRI]
   return d
 }
 
@@ -117,18 +116,23 @@ function profileContext(p: UserProfile): string {
       hoursPerDay: p.hoursPerDay,
       fullTimeStudying: p.fullTimeStudying,
       targetScore: p.targetScore,
-      baselineScore: p.baselineScore,
+      baselineScore: p.baselineUnknown ? null : p.baselineScore,
       examDate: p.examDate,
       studyDays: p.studyDays,
       geminiScheduleWeekdays:
         'Use these weekdays for task dates (0=Sun … 6=Sat): ' +
         studyDaysForGeminiSchedule(p).join(', '),
-      resources: p.resources,
+      resources: p.resourcesUndecided ? [] : p.resources,
+      resourcesUndecided: p.resourcesUndecided,
       resourceOtherDetail: p.resourceOtherDetail,
-      ankiDecks: p.ankiDecks,
-      weakSections: p.weakSections,
+      ankiDecks: p.ankiStatus === 'none' ? [] : p.ankiDecks,
+      ankiStatus: p.ankiStatus,
+      weakSections: p.weakSectionsUnknown ? [] : p.weakSections,
+      weakSectionsUnknown: p.weakSectionsUnknown,
+      preferredStudyStartMin: p.preferredStudyStartMin,
+      preferredStudyEndMin: p.preferredStudyEndMin,
       questionnaireNote:
-        'Use weakSections as self-reported weak areas; tie tasks to named resources and Anki decks when present.',
+        'Use weakSections as self-reported weak areas; if weakSectionsUnknown is true, recommend a diagnostic. Tie tasks to named resources and Anki decks only when present.',
       diagnosticDetail: diagnosticDetailForPrompt(p),
     },
     null,
@@ -225,7 +229,7 @@ SCHEDULING DATES (YYYY-MM-DD) — you may ONLY use these dates:
 ${allowedDates.join(', ')}
 
 ${availabilityPrompt(options.availability ?? null)}
-Place tasks only in free windows. If a date has limited usable hours, emit fewer tasks.
+Place tasks only in the capped study windows. If free windows are longer than usable hours, keep each day at or under usable hours. If a date has limited usable hours, emit fewer tasks.
 
 CRITICAL — variety:
 - Do NOT repeat the same task title (or same wording) on different days. Each date must have DISTINCT titles that reflect different topics, subtopics, or modalities.

@@ -11,7 +11,9 @@ import {
 } from '../lib/calendarSuggestedTasks'
 import {
   assignSlotsToTitles,
+  minutesToLabel,
   monthDateRange,
+  stripAssignedSlotPrefix,
   studyBlocksForDay,
   taskCountForHours,
 } from '../lib/googleCalendarAvailability'
@@ -102,6 +104,7 @@ export function CalendarPage() {
   const [draftTitle, setDraftTitle] = useState('')
   const [scheduleBusy, setScheduleBusy] = useState(false)
   const [scheduleNote, setScheduleNote] = useState<string | null>(null)
+  const [monthEventsKey, setMonthEventsKey] = useState<string | null>(null)
 
   const grid = useMemo(
     () => buildGrid(viewYear, viewMonth),
@@ -134,9 +137,14 @@ export function CalendarPage() {
     () => monthDateRange(viewYear, viewMonth),
     [viewYear, viewMonth],
   )
+  const monthKey = `${monthRange.timeMin}|${monthRange.timeMax}`
+  const monthEventsReady =
+    !calendarLoading && (!connected || monthEventsKey === monthKey)
   const monthAvailability = availabilityForDates(
     monthRange.dates,
     profile.hoursPerDay,
+    profile.preferredStudyStartMin,
+    profile.preferredStudyEndMin,
   )
   const availabilityByDate = useMemo(() => {
     const map = new Map(
@@ -154,6 +162,10 @@ export function CalendarPage() {
       )
     } else if (flag === 'unconfigured') {
       setScheduleNote('Google Calendar is not configured on the API yet.')
+    } else if (flag === 'cancelled') {
+      setScheduleNote(
+        'Google Calendar authorization was cancelled. You can retry or continue without it.',
+      )
     } else if (flag === 'error') {
       setScheduleNote('Google Calendar connect did not finish. Try again.')
     }
@@ -164,57 +176,133 @@ export function CalendarPage() {
   }, [searchParams, setSearchParams])
 
   useEffect(() => {
-    if (!connected) return
-    void refresh(monthRange.timeMin, monthRange.timeMax).catch(() => {
-      setScheduleNote('Could not refresh Google Calendar events.')
-    })
-  }, [connected, monthRange.timeMax, monthRange.timeMin, refresh])
+    if (!connected) {
+      setMonthEventsKey(monthKey)
+      return
+    }
+    if (calendarLoading) return
+    let cancelled = false
+    setMonthEventsKey(null)
+    void refresh(monthRange.timeMin, monthRange.timeMax)
+      .then(() => {
+        if (!cancelled) setMonthEventsKey(monthKey)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMonthEventsKey(monthKey)
+          setScheduleNote('Could not refresh Google Calendar events.')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [
+    calendarLoading,
+    connected,
+    monthKey,
+    monthRange.timeMax,
+    monthRange.timeMin,
+    refresh,
+  ])
 
   /** Pre-fill each in-month day with suggested tasks, skipping packed calendar days. */
   useEffect(() => {
-    if (connected && calendarLoading) return
-    const monthDates = buildGrid(viewYear, viewMonth)
-      .filter((c) => c.inMonth)
-      .map((c) => toISODate(c.date))
+    if (calendarLoading || !monthEventsReady) return
+    const monthCells = buildGrid(viewYear, viewMonth).filter((c) => c.inMonth)
+    const fillSource = suggestedTasksAreFromDiagnostic(profile)
+      ? 'diagnostic'
+      : 'questionnaire'
+    const suggestedBareTitles = new Set(suggestedTasks.map((task) => task.title))
 
-    const hasTasksFor = new Set<string>()
-    for (const t of profile.studyDayTodos) {
-      hasTasksFor.add(t.date)
+    const todosByDate = new Map<string, StudyDayTodo[]>()
+    for (const todo of profile.studyDayTodos) {
+      const list = todosByDate.get(todo.date) ?? []
+      list.push(todo)
+      todosByDate.set(todo.date, list)
     }
 
-    const additions: StudyDayTodo[] = []
-    for (const iso of monthDates) {
-      if (hasTasksFor.has(iso)) continue
+    let nextTodos = profile.studyDayTodos
+    let changed = false
+
+    const replaceDateTodos = (iso: string, replacements: StudyDayTodo[]) => {
+      nextTodos = [
+        ...nextTodos.filter((todo) => todo.date !== iso),
+        ...replacements,
+      ]
+      changed = true
+    }
+
+    for (const cell of monthCells) {
+      const iso = toISODate(cell.date)
+      if (
+        profile.studyDays.length > 0 &&
+        !profile.studyDays.includes(cell.date.getDay())
+      ) {
+        continue
+      }
+      const existing = todosByDate.get(iso) ?? []
       const day = availabilityByDate.get(iso)
       const count = connected
         ? taskCountForHours(day?.usableHours ?? 0)
         : suggestedTasks.length
-      if (count === 0) continue
+      const autoFilled =
+        existing.length > 0 &&
+        existing.every(
+          (todo) =>
+            !todo.completed &&
+            (Boolean(todo.fillSource) ||
+              suggestedBareTitles.has(stripAssignedSlotPrefix(todo.title))),
+        )
+
+      if (existing.length > 0 && !autoFilled) continue
+
+      if (count === 0) {
+        if (autoFilled) replaceDateTodos(iso, [])
+        continue
+      }
+
+      const sourceTasks = suggestedTasks.slice(0, count)
       const titles = assignSlotsToTitles(
-        suggestedTasks.slice(0, count).map((task) => task.title),
+        sourceTasks.map((task) => task.title),
         connected ? day : undefined,
       )
-      titles.forEach((title, index) => {
-        additions.push({
-          id: newId(),
-          date: iso,
-          title,
-          completed: false,
-          kind: suggestedTasks[index]?.kind,
-        })
-      })
+      const rebuilt: StudyDayTodo[] = titles.map((title, index) => ({
+        id: existing[index]?.id ?? newId(),
+        date: iso,
+        title,
+        completed: false,
+        kind: sourceTasks[index]?.kind,
+        fillSource,
+      }))
+
+      if (existing.length === 0) {
+        nextTodos = [...nextTodos, ...rebuilt]
+        changed = true
+        continue
+      }
+
+      const same =
+        existing.length === rebuilt.length &&
+        existing.every(
+          (todo, index) =>
+            stripAssignedSlotPrefix(todo.title) ===
+              stripAssignedSlotPrefix(rebuilt[index]?.title ?? '') &&
+            todo.title === rebuilt[index]?.title,
+        )
+      if (!same) replaceDateTodos(iso, rebuilt)
     }
 
-    if (additions.length === 0) return
+    if (!changed) return
 
     setProfile({
-      studyDayTodos: [...profile.studyDayTodos, ...additions],
+      studyDayTodos: nextTodos,
     })
   }, [
     availabilityByDate,
     calendarLoading,
     connected,
-    profile.studyDayTodos,
+    monthEventsReady,
+    profile,
     setProfile,
     suggestedTasks,
     viewMonth,
@@ -288,6 +376,8 @@ export function CalendarPage() {
       const availability = availabilityForDates(
         monthRange.dates,
         profile.hoursPerDay,
+        profile.preferredStudyStartMin,
+        profile.preferredStudyEndMin,
       )
       const generated = await generateCalendarTodosFromProfile(profile, {
         viewYear,
@@ -374,7 +464,12 @@ export function CalendarPage() {
         </p>
 
         <div className="mt-6">
-          <GoogleCalendarConnectCard hoursPerDay={profile.hoursPerDay} />
+          <GoogleCalendarConnectCard
+            hoursPerDay={profile.hoursPerDay}
+            returnTo="/calendar"
+            windowStart={profile.preferredStudyStartMin}
+            windowEnd={profile.preferredStudyEndMin}
+          />
         </div>
         {scheduleNote ? (
           <p className="mt-4 rounded-xl bg-[var(--pe-success-bg)] px-4 py-3 text-sm pe-heading">
@@ -537,6 +632,19 @@ export function CalendarPage() {
                   {availabilityByDate.get(selectedIso)?.usableHours ?? 0}h
                   usable study time
                 </p>
+                {(availabilityByDate.get(selectedIso)?.studyWindows.length ?? 0) >
+                0 ? (
+                  <p className="text-xs pe-subtle">
+                    Scheduled study windows:{' '}
+                    {availabilityByDate
+                      .get(selectedIso)
+                      ?.studyWindows.map(
+                        (window) =>
+                          `${window.startLabel}–${window.endLabel} (${window.hours}h)`,
+                      )
+                      .join(', ')}
+                  </p>
+                ) : null}
                 {(availabilityByDate.get(selectedIso)?.busy.length ?? 0) > 0 ? (
                   <ul className="space-y-1">
                     {availabilityByDate.get(selectedIso)?.busy.map((block) => (
@@ -552,7 +660,9 @@ export function CalendarPage() {
                   </ul>
                 ) : (
                   <p className="text-xs pe-subtle">
-                    No Google Calendar conflicts in the 8am–10pm study window.
+                    No Google Calendar conflicts in the{' '}
+                    {minutesToLabel(profile.preferredStudyStartMin)}–
+                    {minutesToLabel(profile.preferredStudyEndMin)} study window.
                   </p>
                 )}
               </div>

@@ -20,11 +20,33 @@ function pad(n: number): string {
 
 export function minutesToLabel(total: number): string {
   const clamped = Math.max(0, Math.min(24 * 60, Math.round(total)))
-  const h24 = Math.floor(clamped / 60)
+  const h24 = Math.floor(clamped / 60) % 24
   const m = clamped % 60
   const suffix = h24 >= 12 ? 'pm' : 'am'
   const h12 = h24 % 12 === 0 ? 12 : h24 % 12
   return m === 0 ? `${h12}${suffix}` : `${h12}:${pad(m)}${suffix}`
+}
+
+const ASSIGNED_SLOT_PREFIX =
+  /^\d{1,2}(?::\d{2})?\s*(?:am|pm)\s*[–-]\s*\d{1,2}(?::\d{2})?\s*(?:am|pm):\s+/i
+
+export function stripAssignedSlotPrefix(title: string): string {
+  return title.replace(ASSIGNED_SLOT_PREFIX, '')
+}
+
+export function hasAssignedSlotPrefix(title: string): boolean {
+  return ASSIGNED_SLOT_PREFIX.test(title)
+}
+
+function minutesFromDayStart(instant: Date, date: string, edge: 'start' | 'end'): number {
+  const dayStart = parseLocalDate(date)
+  const dayEnd = parseLocalDate(addDaysIso(date, 1))
+  if (edge === 'start') {
+    if (instant <= dayStart) return 0
+    return instant.getHours() * 60 + instant.getMinutes()
+  }
+  if (instant >= dayEnd) return 24 * 60
+  return instant.getHours() * 60 + instant.getMinutes()
 }
 
 function isoDateFromLocal(d: Date): string {
@@ -98,20 +120,22 @@ function eventTouchesDate(event: GoogleCalendarEvent, date: string): boolean {
 function busyMinutesOnDate(
   event: GoogleCalendarEvent,
   date: string,
+  windowStart = STUDY_DAY_START_MIN,
+  windowEnd = STUDY_DAY_END_MIN,
 ): MinuteRange | null {
   if (!eventTouchesDate(event, date)) return null
   if (event.allDay) {
-    return { start: STUDY_DAY_START_MIN, end: STUDY_DAY_END_MIN }
+    return { start: windowStart, end: windowEnd }
   }
   const dayStart = parseLocalDate(date)
   const start = new Date(event.start)
   const end = new Date(event.end)
   const startMin = Math.max(
-    STUDY_DAY_START_MIN,
+    windowStart,
     Math.round((start.getTime() - dayStart.getTime()) / 60_000),
   )
   const endMin = Math.min(
-    STUDY_DAY_END_MIN,
+    windowEnd,
     Math.round((end.getTime() - dayStart.getTime()) / 60_000),
   )
   if (endMin <= startMin) return null
@@ -134,22 +158,53 @@ function localDateTimeIso(date: string, minutes: number): string {
   return d.toISOString()
 }
 
+/** Keep earliest free time, but never more than the day's usable study hours. */
+export function capWindowsToUsableHours(
+  windows: LabeledWindow[],
+  usableHours: number,
+): LabeledWindow[] {
+  let remaining = Math.round(Math.max(0, usableHours) * 60)
+  const capped: LabeledWindow[] = []
+  for (const window of windows) {
+    if (remaining < MIN_FREE_WINDOW_MIN) break
+    const length = Math.max(0, window.endMin - window.startMin)
+    if (length < MIN_FREE_WINDOW_MIN) continue
+    const take = Math.min(length, remaining)
+    if (take < MIN_FREE_WINDOW_MIN) break
+    capped.push(labelWindow({ start: window.startMin, end: window.startMin + take }))
+    remaining -= take
+  }
+  return capped
+}
+
+export function scheduledStudyHours(windows: LabeledWindow[]): number {
+  return roundHours(
+    windows.reduce((sum, window) => sum + (window.endMin - window.startMin), 0),
+  )
+}
+
+function windowsForScheduling(day: DayAvailability): LabeledWindow[] {
+  if (day.studyWindows?.length) return day.studyWindows
+  return capWindowsToUsableHours(day.freeWindows, day.usableHours)
+}
+
 export function studyBlocksForDay(
   day: DayAvailability,
   titles: string[],
 ): { title: string; startIso: string; endIso: string }[] {
+  const windows = windowsForScheduling(day)
   const blocks: { title: string; startIso: string; endIso: string }[] = []
   let windowIndex = 0
-  let cursor = day.freeWindows[0]?.startMin ?? STUDY_DAY_START_MIN
+  let cursor = windows[0]?.startMin ?? STUDY_DAY_START_MIN
   const remaining = [...titles]
-  while (remaining.length > 0 && windowIndex < day.freeWindows.length) {
-    const window = day.freeWindows[windowIndex]
+  while (remaining.length > 0 && windowIndex < windows.length) {
+    const window = windows[windowIndex]
     if (!window) break
     if (cursor < window.startMin) cursor = window.startMin
     const slot = Math.min(60, window.endMin - cursor)
     if (slot < 25) {
       windowIndex += 1
-      cursor = day.freeWindows[windowIndex]?.startMin ?? cursor
+      cursor = windows[windowIndex]?.startMin ?? cursor
       continue
     }
     const title = remaining.shift()
@@ -168,23 +223,23 @@ export function availabilityForDate(
   events: GoogleCalendarEvent[],
   date: string,
   hoursPerDay: number,
+  windowStart = STUDY_DAY_START_MIN,
+  windowEnd = STUDY_DAY_END_MIN,
 ): DayAvailability {
   const dayEvents = events.filter((event) => eventTouchesDate(event, date))
   const busyRanges = mergeRanges(
     dayEvents
-      .map((event) => busyMinutesOnDate(event, date))
+      .map((event) => busyMinutesOnDate(event, date, windowStart, windowEnd))
       .filter((range): range is MinuteRange => range != null),
   )
-  const freeRanges = invertRanges(
-    busyRanges,
-    STUDY_DAY_START_MIN,
-    STUDY_DAY_END_MIN,
-  )
+  const freeRanges = invertRanges(busyRanges, windowStart, windowEnd)
   const freeHours = roundHours(
     freeRanges.reduce((sum, range) => sum + (range.end - range.start), 0),
   )
   const cap = Math.max(0, hoursPerDay)
   const usableHours = Math.min(cap || freeHours, freeHours)
+  const freeWindows = freeRanges.map(labelWindow)
+  const studyWindows = capWindowsToUsableHours(freeWindows, usableHours)
   const busy: BusyBlock[] = dayEvents.map((event) => {
     if (event.allDay) {
       return { title: event.title, startLabel: 'all day', endLabel: 'all day' }
@@ -193,15 +248,16 @@ export function availabilityForDate(
     const end = new Date(event.end)
     return {
       title: event.title,
-      startLabel: minutesToLabel(start.getHours() * 60 + start.getMinutes()),
-      endLabel: minutesToLabel(end.getHours() * 60 + end.getMinutes()),
+      startLabel: minutesToLabel(minutesFromDayStart(start, date, 'start')),
+      endLabel: minutesToLabel(minutesFromDayStart(end, date, 'end')),
     }
   })
 
   return {
     date,
     busy,
-    freeWindows: freeRanges.map(labelWindow),
+    freeWindows,
+    studyWindows,
     freeHours,
     usableHours,
     canStudy: usableHours >= MIN_STUDY_HOURS,
@@ -212,11 +268,15 @@ export function buildScheduleAvailability(
   events: GoogleCalendarEvent[],
   dates: string[],
   hoursPerDay: number,
+  windowStart = STUDY_DAY_START_MIN,
+  windowEnd = STUDY_DAY_END_MIN,
 ): ScheduleAvailability {
   return {
     connected: true,
     hoursPerDay,
-    days: dates.map((date) => availabilityForDate(events, date, hoursPerDay)),
+    days: dates.map((date) =>
+      availabilityForDate(events, date, hoursPerDay, windowStart, windowEnd),
+    ),
   }
 }
 
@@ -286,10 +346,18 @@ export function formatDayAvailabilityLine(day: DayAvailability): string {
           .map((w) => `${w.startLabel}–${w.endLabel} (${w.hours}h)`)
           .join(', ')
       : 'none'
+  const studyWindows =
+    day.studyWindows ?? capWindowsToUsableHours(day.freeWindows, day.usableHours)
+  const study =
+    studyWindows.length > 0
+      ? studyWindows
+          .map((w) => `${w.startLabel}–${w.endLabel} (${w.hours}h)`)
+          .join(', ')
+      : 'none'
   const action = day.canStudy
     ? `plan at most ${day.usableHours}h`
     : 'skip or keep to a 20-min Anki recap only'
-  return `${day.date}: ${day.usableHours}h usable / ${day.freeHours}h free. Busy: ${busy}. Free: ${free}. ${action}.`
+  return `${day.date}: ${day.usableHours}h usable / ${day.freeHours}h free. Busy: ${busy}. Free: ${free}. Study windows (capped): ${study}. ${action}.`
 }
 
 export function availabilityPrompt(
@@ -300,8 +368,8 @@ export function availabilityPrompt(
   }
   const lines = availability.days.map(formatDayAvailabilityLine)
   return [
-    'GOOGLE CALENDAR AVAILABILITY (local time). Place study work only in free windows.',
-    'Do not schedule over busy blocks. Cap each day at usable hours.',
+    'GOOGLE CALENDAR AVAILABILITY (local time). Place study work only in the capped study windows.',
+    'Do not schedule over busy blocks. Cap each day at usable hours even when free windows are longer.',
     'On days with less than 1 usable hour, skip heavy work.',
     ...lines,
   ].join('\n')
@@ -360,10 +428,15 @@ export function assignSlotsToTitles(
   titles: string[],
   day: DayAvailability | undefined,
 ): string[] {
-  if (!day || day.freeWindows.length === 0) return titles
+  const windows = day ? windowsForScheduling(day) : []
+  if (!day || windows.length === 0) return titles
   return titles.map((title, index) => {
-    const window = day.freeWindows[Math.min(index, day.freeWindows.length - 1)]
+    const window = windows[Math.min(index, windows.length - 1)]
     if (!window) return title
+    const bare = stripAssignedSlotPrefix(title)
+    if (bare !== title) {
+      return `${window.startLabel}–${window.endLabel}: ${bare}`
+    }
     if (/^\d/.test(title) || title.includes('–') || /\d(am|pm)/i.test(title)) {
       return title
     }

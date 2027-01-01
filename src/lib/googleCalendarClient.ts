@@ -218,9 +218,15 @@ export async function fetchGoogleCalendarStatus(): Promise<GoogleCalendarConnect
   }
 }
 
-export async function startBackendGoogleConnect(): Promise<void> {
+export async function startBackendGoogleConnect(opts?: {
+  returnTo?: string
+  step?: number
+}): Promise<void> {
+  const params = new URLSearchParams({ json: '1' })
+  if (opts?.returnTo) params.set('returnTo', opts.returnTo)
+  if (opts?.step != null) params.set('step', String(opts.step))
   const data = await apiJson<{ url?: string; error?: string }>(
-    '/calendar/google/start?json=1',
+    `/calendar/google/start?${params}`,
   )
   if (!data.url) {
     throw new Error(data.error || 'Could not start Google Calendar connect')

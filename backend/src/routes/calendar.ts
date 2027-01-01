@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { requireCalendarAuth, getUserId } from '../middleware/auth'
 import { config } from '../config'
+import { queryOne } from '../lib/db'
 import {
   clearTokens,
   consumeOAuthState,
@@ -11,12 +12,39 @@ import {
   listPrimaryEvents,
   loadTokens,
 } from '../lib/googleCalendar'
+import {
+  calendarFrontendRedirect,
+  fallbackCalendarReturnPath,
+  parseOnboardingStep,
+  sanitizeCalendarReturnPath,
+} from '../lib/oauthReturn'
 import { finishGoogleLogin, isLoginOAuthState } from './auth'
 
 const router = Router()
 
-function frontendRedirect(query: string): string {
-  return `${config.google.frontendOrigin.replace(/\/$/, '')}/calendar?${query}`
+function frontendRedirect(
+  path: string,
+  query: Record<string, string | number | null | undefined>,
+): string {
+  return calendarFrontendRedirect(config.google.frontendOrigin, path, query)
+}
+
+function queryReason(raw: string): string {
+  if (raw === 'access_denied') return 'cancelled'
+  return raw || 'error'
+}
+
+async function fallbackReturnPathForUser(userId?: string | null): Promise<string> {
+  if (!userId) return fallbackCalendarReturnPath()
+  try {
+    const row = await queryOne<{ onboarding_complete: boolean }>(
+      `SELECT onboarding_complete FROM profiles WHERE user_id = $1 LIMIT 1`,
+      [userId],
+    )
+    return row?.onboarding_complete ? '/dashboard' : '/onboarding'
+  } catch {
+    return fallbackCalendarReturnPath()
+  }
 }
 
 router.get('/google/status', requireCalendarAuth, async (req: Request, res: Response) => {
@@ -37,14 +65,22 @@ router.get('/google/status', requireCalendarAuth, async (req: Request, res: Resp
   }
 })
 
-router.get('/google/start', requireCalendarAuth, (req: Request, res: Response) => {
+router.get('/google/start', requireCalendarAuth, async (req: Request, res: Response) => {
+  const returnPath =
+    sanitizeCalendarReturnPath(req.query.returnTo) ?? fallbackCalendarReturnPath()
+  const onboardingStep = parseOnboardingStep(req.query.step)
   if (!isGoogleCalendarConfigured()) {
     if (req.query.json === '1') {
       return res.status(503).json({ error: 'Google Calendar is not configured' })
     }
-    return res.redirect(frontendRedirect('google=unconfigured'))
+    return res.redirect(
+      frontendRedirect(returnPath, {
+        google: 'unconfigured',
+        step: returnPath === '/onboarding' ? onboardingStep : null,
+      }),
+    )
   }
-  const url = googleAuthUrl(getUserId(req))
+  const url = await googleAuthUrl(getUserId(req), returnPath, onboardingStep)
   if (req.query.json === '1') {
     return res.json({ url })
   }
@@ -52,6 +88,7 @@ router.get('/google/start', requireCalendarAuth, (req: Request, res: Response) =
 })
 
 router.get('/google/callback', async (req: Request, res: Response) => {
+  let consumed: Awaited<ReturnType<typeof consumeOAuthState>> = null
   try {
     const error = typeof req.query.error === 'string' ? req.query.error : ''
     const state = typeof req.query.state === 'string' ? req.query.state : ''
@@ -59,23 +96,71 @@ router.get('/google/callback', async (req: Request, res: Response) => {
       await finishGoogleLogin(req, res)
       return
     }
-    if (error) {
-      return res.redirect(frontendRedirect(`google=error&reason=${encodeURIComponent(error)}`))
-    }
-    const code = typeof req.query.code === 'string' ? req.query.code : ''
     if (isLoginOAuthState(state)) {
       await finishGoogleLogin(req, res)
       return
     }
-    const userId = consumeOAuthState(state)
-    if (!code || !userId) {
-      return res.redirect(frontendRedirect('google=error&reason=invalid_state'))
+
+    consumed = await consumeOAuthState(state)
+    const returnPath =
+      consumed?.returnPath ?? (await fallbackReturnPathForUser(consumed?.userId))
+    const step =
+      returnPath === '/onboarding' ? consumed?.onboardingStep ?? null : null
+
+    if (error) {
+      const reason = queryReason(error)
+      return res.redirect(
+        frontendRedirect(returnPath, {
+          google: reason === 'cancelled' ? 'cancelled' : 'error',
+          reason,
+          step,
+        }),
+      )
     }
-    await exchangeCodeForTokens(userId, code)
-    return res.redirect(frontendRedirect('google=connected'))
+
+    const code = typeof req.query.code === 'string' ? req.query.code : ''
+    if (!consumed) {
+      return res.redirect(
+        frontendRedirect(await fallbackReturnPathForUser(), {
+          google: 'error',
+          reason: 'invalid_state',
+        }),
+      )
+    }
+    if (consumed.expired) {
+      return res.redirect(
+        frontendRedirect(returnPath, {
+          google: 'error',
+          reason: 'expired_state',
+          step,
+        }),
+      )
+    }
+    if (!code) {
+      return res.redirect(
+        frontendRedirect(returnPath, {
+          google: 'error',
+          reason: 'invalid_state',
+          step,
+        }),
+      )
+    }
+    await exchangeCodeForTokens(consumed.userId, code)
+    return res.redirect(
+      frontendRedirect(returnPath, { google: 'connected', step }),
+    )
   } catch (err) {
     console.error('GET /calendar/google/callback error:', err)
-    return res.redirect(frontendRedirect('google=error&reason=token_exchange'))
+    return res.redirect(
+      frontendRedirect(
+        consumed?.returnPath ??
+          (await fallbackReturnPathForUser(consumed?.userId)),
+        {
+          google: 'error',
+          reason: 'token_exchange',
+        },
+      ),
+    )
   }
 })
 

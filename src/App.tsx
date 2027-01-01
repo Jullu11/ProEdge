@@ -42,7 +42,7 @@ function AppRoutes() {
       <Route
         path="/profile"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <ProfilePage />
           </ProtectedRoute>
         }
@@ -58,7 +58,7 @@ function AppRoutes() {
       <Route
         path="/post-questionnaire"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <PostQuestionnairePage />
           </ProtectedRoute>
         }
@@ -66,7 +66,7 @@ function AppRoutes() {
       <Route
         path="/dashboard"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DashboardPage />
           </ProtectedRoute>
         }
@@ -74,7 +74,7 @@ function AppRoutes() {
       <Route
         path="/practice/cars"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <CarsPracticePage />
           </ProtectedRoute>
         }
@@ -82,7 +82,7 @@ function AppRoutes() {
       <Route
         path="/review"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <ReviewHubPage />
           </ProtectedRoute>
         }
@@ -90,7 +90,7 @@ function AppRoutes() {
       <Route
         path="/review/session/:sessionId"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <ReviewSessionPage />
           </ProtectedRoute>
         }
@@ -98,7 +98,7 @@ function AppRoutes() {
       <Route
         path="/review/analytics"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <ReviewAnalyticsPage />
           </ProtectedRoute>
         }
@@ -106,7 +106,7 @@ function AppRoutes() {
       <Route
         path="/review/errors"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <ReviewErrorsPage />
           </ProtectedRoute>
         }
@@ -114,7 +114,7 @@ function AppRoutes() {
       <Route
         path="/calendar"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <CalendarPage />
           </ProtectedRoute>
         }
@@ -122,7 +122,7 @@ function AppRoutes() {
       <Route
         path="/analytics"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <AiAnalyticsPage />
           </ProtectedRoute>
         }
@@ -130,7 +130,7 @@ function AppRoutes() {
       <Route
         path="/journal"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <AiJournalPage />
           </ProtectedRoute>
         }
@@ -138,7 +138,7 @@ function AppRoutes() {
       <Route
         path="/study-plan"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <StudyPlanPage />
           </ProtectedRoute>
         }
@@ -146,7 +146,7 @@ function AppRoutes() {
       <Route
         path="/diagnostics/test"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DiagnosticTestPage />
           </ProtectedRoute>
         }
@@ -154,7 +154,7 @@ function AppRoutes() {
       <Route
         path="/diagnostics/results"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DiagnosticResultsPage />
           </ProtectedRoute>
         }
@@ -162,7 +162,7 @@ function AppRoutes() {
       <Route
         path="/diagnostics"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DiagnosticsPage />
           </ProtectedRoute>
         }
@@ -170,7 +170,7 @@ function AppRoutes() {
       <Route
         path="/diagnostic/exam"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DiagnosticExamPage />
           </ProtectedRoute>
         }
@@ -178,7 +178,7 @@ function AppRoutes() {
       <Route
         path="/diagnostic"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requireOnboarding>
             <DiagnosticPage />
           </ProtectedRoute>
         }
@@ -193,7 +193,14 @@ function AuthenticatedChat() {
   const location = useLocation()
   if (!isAuthenticated) return null
   if (location.pathname.startsWith('/review/session')) return null
+  if (location.pathname.startsWith('/onboarding')) return null
   return <ChatAssistantWidget />
+}
+
+function FloatingThemeToggle() {
+  const location = useLocation()
+  if (location.pathname.startsWith('/onboarding')) return null
+  return <ThemeToggle />
 }
 
 export default function App() {
@@ -204,7 +211,7 @@ export default function App() {
           <GoogleCalendarProvider>
             <ReviewProvider>
               <AppRoutes />
-              <ThemeToggle />
+              <FloatingThemeToggle />
               <AuthenticatedChat />
             </ReviewProvider>
           </GoogleCalendarProvider>

@@ -58,7 +58,9 @@ export function PostQuestionnairePage() {
   const [pdfName, setPdfName] = useState<string | null>(null)
   const [extractedScore, setExtractedScore] = useState<number | null>(null)
   const [parseError, setParseError] = useState<string | null>(null)
-  const [manualScore, setManualScore] = useState(String(profile.baselineScore))
+  const [manualScore, setManualScore] = useState(
+    profile.baselineScore != null ? String(profile.baselineScore) : '',
+  )
   const [dragOver, setDragOver] = useState(false)
 
   const onPickPdf = () => fileRef.current?.click()
@@ -121,7 +123,7 @@ export function PostQuestionnairePage() {
 
   const applyBaseline = (score: number) => {
     const n = Math.min(528, Math.max(472, Math.round(score)))
-    setProfile({ baselineScore: n })
+    setProfile({ baselineScore: n, baselineUnknown: false })
     // Persist manual score to backend (fire-and-forget)
     saveManualScore(n).catch((err) =>
       console.warn('[ProEdge] Failed to save manual score:', err),

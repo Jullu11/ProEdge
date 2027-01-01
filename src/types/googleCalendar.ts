@@ -27,6 +27,8 @@ export type DayAvailability = {
   date: string
   busy: BusyBlock[]
   freeWindows: LabeledWindow[]
+  /** Free windows truncated so scheduled study time cannot exceed usableHours. */
+  studyWindows: LabeledWindow[]
   freeHours: number
   usableHours: number
   canStudy: boolean

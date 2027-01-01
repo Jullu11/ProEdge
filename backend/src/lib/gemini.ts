@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { config } from '../config'
-import { UserProfile, StudyPlan } from '../types'
+import { UserProfile, StudyPlan, StudyPlanWeek } from '../types'
 
 const genAI = new GoogleGenerativeAI(config.gemini.apiKey)
 
@@ -51,6 +51,7 @@ export type CalendarAvailabilityPrompt = {
     canStudy?: boolean
     busy?: Array<{ title?: string; startLabel?: string; endLabel?: string }>
     freeWindows?: Array<{ startLabel?: string; endLabel?: string; hours?: number }>
+    studyWindows?: Array<{ startLabel?: string; endLabel?: string; hours?: number }>
   }>
 }
 
@@ -65,13 +66,17 @@ function calendarAvailabilityBlock(availability?: CalendarAvailabilityPrompt | n
     const free = (day.freeWindows ?? [])
       .map((w) => `${w.startLabel ?? ''}–${w.endLabel ?? ''} (${w.hours ?? 0}h)`)
       .join(', ') || 'none'
+    const study = (day.studyWindows ?? [])
+      .map((w) => `${w.startLabel ?? ''}–${w.endLabel ?? ''} (${w.hours ?? 0}h)`)
+      .join(', ') || 'none'
     const action = day.canStudy
       ? `plan at most ${day.usableHours ?? 0}h`
       : 'skip heavy study'
-    return `${day.date}: ${day.usableHours ?? 0}h usable / ${day.freeHours ?? 0}h free. Busy: ${busy}. Free: ${free}. ${action}.`
+    return `${day.date}: ${day.usableHours ?? 0}h usable / ${day.freeHours ?? 0}h free. Busy: ${busy}. Free: ${free}. Study windows (capped): ${study}. ${action}.`
   })
   return [
-    'GOOGLE CALENDAR AVAILABILITY (local time). Place study work only in free windows and never over busy blocks.',
+    'GOOGLE CALENDAR AVAILABILITY (local time). Place study work only in the capped study windows and never over busy blocks.',
+    'Cap each day at usable hours even when free windows are longer.',
     ...lines,
   ].join('\n')
 }
@@ -86,10 +91,25 @@ function buildStudyPlanPrompt(
     1,
     Math.round((examDate.getTime() - today.getTime()) / (7 * 24 * 60 * 60 * 1000))
   )
-  const scoreGap = profile.targetScore - profile.baselineScore
+  const baselineKnown =
+    profile.baselineUnknown !== true &&
+    profile.baselineScore != null &&
+    Number.isFinite(profile.baselineScore)
+  const scoreGap = baselineKnown
+    ? profile.targetScore - (profile.baselineScore as number)
+    : null
   const studyDayNames = profile.studyDays
     .map((d) => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d])
     .join(', ')
+  const baselineLine = baselineKnown
+    ? `${profile.baselineScore}/528`
+    : 'Unknown — recommend a diagnostic before setting a numeric baseline'
+  const gapLine = scoreGap == null ? 'Unknown until a baseline or diagnostic is available' : `${scoreGap} points`
+  const progression = baselineKnown
+    ? `{ "week": 4, "targetScore": ${(profile.baselineScore as number) + Math.round((scoreGap as number) * 0.25)} },
+    { "week": 8, "targetScore": ${(profile.baselineScore as number) + Math.round((scoreGap as number) * 0.5)} }`
+    : `{ "week": 4, "targetScore": null },
+    { "week": 8, "targetScore": null }`
 
   return `You are an expert MCAT tutor with 10+ years of experience. Generate a detailed, personalized MCAT study plan.
 
@@ -99,14 +119,15 @@ STUDENT PROFILE:
 - Hours Available Per Day: ${profile.hoursPerDay}
 - Study Load Type: ${profile.studyLoad.replace(/_/g, ' ')}
 - Target MCAT Score: ${profile.targetScore}/528
-- Current Baseline Score: ${profile.baselineScore}/528
-- Score Gap to Close: ${scoreGap} points
+- Current Baseline Score: ${baselineLine}
+- Score Gap to Close: ${gapLine}
 - MCAT Exam Date: ${profile.examDate}
 - Weeks Until Exam: ${weeksUntilExam}
 - Available Study Days: ${studyDayNames}
-- Study Resources: ${profile.resources.join(', ')}
+- Preferred study window: ${profile.preferredStudyStartMin ?? 8 * 60}–${profile.preferredStudyEndMin ?? 22 * 60} minutes from midnight
+- Study Resources: ${profile.resources.length > 0 ? profile.resources.join(', ') : 'None chosen yet'}
 - Anki Decks: ${profile.ankiDecks.length > 0 ? profile.ankiDecks.join(', ') : 'None'}
-- Weak Sections: ${profile.weakSections.join(', ')}
+- Weak Sections: ${profile.weakSections.length > 0 ? profile.weakSections.join(', ') : 'Unknown — recommend a diagnostic'}
 
 ${calendarAvailabilityBlock(availability)}
 
@@ -147,25 +168,140 @@ Generate a compact ${weeksUntilExam}-week study plan. Respond ONLY with valid JS
     "Focus extra 20% of time on your weak section: ${profile.weakSections[0] ?? 'CARS'}"
   ],
   "scoreProgressionTargets": [
-    { "week": 4, "targetScore": ${profile.baselineScore + Math.round(scoreGap * 0.25)} },
-    { "week": 8, "targetScore": ${profile.baselineScore + Math.round(scoreGap * 0.5)} }
+    ${progression}
   ]
 }
 
 Rules:
 - Include every week from 1 to ${weeksUntilExam} in "weeks"
-- Only include study days: ${studyDayNames}
-- Allocate max ${profile.hoursPerDay} hours/day
+- Only include study days: ${studyDayNames || 'the listed study days'}
+- Keep every study task inside the preferred window ${profile.preferredStudyStartMin ?? 8 * 60}-${profile.preferredStudyEndMin ?? 22 * 60} minutes from midnight
+- Allocate max ${profile.hoursPerDay} hours/day; daily durationMins must sum to at most ${Math.round(profile.hoursPerDay * 60)}
 - Use at most 2 tasks per study day and keep every topic, goal, and tip under 70 characters
 - Keep weeklyGoals to 2 short items
 - Do not put quotation marks inside string values
 - If Google Calendar availability is present, schedule around busy blocks and cap each date by its usable hours
 - Prefer task text that names a free window when calendar data is present, e.g. "6:30-8:00pm CARS passages"
-- Prioritize weak sections: ${profile.weakSections.join(', ')}
-- Use only the student's available resources: ${profile.resources.join(', ')}
+- Prioritize weak sections: ${profile.weakSections.length > 0 ? profile.weakSections.join(', ') : 'unknown until a diagnostic; do not invent weaknesses'}
+- Use only the student's available resources: ${profile.resources.length > 0 ? profile.resources.join(', ') : 'none chosen yet; use generic practice questions and do not name Kaplan, UWorld, or other brands'}
+- ${profile.ankiDecks.length > 0 ? `Use these Anki decks only: ${profile.ankiDecks.join(', ')}` : 'The student does not use Anki. Do not include Anki tasks, goals, or card counts. Set ankiTarget to 0.'}
+- If baseline is unknown, do not invent a numeric baseline or score gap
 - CARS cannot be crammed — spread it throughout all weeks
 - Include full-length practice tests every 2-3 weeks in the schedule
 - Respond with ONLY the JSON object, no markdown, no explanation`
+}
+
+const WEEKDAY_KEYS = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+] as const
+
+const BRANDED_RESOURCES = [
+  'kaplan',
+  'uworld',
+  'princeton',
+  'blueprint',
+  'examkrackers',
+  'anki',
+  'anking',
+  'jacksparrow',
+]
+
+function mentionsAnki(value: string): boolean {
+  return /\banki\b/i.test(value)
+}
+
+function weekdayCapsFromAvailability(
+  availability: CalendarAvailabilityPrompt | null | undefined,
+  hoursPerDay: number,
+): Partial<Record<(typeof WEEKDAY_KEYS)[number], number>> {
+  const caps: Partial<Record<(typeof WEEKDAY_KEYS)[number], number>> = {}
+  if (!availability?.connected || !Array.isArray(availability.days)) return caps
+  for (const day of availability.days) {
+    if (!day.date) continue
+    const parsed = new Date(`${day.date}T12:00:00`)
+    if (Number.isNaN(parsed.getTime())) continue
+    const key = WEEKDAY_KEYS[parsed.getDay()]
+    const usable = Math.max(0, Number(day.usableHours ?? hoursPerDay) || 0)
+    const mins = Math.round(Math.min(hoursPerDay, usable) * 60)
+    caps[key] = caps[key] == null ? mins : Math.min(caps[key] as number, mins)
+  }
+  return caps
+}
+
+function sanitizeStudyPlan(
+  plan: StudyPlan,
+  profile: UserProfile,
+  availability?: CalendarAvailabilityPrompt | null,
+): StudyPlan {
+  const allowedDays = new Set(
+    (profile.studyDays.length > 0 ? profile.studyDays : [1, 2, 3, 4, 5]).map(
+      (d) => WEEKDAY_KEYS[d],
+    ),
+  )
+  const allowAnki = profile.ankiDecks.length > 0
+  const allowedResources = profile.resources.map((r) => r.toLowerCase())
+  const weekdayCaps = weekdayCapsFromAvailability(availability, profile.hoursPerDay)
+  const defaultMaxMins = Math.max(30, Math.round(profile.hoursPerDay * 60))
+
+  const weeks = plan.weeks.map((week) => {
+    const dailySchedule: StudyPlanWeek['dailySchedule'] = {}
+    for (const [day, tasks] of Object.entries(week.dailySchedule ?? {})) {
+      const key = day.toLowerCase()
+      if (!allowedDays.has(key as (typeof WEEKDAY_KEYS)[number])) continue
+      const cleaned = (tasks ?? [])
+        .filter((task) => allowAnki || (!mentionsAnki(task.resource) && !mentionsAnki(task.topic)))
+        .map((task) => {
+          const resource = String(task.resource ?? '')
+          const branded = BRANDED_RESOURCES.some((name) =>
+            resource.toLowerCase().includes(name),
+          )
+          const allowed =
+            allowedResources.length === 0
+              ? /practice|diagnostic|review|cars|questions/i.test(resource)
+              : allowedResources.some((name) => resource.toLowerCase().includes(name)) ||
+                /practice|diagnostic|review|cars/i.test(resource)
+          return {
+            ...task,
+            resource: allowed ? resource : 'Practice questions',
+            durationMins: Math.max(15, Number(task.durationMins) || 30),
+          }
+        })
+      const maxMins = Math.max(
+        0,
+        weekdayCaps[key as (typeof WEEKDAY_KEYS)[number]] ?? defaultMaxMins,
+      )
+      let used = 0
+      dailySchedule[key] = cleaned.filter((task) => {
+        if (maxMins < 15 || used + task.durationMins > maxMins) return false
+        used += task.durationMins
+        return true
+      })
+    }
+    return {
+      ...week,
+      dailySchedule,
+      weeklyGoals: (week.weeklyGoals ?? []).filter(
+        (goal) => allowAnki || !mentionsAnki(goal),
+      ),
+      ankiTarget: allowAnki ? week.ankiTarget : 0,
+    }
+  })
+
+  return {
+    ...plan,
+    weeks,
+    studyTips: (plan.studyTips ?? []).filter((tip) => allowAnki || !mentionsAnki(tip)),
+    scoreProgressionTargets:
+      profile.baselineUnknown || profile.baselineScore == null
+        ? []
+        : plan.scoreProgressionTargets,
+  }
 }
 
 function parseStudyPlanJson(raw: string): StudyPlan {
@@ -200,7 +336,7 @@ export async function generateStudyPlan(
       const result = await withGeminiRetry(() => model.generateContent(prompt))
       const text = result.response.text()
       if (!text?.trim()) throw new Error('Empty reply from Gemini')
-      return parseStudyPlanJson(text)
+      return sanitizeStudyPlan(parseStudyPlanJson(text), profile, availability)
     } catch (err) {
       lastError = err
       if (!(err instanceof SyntaxError) && !(err instanceof Error && /incomplete study plan|Empty reply/i.test(err.message))) {

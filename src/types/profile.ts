@@ -103,25 +103,37 @@ export interface DiagnosticSummary {
   questionResults?: DiagnosticQuestionResult[]
 }
 
+export type AnkiStatus = 'selected' | 'none' | 'undecided' | ''
+
 export interface UserProfile {
   name: string
   studyStatus: StudyStatus | ''
   hoursPerDay: number
   fullTimeStudying: boolean
   targetScore: number
-  baselineScore: number
+  baselineScore: number | null
+  /** True when the student has not taken a scored practice test yet */
+  baselineUnknown: boolean
   examDate: string
-  /** Derived from studyCalendarEvents when present; kept for older data */
+  /** Derived from selected weekdays; kept for older calendar-event data */
   studyDays: number[]
+  /** Preferred local study window, minutes from midnight */
+  preferredStudyStartMin: number
+  preferredStudyEndMin: number
   /** iOS-style calendar to-dos marking days you can study */
   studyCalendarEvents: StudyCalendarEvent[]
   /** Dashboard calendar — daily MCAT tasks with checkboxes */
   studyDayTodos: StudyDayTodo[]
   resources: string[]
+  /** True when the student has not chosen prep resources yet */
+  resourcesUndecided: boolean
   /** When "Other" is in resources, user-specified source name */
   resourceOtherDetail: string
   ankiDecks: string[]
+  ankiStatus: AnkiStatus
   weakSections: string[]
+  /** True when the student wants a diagnostic to identify weak sections */
+  weakSectionsUnknown: boolean
   /** Set when user imports a diagnostic report PDF from onboarding */
   diagnosticReportPdfName: string
   /** Full-report analysis from imported PDF (Gemini), if generated */
@@ -144,15 +156,21 @@ export const defaultProfile: UserProfile = {
   hoursPerDay: 4,
   fullTimeStudying: true,
   targetScore: 515,
-  baselineScore: 502,
+  baselineScore: null,
+  baselineUnknown: true,
   examDate: '',
-  studyDays: [1, 2, 3, 4, 5],
+  studyDays: [],
+  preferredStudyStartMin: 8 * 60,
+  preferredStudyEndMin: 22 * 60,
   studyCalendarEvents: [],
   studyDayTodos: [],
   resources: [],
+  resourcesUndecided: false,
   resourceOtherDetail: '',
   ankiDecks: [],
+  ankiStatus: '',
   weakSections: [],
+  weakSectionsUnknown: false,
   diagnosticReportPdfName: '',
   importedDiagnosticReport: null,
   diagnosticSummary: null,
@@ -172,4 +190,28 @@ export function studyDaysFromCalendarEvents(
     s.add(new Date(y, mo - 1, d).getDay())
   }
   return [...s].sort((a, b) => a - b)
+}
+
+export function formatBaselineScore(
+  score: number | null | undefined,
+  unknown = false,
+): string {
+  if (unknown || score == null) return 'Unknown'
+  return String(score)
+}
+
+export function minutesToTimeInput(total: number): string {
+  const clamped = Math.max(0, Math.min(24 * 60 - 1, Math.round(total)))
+  const h = Math.floor(clamped / 60)
+  const m = clamped % 60
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+}
+
+export function timeInputToMinutes(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value)
+  if (!match) return null
+  const h = Number(match[1])
+  const m = Number(match[2])
+  if (!Number.isInteger(h) || !Number.isInteger(m) || h > 23 || m > 59) return null
+  return h * 60 + m
 }

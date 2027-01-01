@@ -100,7 +100,7 @@ function profileJson(p: UserProfile): string {
   const studyDayNames =
     p.studyDays.length > 0
       ? p.studyDays.map((d) => WEEK_NAMES[d] ?? String(d)).join(', ')
-      : 'Monday–Friday (default)'
+      : 'No study days selected'
 
   const diag = p.diagnosticSummary
     ? {
@@ -116,13 +116,19 @@ function profileJson(p: UserProfile): string {
       hoursPerDay: p.hoursPerDay,
       fullTimeStudying: p.fullTimeStudying,
       targetScore: p.targetScore,
-      baselineScore: p.baselineScore,
+      baselineScore: p.baselineUnknown ? null : p.baselineScore,
+      baselineUnknown: p.baselineUnknown,
       examDate: p.examDate,
       studyDays: studyDayNames,
-      resources: p.resources,
+      preferredStudyStartMin: p.preferredStudyStartMin,
+      preferredStudyEndMin: p.preferredStudyEndMin,
+      resources: p.resourcesUndecided ? [] : p.resources,
+      resourcesUndecided: p.resourcesUndecided,
       resourceOtherDetail: p.resourceOtherDetail,
-      ankiDecks: p.ankiDecks,
-      weakSections: p.weakSections,
+      ankiDecks: p.ankiStatus === 'none' ? [] : p.ankiDecks,
+      ankiStatus: p.ankiStatus,
+      weakSections: p.weakSectionsUnknown ? [] : p.weakSections,
+      weakSectionsUnknown: p.weakSectionsUnknown,
       diagnosticSummary: diag,
     },
     null,
@@ -261,7 +267,11 @@ export async function generateStudyPlanWithGemini(
   if (!apiKey) throw new Error('Missing VITE_GEMINI_API_KEY')
 
   const w = weeksUntilExam(profile.examDate)
-  const gap = profile.targetScore - profile.baselineScore
+  const baselineKnown =
+    !profile.baselineUnknown && profile.baselineScore != null
+  const gap = baselineKnown
+    ? profile.targetScore - (profile.baselineScore as number)
+    : null
 
   const genAI = new GoogleGenerativeAI(apiKey)
   const model = genAI.getGenerativeModel({
@@ -280,15 +290,18 @@ ${profileJson(profile)}
 
 Rules:
 - Weeks until exam ≈ ${w}. Put about ${Math.min(Math.min(w, 24), 8)} entries in weeklySchedule (weeks 1…N, N ≤ 8) so each week stays detailed but concise.
-- Score gap ≈ ${gap} points (baseline ${profile.baselineScore} → target ${profile.targetScore}).
-- Schedule only on: ${profile.studyDays.length > 0 ? profile.studyDays.map((d) => WEEK_NAMES[d]).join(', ') : 'weekdays (Mon–Fri)'}.
-- Max ${Math.max(4, profile.hoursPerDay)} hours of tasks per study day across task lines (sum implied time).
-- Prioritize weakSections; use diagnosticSummary if present.
-- Mention named resources and Anki decks from the profile when relevant.
+- Score gap ≈ ${gap == null ? 'unknown until a diagnostic or baseline is available' : `${gap} points (baseline ${profile.baselineScore} → target ${profile.targetScore})`}.
+- Schedule only on: ${profile.studyDays.length > 0 ? profile.studyDays.map((d) => WEEK_NAMES[d]).join(', ') : 'the days listed in the profile'}.
+- Keep tasks inside the preferred window ${profile.preferredStudyStartMin ?? 480}-${profile.preferredStudyEndMin ?? 1320} minutes from midnight.
+- Max ${profile.hoursPerDay} hours of tasks per study day across task lines (sum implied time).
+- ${profile.weakSections.length > 0 ? `Prioritize these weak sections: ${profile.weakSections.join(', ')}.` : 'Weak sections are unknown. Do not invent a weakest section; recommend a diagnostic.'}
+- ${profile.resources.length > 0 ? `Use only these resources: ${profile.resources.join(', ')}.` : 'No resources were chosen yet. Use generic practice questions and do not name Kaplan, UWorld, or other brands.'}
+- ${profile.ankiDecks.length > 0 ? `Use these Anki decks only: ${profile.ankiDecks.join(', ')}.` : 'The student does not use Anki. Do not mention Anki.'}
+- ${baselineKnown ? 'Use the known baseline score.' : 'Baseline is unknown. Do not invent a numeric baseline or score gap.'}
 - CARS: spread across weeks. Suggest full-length practice every 2–3 weeks in task text.
 - Each task string: one line, ≤ 120 characters, no quotation marks inside the task text (use semicolons or apostrophes if needed).
 - ${availabilityPrompt(availability ?? null)}
-- If calendar availability is present, put study work only in free windows and name the time slot in the task text.
+- If calendar availability is present, put study work only in the capped study windows and name the time slot in the task text. Never exceed usable hours even when free windows are longer.
 
 Fill phases (3 items), milestones (3–5 strings), tips (4–6 strings). weeklySchedule must have at least 4 weeks with concrete tasks per day.`
 

@@ -1,11 +1,26 @@
 import { useState } from 'react'
 import { useGoogleCalendar } from '../context/useGoogleCalendar'
+import { upcomingDates } from '../lib/googleCalendarAvailability'
 
 type Props = {
   hoursPerDay: number
+  returnTo?: string
+  onboardingStep?: number
+  beforeRedirect?: () => Promise<void>
+  windowStart?: number
+  windowEnd?: number
+  showWindows?: boolean
 }
 
-export function GoogleCalendarConnectCard({ hoursPerDay }: Props) {
+export function GoogleCalendarConnectCard({
+  hoursPerDay,
+  returnTo,
+  onboardingStep,
+  beforeRedirect,
+  windowStart,
+  windowEnd,
+  showWindows = false,
+}: Props) {
   const {
     status,
     loading,
@@ -20,13 +35,25 @@ export function GoogleCalendarConnectCard({ hoursPerDay }: Props) {
 
   const today = new Date()
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  const todayAvailability = availabilityForDates([todayIso], hoursPerDay)
-    ?.days[0]
+  const todayAvailability = availabilityForDates(
+    [todayIso],
+    hoursPerDay,
+    windowStart,
+    windowEnd,
+  )?.days[0]
+  const upcoming = showWindows
+    ? availabilityForDates(
+        upcomingDates(7),
+        hoursPerDay,
+        windowStart,
+        windowEnd,
+      )
+    : null
 
   const onConnect = async () => {
     setBusy(true)
     try {
-      await connect()
+      await connect({ returnTo, step: onboardingStep, beforeRedirect })
     } catch {
       /* error is stored on the provider */
     } finally {
@@ -56,8 +83,8 @@ export function GoogleCalendarConnectCard({ hoursPerDay }: Props) {
           : 'Connect your calendar'}
       </h2>
       <p className="mt-2 text-sm leading-relaxed pe-muted">
-        ProEdge reads busy blocks from Google Calendar and places MCAT work in
-        the open windows, up to your {hoursPerDay} hr daily target.
+        Optional. ProEdge reads busy blocks from Google Calendar and places MCAT
+        work in the open windows, up to your {hoursPerDay} hr daily target.
       </p>
 
       {connected ? (
@@ -76,11 +103,25 @@ export function GoogleCalendarConnectCard({ hoursPerDay }: Props) {
               .
             </p>
           ) : null}
+          {upcoming?.days?.length ? (
+            <ul className="mt-3 space-y-1 text-xs pe-muted">
+              {upcoming.days.map((day) => (
+                <li key={day.date}>
+                  {day.date}:{' '}
+                  {day.freeWindows.length > 0
+                    ? day.freeWindows
+                        .map((w) => `${w.startLabel}–${w.endLabel}`)
+                        .join(', ')
+                    : 'no free study window'}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       ) : (
         <p className="mt-3 text-xs pe-subtle">
           {status.configured
-            ? 'You will be asked to allow calendar access. ProEdge does not change existing events unless you add study blocks.'
+            ? 'You will be asked to allow calendar access. You can also continue with weekly study days only.'
             : 'Add a Google OAuth client ID first. Setup steps are in docs/GOOGLE_CALENDAR.md.'}
         </p>
       )}

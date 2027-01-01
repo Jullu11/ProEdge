@@ -5,12 +5,15 @@ export interface UserProfile {
   hoursPerDay: number
   studyLoad: 'full_time_focus' | 'around_school_work'
   targetScore: number
-  baselineScore: number
+  baselineScore: number | null
+  baselineUnknown?: boolean
   examDate: string
   resources: string[]
   ankiDecks: string[]
   weakSections: string[]
   studyDays: number[]
+  preferredStudyStartMin?: number | null
+  preferredStudyEndMin?: number | null
   email?: string
 }
 

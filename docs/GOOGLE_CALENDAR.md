@@ -40,7 +40,11 @@ FRONTEND_ORIGIN=http://localhost:5173
 
 Run `npm run init-db` in `ProEdge/backend` so `google_calendar_connections` exists. If the table is missing, the API keeps tokens in memory for the current process.
 
+Onboarding tables and nullable profile columns auto-apply on local/dev startup. Production startup does not migrate them unless `ONBOARDING_SCHEMA_MIGRATE=true`. Expired Calendar OAuth states are deleted on connect, callback, and schema setup.
+
 Start the API and keep `VITE_USE_BACKEND_API=true`. Click **Connect Google Calendar** on Calendar, Study plan, or onboarding.
+
+The existing callback URI stays `GOOGLE_REDIRECT_URI`. After Google returns, ProEdge sends the student back to the page that started the connection (`/onboarding`, `/study-plan`, or `/calendar`). Onboarding restores the saved draft and availability step. Cancelled or failed authorization returns to that same page with a retry option. Google sign-in continues to use `/api/auth/google/callback` and `/login`.
 
 ### Browser fallback
 

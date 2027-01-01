@@ -6,6 +6,7 @@ import morgan from 'morgan'
 import { config } from './config'
 import { ensureLocalAuthSchema } from './lib/localAuth'
 import { ensureAnalyticsSchema } from './lib/analyticsSchema'
+import { ensureOnboardingSchema } from './lib/onboardingSchema'
 
 import profileRouter from './routes/profile'
 import planRouter from './routes/plan'
@@ -16,6 +17,7 @@ import chatRouter from './routes/chat'
 import reviewRouter from './routes/review'
 import calendarRouter from './routes/calendar'
 import authRouter from './routes/auth'
+import onboardingRouter from './routes/onboarding'
 
 const app = express()
 
@@ -55,6 +57,7 @@ app.use('/api/chat', chatRouter)
 app.use('/api/review', reviewRouter)
 app.use('/api/calendar', calendarRouter)
 app.use('/api/auth', authRouter)
+app.use('/api/onboarding', onboardingRouter)
 
 // ─── 404 Handler ──────────────────────────────────────────────────────────────
 app.use((_req, res) => {
@@ -71,8 +74,9 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
 if (require.main === module) {
   void ensureLocalAuthSchema()
     .then(() => ensureAnalyticsSchema())
+    .then(() => ensureOnboardingSchema())
     .catch((err) => {
-      console.error('Failed to ensure local auth/analytics tables:', err)
+      console.error('Failed to ensure local auth/analytics/onboarding tables:', err)
     })
     .finally(() => {
       app.listen(config.port, () => {

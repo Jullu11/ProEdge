@@ -1,6 +1,13 @@
 import { randomBytes } from 'crypto'
 import { config } from '../config'
 import { execute, queryOne } from './db'
+import {
+  fallbackCalendarReturnPath,
+  parseOnboardingStep,
+  sanitizeCalendarReturnPath,
+  type CalendarReturnPath,
+  type ConsumedOAuthState,
+} from './oauthReturn'
 
 export type StoredGoogleTokens = {
   userId: string
@@ -27,15 +34,59 @@ const SCOPES = [
 ].join(' ')
 
 const memoryTokens = new Map<string, StoredGoogleTokens>()
-const pendingStates = new Map<string, { userId: string; createdAt: number }>()
+const pendingStates = new Map<
+  string,
+  {
+    userId: string
+    createdAt: number
+    returnPath: CalendarReturnPath
+    onboardingStep: number | null
+  }
+>()
 
 export function isGoogleCalendarConfigured(): boolean {
   return Boolean(config.google.clientId && config.google.clientSecret)
 }
 
-export function googleAuthUrl(userId: string): string {
+export async function cleanupExpiredOAuthStates(): Promise<void> {
+  try {
+    await execute(
+      `DELETE FROM google_calendar_oauth_states
+       WHERE expires_at <= NOW()
+          OR (consumed_at IS NOT NULL AND consumed_at < NOW() - INTERVAL '1 day')`,
+    )
+  } catch (err) {
+    console.warn('Google Calendar OAuth state cleanup skipped:', err)
+  }
+}
+
+export async function googleAuthUrl(
+  userId: string,
+  returnPathRaw?: unknown,
+  onboardingStepRaw?: unknown,
+): Promise<string> {
+  await cleanupExpiredOAuthStates()
   const state = randomBytes(24).toString('hex')
-  pendingStates.set(state, { userId, createdAt: Date.now() })
+  const returnPath =
+    sanitizeCalendarReturnPath(returnPathRaw) ?? fallbackCalendarReturnPath()
+  const onboardingStep =
+    returnPath === '/onboarding' ? parseOnboardingStep(onboardingStepRaw) : null
+  pendingStates.set(state, {
+    userId,
+    createdAt: Date.now(),
+    returnPath,
+    onboardingStep,
+  })
+  try {
+    await execute(
+      `INSERT INTO google_calendar_oauth_states
+         (state, user_id, return_path, onboarding_step, expires_at)
+       VALUES ($1, $2, $3, $4, NOW() + INTERVAL '15 minutes')`,
+      [state, userId, returnPath, onboardingStep],
+    )
+  } catch (err) {
+    console.warn('Google Calendar OAuth state DB save skipped:', err)
+  }
   const params = new URLSearchParams({
     client_id: config.google.clientId,
     redirect_uri: config.google.redirectUri,
@@ -49,12 +100,81 @@ export function googleAuthUrl(userId: string): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`
 }
 
-export function consumeOAuthState(state: string): string | null {
+export async function consumeOAuthState(
+  state: string,
+): Promise<ConsumedOAuthState | null> {
+  if (!state) return null
+  try {
+    const row = await queryOne<{
+      user_id: string
+      return_path: string
+      onboarding_step: number | null
+      expires_at: string | Date
+    }>(
+      `UPDATE google_calendar_oauth_states
+       SET consumed_at = NOW()
+       WHERE state = $1
+         AND consumed_at IS NULL
+         AND expires_at > NOW()
+       RETURNING user_id, return_path, onboarding_step, expires_at`,
+      [state],
+    )
+    pendingStates.delete(state)
+    if (row) {
+      const returnPath =
+        sanitizeCalendarReturnPath(row.return_path) ?? fallbackCalendarReturnPath()
+      await cleanupExpiredOAuthStates()
+      return {
+        userId: row.user_id,
+        returnPath,
+        onboardingStep: parseOnboardingStep(row.onboarding_step),
+        expired: false,
+      }
+    }
+
+    const leftover = await queryOne<{
+      user_id: string
+      return_path: string
+      onboarding_step: number | null
+      expires_at: string | Date
+      consumed_at: string | Date | null
+    }>(
+      `SELECT user_id, return_path, onboarding_step, expires_at, consumed_at
+       FROM google_calendar_oauth_states
+       WHERE state = $1`,
+      [state],
+    )
+    if (leftover && leftover.consumed_at == null) {
+      const returnPath =
+        sanitizeCalendarReturnPath(leftover.return_path) ?? fallbackCalendarReturnPath()
+      await execute(
+        `UPDATE google_calendar_oauth_states
+         SET consumed_at = NOW()
+         WHERE state = $1 AND consumed_at IS NULL`,
+        [state],
+      )
+      await cleanupExpiredOAuthStates()
+      return {
+        userId: leftover.user_id,
+        returnPath,
+        onboardingStep: parseOnboardingStep(leftover.onboarding_step),
+        expired: true,
+      }
+    }
+    await cleanupExpiredOAuthStates()
+  } catch (err) {
+    console.warn('Google Calendar OAuth state DB consume skipped:', err)
+  }
+
   const pending = pendingStates.get(state)
   pendingStates.delete(state)
   if (!pending) return null
-  if (Date.now() - pending.createdAt > 15 * 60_000) return null
-  return pending.userId
+  return {
+    userId: pending.userId,
+    returnPath: pending.returnPath,
+    onboardingStep: pending.onboardingStep,
+    expired: Date.now() - pending.createdAt > 15 * 60_000,
+  }
 }
 
 async function persistTokens(tokens: StoredGoogleTokens): Promise<void> {

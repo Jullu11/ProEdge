@@ -11,12 +11,18 @@ export type GoogleCalendarContextValue = {
   error: string | null
   events: GoogleCalendarEvent[]
   connected: boolean
-  connect: () => Promise<void>
+  connect: (opts?: {
+    returnTo?: string
+    step?: number
+    beforeRedirect?: () => Promise<void>
+  }) => Promise<void>
   disconnect: () => Promise<void>
   refresh: (timeMin: string, timeMax: string) => Promise<GoogleCalendarEvent[]>
   availabilityForDates: (
     dates: string[],
     hoursPerDay: number,
+    windowStart?: number,
+    windowEnd?: number,
   ) => ScheduleAvailability | null
   clearError: () => void
 }

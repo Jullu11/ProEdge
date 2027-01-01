@@ -14,6 +14,11 @@ import type { AiJournalEntry } from '../types/journal'
 import type { StudyDayTodo } from '../types/profile'
 import { useAuth } from './useAuth'
 import { claimLegacyUserData, profileStorageKey } from '../lib/localSession'
+import { isOnboardingComplete } from '../lib/authRouting'
+import {
+  clearOnboardingDraftMemory,
+  readLocalOnboardingDraft,
+} from '../lib/onboardingDraft'
 
 function loadLocal(email: string | null): UserProfile {
   if (!email) return { ...defaultProfile }
@@ -21,10 +26,21 @@ function loadLocal(email: string | null): UserProfile {
     claimLegacyUserData(email)
     const raw = localStorage.getItem(profileStorageKey(email))
     if (!raw) return { ...defaultProfile }
-    return { ...defaultProfile, ...JSON.parse(raw) }
+    const parsed = JSON.parse(raw) as Partial<UserProfile>
+    const merged = { ...defaultProfile, ...parsed }
+    if (parsed.baselineUnknown == null) {
+      merged.baselineUnknown = parsed.baselineScore == null
+    }
+    if (merged.baselineUnknown) merged.baselineScore = null
+    return merged
   } catch {
     return { ...defaultProfile }
   }
+}
+
+function asAnkiStatus(value: unknown): UserProfile['ankiStatus'] {
+  if (value === 'none' || value === 'undecided' || value === 'selected') return value
+  return 'selected'
 }
 
 /** Merge backend profile fields into the local profile (local wins for UI-only fields). */
@@ -33,23 +49,74 @@ function mergeBackend(
   remote: Awaited<ReturnType<typeof fetchProfile>>,
 ): UserProfile {
   if (!remote) return local
+  const remoteComplete = Boolean(remote.onboardingComplete)
+  const localComplete = isOnboardingComplete(local)
+  const preferLocalDraft = !remoteComplete && !localComplete
+
+  const baselineUnknown =
+    remote.baselineUnknown === true || remote.baselineScore == null
+      ? remote.baselineUnknown === true || (!preferLocalDraft && remote.baselineScore == null)
+      : false
+
   return {
     ...local,
-    name: remote.name ?? local.name,
-    studyStatus:
-      (remote.studyStatus?.replaceAll(
-        '_',
-        '-',
-      ) as UserProfile['studyStatus']) || local.studyStatus,
-    hoursPerDay: remote.hoursPerDay ?? local.hoursPerDay,
-    fullTimeStudying: remote.studyLoad === 'full_time_focus',
-    targetScore: remote.targetScore ?? local.targetScore,
-    baselineScore: remote.baselineScore ?? local.baselineScore,
-    examDate: remote.examDate ?? local.examDate,
-    studyDays: (remote.studyDays as number[]) ?? local.studyDays,
-    resources: (remote.resources as string[]) ?? local.resources,
-    ankiDecks: (remote.ankiDecks as string[]) ?? local.ankiDecks,
-    weakSections: (remote.weakSections as string[]) ?? local.weakSections,
+    name: preferLocalDraft ? local.name || remote.name || '' : (remote.name ?? local.name),
+    studyStatus: preferLocalDraft
+      ? local.studyStatus
+      : ((remote.studyStatus?.replaceAll('_', '-') as UserProfile['studyStatus']) ||
+        local.studyStatus),
+    hoursPerDay: preferLocalDraft
+      ? local.hoursPerDay
+      : (remote.hoursPerDay ?? local.hoursPerDay),
+    fullTimeStudying: preferLocalDraft
+      ? local.fullTimeStudying
+      : remote.studyLoad === 'full_time_focus',
+    targetScore: preferLocalDraft
+      ? local.targetScore
+      : (remote.targetScore ?? local.targetScore),
+    baselineUnknown: preferLocalDraft ? local.baselineUnknown : baselineUnknown,
+    baselineScore: preferLocalDraft
+      ? local.baselineScore
+      : baselineUnknown
+        ? null
+        : (remote.baselineScore ?? local.baselineScore),
+    examDate: preferLocalDraft ? local.examDate : (remote.examDate ?? local.examDate),
+    studyDays: preferLocalDraft
+      ? local.studyDays
+      : ((remote.studyDays as number[]) ?? local.studyDays),
+    resources: preferLocalDraft
+      ? local.resources
+      : ((remote.resources as string[]) ?? local.resources),
+    resourceOtherDetail: preferLocalDraft
+      ? local.resourceOtherDetail
+      : (remote.resourceOtherDetail ?? local.resourceOtherDetail),
+    resourcesUndecided: preferLocalDraft
+      ? local.resourcesUndecided
+      : Boolean(remote.resourcesUndecided),
+    ankiDecks: preferLocalDraft
+      ? local.ankiDecks
+      : ((remote.ankiDecks as string[]) ?? local.ankiDecks),
+    ankiStatus: preferLocalDraft
+      ? local.ankiStatus
+      : asAnkiStatus(remote.ankiStatus),
+    weakSections: preferLocalDraft
+      ? local.weakSections
+      : ((remote.weakSections as string[]) ?? local.weakSections),
+    weakSectionsUnknown: preferLocalDraft
+      ? local.weakSectionsUnknown
+      : Boolean(remote.weakSectionsUnknown),
+    preferredStudyStartMin: preferLocalDraft
+      ? local.preferredStudyStartMin
+      : (remote.preferredStudyStartMin ?? local.preferredStudyStartMin),
+    preferredStudyEndMin: preferLocalDraft
+      ? local.preferredStudyEndMin
+      : (remote.preferredStudyEndMin ?? local.preferredStudyEndMin),
+    studyCalendarEvents: preferLocalDraft
+      ? local.studyCalendarEvents
+      : ((remote.studyCalendarEvents as UserProfile['studyCalendarEvents']) ??
+        local.studyCalendarEvents),
+    onboardingComplete:
+      remoteComplete || local.onboardingComplete || isOnboardingComplete(local),
     aiJournalEntries:
       local.aiJournalEntries.length > 0
         ? local.aiJournalEntries
@@ -75,11 +142,21 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     loadedFor.current = userEmail
+    if (!userEmail) {
+      setProfileState({ ...defaultProfile })
+      setHydratedEmail(null)
+      clearOnboardingDraftMemory()
+      return
+    }
     const local = loadLocal(userEmail)
-    if (userEmail && !local.name.trim() && userName) {
+    if (!local.name.trim() && userName) {
       local.name = userName
     }
-    setProfileState(local)
+    const draft = readLocalOnboardingDraft(userEmail)
+    const hydrated = draft?.payload
+      ? { ...local, ...draft.payload, onboardingComplete: local.onboardingComplete }
+      : local
+    setProfileState(hydrated)
     setHydratedEmail(userEmail)
     if (!userEmail) return
 
@@ -109,6 +186,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
     if (!isBackendApiEnabled()) return
+    if (!isOnboardingComplete(profile)) return
     if (saveTimer.current) window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
       saveProfile(profile)
