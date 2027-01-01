@@ -133,14 +133,19 @@ function tasksFromQuestionnaire(
   hoursPerDay: number,
 ): SuggestedTask[] {
   const weak = profile.weakSections
-  const primary = weak[0] ?? 'Weakest section'
+  const primary = weak[0] ?? (profile.weakSectionsUnknown ? 'Diagnostic review' : 'Weakest section')
   const secondary = weak[1] ?? primary
   const h = Math.max(1, Math.min(12, hoursPerDay))
   const namedResources = profile.resources.filter((r) => r !== 'Other')
   const resourceLabel =
     namedResources[0] ??
-    (profile.resourceOtherDetail.trim() || 'your main prep resource')
-  const ankiLabel = profile.ankiDecks[0] ?? 'Anki'
+    (profile.resourceOtherDetail.trim() ||
+      (profile.resourcesUndecided ? 'practice questions' : 'your main prep resource'))
+  const ankiLabel =
+    profile.ankiStatus === 'none'
+      ? null
+      : profile.ankiDecks[0] ??
+        (profile.ankiStatus === 'undecided' ? 'Review cards' : 'Anki')
 
   return [
     {
@@ -155,10 +160,14 @@ function tasksFromQuestionnaire(
       title: 'CARS — 1 passage under test conditions',
       kind: 'cars',
     },
-    {
-      title: `${ankiLabel} — due cards + 20 new (keep streak)`,
-      kind: 'anki',
-    },
+    ...(ankiLabel
+      ? [
+          {
+            title: `${ankiLabel} — due cards + 20 new (keep streak)`,
+            kind: 'anki' as const,
+          },
+        ]
+      : []),
     {
       title: `${resourceLabel} — reading + practice set aligned to weak sections`,
       kind: 'resource',
@@ -190,7 +199,11 @@ export function getSuggestedDailyTasks(profile: UserProfile): SuggestedTask[] {
   if (profile.diagnosticSummary) {
     return tasksFromDiagnostic(profile.diagnosticSummary)
   }
-  if (profile.weakSections.length > 0) {
+  if (
+    profile.weakSections.length > 0 ||
+    profile.weakSectionsUnknown ||
+    profile.onboardingComplete
+  ) {
     return tasksFromQuestionnaire(profile, profile.hoursPerDay)
   }
   return genericPlaceholderTasks()
@@ -208,5 +221,10 @@ export function suggestedTasksAreFromDiagnostic(profile: UserProfile): boolean {
 export function suggestedTasksAreFromQuestionnaire(
   profile: UserProfile,
 ): boolean {
-  return !profile.diagnosticSummary && profile.weakSections.length > 0
+  return (
+    !profile.diagnosticSummary &&
+    (profile.weakSections.length > 0 ||
+      profile.weakSectionsUnknown ||
+      profile.onboardingComplete)
+  )
 }

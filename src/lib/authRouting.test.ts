@@ -24,4 +24,19 @@ describe('auth routing', () => {
   it('sends incomplete profiles back to onboarding after login', () => {
     expect(postAuthPath(defaultProfile)).toBe('/onboarding')
   })
+
+  it('keeps finished students complete when Anki and baseline are optional', () => {
+    const profile = {
+      ...defaultProfile,
+      name: 'Jai',
+      studyStatus: 'gap-year' as const,
+      examDate: '2027-06-01',
+      onboardingComplete: true,
+      ankiDecks: [],
+      baselineUnknown: true,
+      baselineScore: null,
+    }
+    expect(isOnboardingComplete(profile)).toBe(true)
+    expect(postAuthPath(profile)).toBe('/dashboard')
+  })
 })

@@ -12,6 +12,10 @@ import {
   updateLocalAccountNameRemote,
 } from '../lib/localAuthApi'
 import { clearPendingDiagnosticPdf } from '../lib/pendingDiagnosticPdf'
+import {
+  clearOnboardingDraftMemory,
+  unlockOnboardingDrafts,
+} from '../lib/onboardingDraft'
 
 const SESSION_KEY = 'proedge-auth-v1'
 const LEGACY_USERS_KEY = 'proedge-users-v1'
@@ -360,6 +364,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     void logoutLocalAccount()
     clearPendingDiagnosticPdf()
+    clearOnboardingDraftMemory()
+    unlockOnboardingDrafts()
     saveSession(null)
     setUser(null)
   }, [])

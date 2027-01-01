@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { STUDY_STATUS_LABELS } from '../types/profile'
 import { useProfile } from '../context/useProfile'
@@ -19,6 +19,11 @@ import {
 import { GoogleCalendarConnectCard } from '../components/GoogleCalendarConnectCard'
 import { useGoogleCalendar } from '../context/useGoogleCalendar'
 import { upcomingDates } from '../lib/googleCalendarAvailability'
+import {
+  googleOAuthMessage,
+  stripGoogleOAuthParams,
+} from '../lib/googleOAuthReturn'
+import { formatBaselineScore } from '../types/profile'
 
 function daysUntilExam(examDateIso: string): number | null {
   if (!examDateIso) return null
@@ -101,6 +106,8 @@ export function StudyPlanPage() {
   const { user } = useAuth()
   const { profile } = useProfile()
   const { connected, availabilityForDates, refresh } = useGoogleCalendar()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [oauthNote, setOauthNote] = useState<string | null>(null)
   const {
     targetScore,
     baselineScore,
@@ -133,6 +140,20 @@ export function StudyPlanPage() {
       })
   }, [user?.email])
 
+  useEffect(() => {
+    const flag = searchParams.get('google')
+    if (!flag) return
+    setOauthNote(googleOAuthMessage(flag, searchParams.get('reason')))
+    if (flag === 'connected') {
+      const start = new Date()
+      start.setHours(0, 0, 0, 0)
+      const end = new Date(start)
+      end.setDate(start.getDate() + 42)
+      void refresh(start.toISOString(), end.toISOString()).catch(() => undefined)
+    }
+    setSearchParams(stripGoogleOAuthParams(searchParams), { replace: true })
+  }, [refresh, searchParams, setSearchParams])
+
   const handleGeneratePlan = async () => {
     setPlanLoading(true)
     setPlanError(null)
@@ -144,15 +165,15 @@ export function StudyPlanPage() {
         end.setDate(start.getDate() + 42)
         await refresh(start.toISOString(), end.toISOString())
       }
-      const availability = availabilityForDates(upcomingDates(42), hoursPerDay)
+      const availability = availabilityForDates(
+        upcomingDates(42),
+        hoursPerDay,
+        profile.preferredStudyStartMin,
+        profile.preferredStudyEndMin,
+      )
       let plan: GeneratedPlan
       if (isBackendApiEnabled()) {
-        try {
-          plan = await generatePlan(availability)
-        } catch (backendErr) {
-          if (!isGeminiStudyPlanAvailable()) throw backendErr
-          plan = await generateStudyPlanWithGemini(profile, availability)
-        }
+        plan = await generatePlan(availability)
       } else if (isGeminiStudyPlanAvailable()) {
         plan = await generateStudyPlanWithGemini(profile, availability)
       } else {
@@ -209,12 +230,25 @@ export function StudyPlanPage() {
         </p>
 
         <div className="mt-8 space-y-5">
-          <GoogleCalendarConnectCard hoursPerDay={hoursPerDay} />
+          {oauthNote ? (
+            <p className="rounded-xl bg-[var(--pe-panel-bg)] px-4 py-3 text-sm pe-text">
+              {oauthNote}
+            </p>
+          ) : null}
+          <GoogleCalendarConnectCard
+            hoursPerDay={hoursPerDay}
+            returnTo="/study-plan"
+            windowStart={profile.preferredStudyStartMin}
+            windowEnd={profile.preferredStudyEndMin}
+          />
 
           <Panel title="Snapshot">
             <div className="mt-1">
               <Row label="Target score" value={String(targetScore)} />
-              <Row label="Baseline / last FL" value={String(baselineScore)} />
+              <Row
+                label="Baseline / last FL"
+                value={formatBaselineScore(baselineScore, profile.baselineUnknown)}
+              />
               <Row label="Exam date" value={examDate || '—'} />
               <Row
                 label="Days until exam"
@@ -234,7 +268,11 @@ export function StudyPlanPage() {
               Aim more content time at the sections you marked as shaky.
             </p>
             {weakSections.length === 0 ? (
-              <p className="mt-4 text-sm pe-subtle">No sections selected.</p>
+              <p className="mt-4 text-sm pe-subtle">
+                {profile.weakSectionsUnknown
+                  ? 'Weak sections unknown until a diagnostic.'
+                  : 'No weak sections selected.'}
+              </p>
             ) : (
               <ul className="mt-4 space-y-3">
                 {weakSections.map((s) => (

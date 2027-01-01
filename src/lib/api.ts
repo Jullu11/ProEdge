@@ -68,12 +68,21 @@ export function toBackendProfile(p: UserProfile) {
     hoursPerDay: p.hoursPerDay,
     studyLoad: p.fullTimeStudying ? 'full_time_focus' : 'around_school_work',
     targetScore: p.targetScore,
-    baselineScore: p.baselineScore,
+    baselineScore: p.baselineUnknown ? null : p.baselineScore,
+    baselineUnknown: p.baselineUnknown,
     examDate: p.examDate,
     studyDays: p.studyDays,
     resources: p.resources,
+    resourcesUndecided: p.resourcesUndecided,
+    resourceOtherDetail: p.resourceOtherDetail,
     ankiDecks: p.ankiDecks,
+    ankiStatus: p.ankiStatus || (p.ankiDecks.length > 0 ? 'selected' : 'undecided'),
     weakSections: p.weakSections,
+    weakSectionsUnknown: p.weakSectionsUnknown,
+    preferredStudyStartMin: p.preferredStudyStartMin,
+    preferredStudyEndMin: p.preferredStudyEndMin,
+    studyCalendarEvents: p.studyCalendarEvents,
+    onboardingComplete: p.onboardingComplete,
     journalEntries: p.aiJournalEntries,
     studyDayTodos: p.studyDayTodos,
   }
@@ -89,7 +98,8 @@ export interface BackendProfile {
   hoursPerDay: number
   studyLoad: string
   targetScore: number
-  baselineScore: number
+  baselineScore: number | null
+  baselineUnknown?: boolean
   examDate: string
   resources: string[]
   ankiDecks: string[]
@@ -97,6 +107,14 @@ export interface BackendProfile {
   studyDays: number[]
   journalEntries?: unknown[]
   studyDayTodos?: unknown[]
+  onboardingComplete?: boolean
+  ankiStatus?: string
+  weakSectionsUnknown?: boolean
+  resourcesUndecided?: boolean
+  preferredStudyStartMin?: number | null
+  preferredStudyEndMin?: number | null
+  studyCalendarEvents?: unknown[]
+  resourceOtherDetail?: string
   updatedAt: string
 }
 
@@ -316,6 +334,14 @@ export interface SectionBreakdown {
 export async function saveProfile(profile: UserProfile): Promise<void> {
   if (!isBackendApiEnabled()) return
   await req<{ message: string }>('/profile', {
+    method: 'POST',
+    body: JSON.stringify(toBackendProfile(profile)),
+  })
+}
+
+export async function completeOnboarding(profile: UserProfile): Promise<void> {
+  if (!isBackendApiEnabled()) return
+  await req<{ message: string }>('/onboarding/complete', {
     method: 'POST',
     body: JSON.stringify(toBackendProfile(profile)),
   })

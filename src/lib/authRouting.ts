@@ -1,7 +1,6 @@
 import type { UserProfile } from '../types/profile'
 
-export function isOnboardingComplete(profile: UserProfile): boolean {
-  if (profile.onboardingComplete) return true
+export function isLegacyOnboardingComplete(profile: UserProfile): boolean {
   return Boolean(
     profile.name.trim() &&
       profile.studyStatus &&
@@ -10,6 +9,11 @@ export function isOnboardingComplete(profile: UserProfile): boolean {
       profile.ankiDecks.length > 0 &&
       profile.weakSections.length > 0,
   )
+}
+
+export function isOnboardingComplete(profile: UserProfile): boolean {
+  if (profile.onboardingComplete) return true
+  return isLegacyOnboardingComplete(profile)
 }
 
 export function postAuthPath(

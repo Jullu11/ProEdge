@@ -62,7 +62,11 @@ export function DiagnosticsPage() {
       if (score != null) {
         const n = Math.min(528, Math.max(472, Math.round(score)))
         setImportedScore(n)
-        setProfile({ baselineScore: n, diagnosticReportPdfName: file.name })
+        setProfile({
+          baselineScore: n,
+          baselineUnknown: false,
+          diagnosticReportPdfName: file.name,
+        })
       } else {
         setError(
           "We couldn't find a total score (472-528) in that PDF. Try another export, or continue and enter the score later.",

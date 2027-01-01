@@ -16,6 +16,7 @@ import {
   startBackendGoogleConnect,
 } from '../lib/googleCalendarClient'
 import { buildScheduleAvailability } from '../lib/googleCalendarAvailability'
+import { currentCalendarReturnPath } from '../lib/googleOAuthReturn'
 import type {
   GoogleCalendarConnectionStatus,
   GoogleCalendarEvent,
@@ -31,9 +32,11 @@ const defaultStatus: GoogleCalendarConnectionStatus = {
 
 function defaultRange(): { timeMin: string; timeMax: string } {
   const start = new Date()
+  start.setDate(1)
   start.setHours(0, 0, 0, 0)
-  const end = new Date(start)
-  end.setDate(start.getDate() + 42)
+  const end = new Date()
+  end.setHours(0, 0, 0, 0)
+  end.setDate(end.getDate() + 42)
   return { timeMin: start.toISOString(), timeMax: end.toISOString() }
 }
 
@@ -101,11 +104,19 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     }
   }, [refresh, refreshStatus, userEmail])
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (opts?: {
+    returnTo?: string
+    step?: number
+    beforeRedirect?: () => Promise<void>
+  }) => {
     setError(null)
     const current = await refreshStatus()
     if (current.source === 'backend' && current.configured) {
-      await startBackendGoogleConnect()
+      await opts?.beforeRedirect?.()
+      await startBackendGoogleConnect({
+        returnTo: opts?.returnTo ?? currentCalendarReturnPath(),
+        step: opts?.step,
+      })
       return
     }
     if (isBrowserGoogleCalendarConfigured()) {
@@ -129,9 +140,20 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const availabilityForDates = useCallback(
-    (dates: string[], hoursPerDay: number) => {
+    (
+      dates: string[],
+      hoursPerDay: number,
+      windowStart?: number,
+      windowEnd?: number,
+    ) => {
       if (!status.connected) return null
-      return buildScheduleAvailability(events, dates, hoursPerDay)
+      return buildScheduleAvailability(
+        events,
+        dates,
+        hoursPerDay,
+        windowStart,
+        windowEnd,
+      )
     },
     [events, status.connected],
   )
@@ -143,9 +165,13 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
       error,
       events,
       connected: status.connected,
-      connect: async () => {
+      connect: async (opts?: {
+        returnTo?: string
+        step?: number
+        beforeRedirect?: () => Promise<void>
+      }) => {
         try {
-          await connect()
+          await connect(opts)
         } catch (err) {
           const message =
             err instanceof Error

@@ -474,6 +474,17 @@ html {
 
 .pe-theme-selector-header {
   box-shadow: none;
+  flex-shrink: 0;
+}
+
+.onboarding-header .pe-theme-selector {
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .onboarding-header .pe-theme-selector button {
+    padding: 0.4rem 0.5rem;
+  }
 }
 
 body:has(.app-shell) .pe-theme-selector-floating {
